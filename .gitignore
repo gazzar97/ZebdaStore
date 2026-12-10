@@ -1,6 +1,5 @@
 # --- Documentation ---
-# Official docs in docs/ ARE version-controlled (decision #2 in docs/01-idea-and-discussion.md).
-# Personal notes, raw discussion and scratch drafts stay local:
+# docs/ and .claude/agents/ are kept local only (decision D-030); see the rules at the end of this file.
 docs/_private/
 
 # --- OS / editor ---

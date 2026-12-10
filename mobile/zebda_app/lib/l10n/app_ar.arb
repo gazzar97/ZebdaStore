@@ -1,0 +1,53 @@
+{
+  "@@locale": "ar",
+  "appTitle": "زبدة",
+  "@appTitle": {
+    "description": "App name, used as the window/task title."
+  },
+  "serverStatusTitle": "حالة الخادم",
+  "@serverStatusTitle": {
+    "description": "App bar title of the server status shell screen."
+  },
+  "serverStatusChecking": "جارٍ التحقق من الاتصال بالخادم…",
+  "@serverStatusChecking": {
+    "description": "Shown while GET /api/v1/ping is in flight."
+  },
+  "serverStatusUp": "الخادم يعمل",
+  "@serverStatusUp": {
+    "description": "Shown when the API answered the ping."
+  },
+  "serverStatusDown": "تعذّر الاتصال بالخادم",
+  "@serverStatusDown": {
+    "description": "Shown when the ping failed."
+  },
+  "retry": "إعادة المحاولة",
+  "@retry": {
+    "description": "Generic retry button label."
+  },
+  "errorNetwork": "تحقق من اتصالك بالإنترنت ثم حاول مرة أخرى",
+  "@errorNetwork": {
+    "description": "Message for connection errors and timeouts (NetworkFailure)."
+  },
+  "errorUnexpected": "حدث خطأ غير متوقع",
+  "@errorUnexpected": {
+    "description": "Message for any error without a server Problem Details title."
+  },
+  "joinPlaceholder": "دعوة للانضمام إلى طلب جماعي: {code}",
+  "@joinPlaceholder": {
+    "description": "Placeholder text for the group-order invite deep link /g/:code.",
+    "placeholders": {
+      "code": {
+        "type": "String",
+        "example": "ABC123"
+      }
+    }
+  },
+  "notFound": "الصفحة غير موجودة",
+  "@notFound": {
+    "description": "Shown for unknown routes."
+  },
+  "backHome": "العودة إلى الرئيسية",
+  "@backHome": {
+    "description": "Button that navigates back to the home route."
+  }
+}

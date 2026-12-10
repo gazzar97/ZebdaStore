@@ -7,7 +7,7 @@ Gamified grocery e-commerce platform for Egypt (Arabic only, RTL): customers ord
 | Backend API | ASP.NET Core (.NET 10) + PostgreSQL | `src/Zebda.Api` … | ✅ P0 foundations |
 | Admin dashboard | Blazor (interactive server) + MudBlazor | `src/Zebda.Admin` | ✅ shell |
 | Group-join web page | Blazor (static SSR) | `src/Zebda.Web` | ✅ shell |
-| Mobile app | Flutter | `mobile/zebda_app` | ⏳ P0.9 (Flutter SDK needed) |
+| Mobile app | Flutter (Riverpod, go_router, Dio) | `mobile/zebda_app` | ✅ P0.9 skeleton (server status shell) |
 
 Specifications, architecture and the roadmap are in [`docs/`](docs/README.md). Current progress: [docs/11-decisions-and-progress.md](docs/11-decisions-and-progress.md).
 
@@ -20,7 +20,9 @@ Specifications, architecture and the roadmap are in [`docs/`](docs/README.md). C
 | .NET SDK | 10.0.202+ (pinned in `global.json`) | build, run, tests |
 | Docker Desktop | running | Docker Compose stack **and** integration tests (Testcontainers) |
 | Git | any | |
-| Flutter SDK | stable | mobile app (from P0.9) |
+| Flutter SDK | 3.50.2 stable (Dart 3.14.2) | mobile app (`mobile/zebda_app`) |
+| Visual Studio 2022 "Desktop development with C++" + Windows Developer Mode | | Windows desktop smoke run of the mobile app (plugins need symlinks) |
+| Android SDK / Xcode | | Android / iOS builds (not needed for analyze and tests) |
 
 Restore the local .NET tools once (EF Core CLI, coverage report generator):
 
@@ -85,6 +87,40 @@ dotnet run --project src/Zebda.Web
 ```
 
 Ports match compose (API 5080, Admin 5081, Web 5082) via `launchSettings.json`; Admin and Web call the API at `http://localhost:5080` (`ApiClient:BaseUrl`). Open `Zebda.sln` in Visual Studio / Rider to debug all three with multiple startup projects.
+
+### Run the mobile app
+
+The Flutter app lives in `mobile/zebda_app`. Today it is an infrastructure skeleton with one screen that calls `GET /api/v1/ping` and shows «الخادم يعمل» (server is up) or «تعذّر الاتصال بالخادم» (cannot reach the server) with a retry button. Run all commands from `mobile/zebda_app`:
+
+```powershell
+cd mobile/zebda_app; flutter pub get
+```
+
+**Windows desktop smoke (dev machine, no emulator needed).** Start the API (§2), then:
+
+```powershell
+flutter run -d windows -t lib/main_dev.dart
+```
+
+Windows is a **dev-only smoke target**, not a release platform. It needs Visual Studio's C++ workload and Windows **Developer Mode** (Settings → System → For developers), because building with plugins needs symlink support. Flutter web is not used: the API has no CORS.
+
+**Android emulator** (Android SDK needed):
+
+```powershell
+flutter run --flavor dev -t lib/main_dev.dart
+```
+
+On Android the dev flavor automatically uses `http://10.0.2.2:5080` (the emulator's alias for the host's `localhost`). Cleartext HTTP is allowed only in the `dev` flavor and only for `10.0.2.2` and `localhost`.
+
+**Custom API host** (for example a physical phone on the LAN): add `--dart-define=API_BASE_URL=http://192.168.1.10:5080`. A non-empty `API_BASE_URL` always wins.
+
+| Flavor | Entrypoint | Android application id / app name | Default API base URL |
+|---|---|---|---|
+| dev | `lib/main_dev.dart` (also `lib/main.dart`) | `com.zebda.app.dev` / «زبدة تطوير» | `http://localhost:5080` (Android emulator: `http://10.0.2.2:5080`) |
+| staging | `lib/main_staging.dart` | `com.zebda.app.staging` / «زبدة تجريبي» | `https://staging-api.zebda.invalid` (placeholder: override with `API_BASE_URL`) |
+| prod | `lib/main_prod.dart` | `com.zebda.app` / «زبدة» | `https://api.zebda.invalid` (placeholder: override with `API_BASE_URL`) |
+
+Staging and prod refuse to start with a non-HTTPS base URL. iOS uses bundle id `com.zebda.app` (minimum iOS 15); per-flavor iOS schemes come later and need a Mac.
 
 ---
 
@@ -159,10 +195,37 @@ Expected: `live 200`, `ready 200`, a JSON ping with `serverTime`, and for the `P
 
 Each new E2E suite will add its own run command to this section.
 
-### 3.4 Mobile tests (from P0.9)
+### 3.4 Mobile tests
+
+Run from `mobile/zebda_app`. Generated code is committed, so these work right after `flutter pub get`:
 
 ```powershell
-cd mobile/zebda_app; flutter analyze; flutter test
+flutter analyze --fatal-infos; flutter test
+```
+
+| Layer | Where | What it covers |
+|---|---|---|
+| Unit | `test/core/**`, `test/features/**/api_*_test.dart` | flavor config, correlation-ID / Problem Details / auth interceptors (fake HTTP adapter, no network), repositories over the generated client |
+| Widget | `test/features/**/*_screen_test.dart`, `test/app/**` | screen states (mocktail repositories), RTL + Arabic locale + Cairo font, routes incl. `/g/:code` and not-found |
+| Architecture | `test/architecture/` | no hard-coded UI text in `lib/` |
+| Golden | `test/goldens/` (tag `golden`) | pixel comparison of key screens with the Cairo font |
+
+Goldens are rendered on the Windows dev machine; CI runs `flutter test --exclude-tags golden` because font rasterisation differs on Linux.
+
+```powershell
+flutter test --tags golden
+```
+
+After an intended UI change, re-render and commit the PNGs:
+
+```powershell
+flutter test --tags golden --update-goldens
+```
+
+Same checks CI runs for the app:
+
+```powershell
+dart run tool/generate.dart; git status --porcelain -- .; dart format --output=none --set-exit-if-changed lib test tool; flutter analyze --fatal-infos; flutter test --exclude-tags golden
 ```
 
 ---
@@ -235,8 +298,9 @@ These rules are **enforced by `tests/Zebda.ArchitectureTests`** — a build that
 1. Building `Zebda.Api` regenerates `src/Zebda.ApiClient/openapi/v1.json` from the endpoints.
 2. Building `Zebda.ApiClient` runs NSwag on `v1.json` → `Generated/ZebdaApiClient.cs`.
 3. Admin and Web compile against that client.
+4. The Flutter app generates its Dart client from the same `v1.json`: after any `v1.json` change run `dart run tool/generate.dart` in `mobile/zebda_app` (swagger_parser → build_runner → `flutter gen-l10n` → `dart format`) and commit the result (`lib/core/api/generated/`, `*.g.dart`, `*.freezed.dart`, `lib/l10n/gen/`).
 
-`Zebda.sln` declares ApiClient-after-Api build order. **Commit `v1.json` and the generated client together with any endpoint change** — CI fails if they are stale. The Flutter client will be generated from the same `v1.json`.
+`Zebda.sln` declares ApiClient-after-Api build order. **Commit `v1.json`, the generated .NET client and the regenerated Dart code together with any endpoint change** — CI fails if any of them is stale.
 
 ---
 
@@ -247,9 +311,9 @@ Zebda/
 ├─ docs/                  specs, architecture, API, DB, roadmap, decisions, task specs & reviews (docs/tasks/)
 ├─ src/                   Domain, Application, Infrastructure, Api, ApiClient, Admin, Web
 ├─ tests/                 unit, architecture, integration, bUnit tests
-├─ mobile/                Flutter app (from P0.9)
+├─ mobile/zebda_app/      Flutter customer app (lib/app, lib/core, lib/features/<feature>/{data,domain,presentation}, tool/generate.dart)
 ├─ deploy/                Dockerfiles, docker-compose.yml, .env.example
-├─ .github/workflows/     CI (build, format, tests + coverage gate, ApiClient stale check, Docker build)
+├─ .github/workflows/     CI (build, format, tests + coverage gate, ApiClient stale check, Docker build, Flutter job)
 ├─ .claude/agents/        Claude agent team (architect, .NET dev, Flutter dev, team lead)
 ├─ Zebda.sln · global.json · Directory.Build.props · Directory.Packages.props (central package versions)
 └─ CLAUDE.md              how Claude coordinates the agent team

@@ -1,0 +1,5 @@
+tags:
+  golden:
+    description: >-
+      Pixel comparisons against committed PNGs. Rendered on the Windows dev
+      machine; CI runs `flutter test --exclude-tags golden`.

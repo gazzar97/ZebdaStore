@@ -106,3 +106,43 @@ jobs:
           docker build -f deploy/docker/api.Dockerfile -t zebda-api:ci .
           docker build -f deploy/docker/admin.Dockerfile -t zebda-admin:ci .
           docker build -f deploy/docker/web.Dockerfile -t zebda-web:ci .
+
+  flutter:
+    name: Flutter analyze, test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: mobile/zebda_app
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.2
+          channel: stable
+          cache: true
+
+      - name: Pub get
+        run: flutter pub get --enforce-lockfile
+
+      - name: Generated Dart is up to date
+        run: |
+          dart run tool/generate.dart
+          if [ -n "$(git status --porcelain -- .)" ]; then
+            git status --porcelain -- .
+            git diff --stat -- .
+            echo "::error::Generated Dart is stale: run \`dart run tool/generate.dart\` and commit"
+            exit 1
+          fi
+
+      - name: Format check
+        run: dart format --output=none --set-exit-if-changed lib test tool
+
+      - name: Analyze
+        run: flutter analyze --fatal-infos
+
+      - name: Test (goldens excluded; rendered on Windows)
+        run: flutter test --exclude-tags golden

@@ -1,0 +1,13 @@
+# Generates the Dart API client from the committed OpenAPI document (D-029).
+# Do not run on its own: use `dart run tool/generate.dart` (swagger_parser -> build_runner
+# -> gen-l10n -> dart format). Output in lib/core/api/generated/ is committed; never hand-edit.
+swagger_parser:
+  schema_path: ../../src/Zebda.ApiClient/openapi/v1.json
+  output_directory: lib/core/api/generated
+  generation:
+    root_api_class_name: ZebdaApiClient
+    http_client: retrofit
+    serializer: freezed
+    response_mode: first_success
+    generate_docs: true
+    page_width: 80
