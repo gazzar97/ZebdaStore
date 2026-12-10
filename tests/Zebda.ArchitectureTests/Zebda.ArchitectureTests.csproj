@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="xunit.runner.visualstudio">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="Shouldly" />
+    <PackageReference Include="NSubstitute" />
+    <PackageReference Include="coverlet.collector">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="NetArchTest.Rules" />
+    <ProjectReference Include="..\..\src\Zebda.Domain\Zebda.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Zebda.Application\Zebda.Application.csproj" />
+    <ProjectReference Include="..\..\src\Zebda.Infrastructure\Zebda.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Zebda.Api\Zebda.Api.csproj" />
+    <ProjectReference Include="..\..\src\Zebda.ApiClient\Zebda.ApiClient.csproj" />
+    <ProjectReference Include="..\..\src\Zebda.Admin\Zebda.Admin.csproj" />
+    <ProjectReference Include="..\..\src\Zebda.Web\Zebda.Web.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <Using Include="Shouldly" />
+  </ItemGroup>
+
+</Project>

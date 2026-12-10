@@ -1,0 +1,108 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "true"
+
+jobs:
+  dotnet:
+    name: .NET build, test, coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Restore tools
+        run: dotnet tool restore
+
+      - name: Restore
+        run: dotnet restore Zebda.sln
+
+      - name: Format check
+        run: dotnet format Zebda.sln --verify-no-changes --no-restore
+
+      - name: Build (Release)
+        run: dotnet build Zebda.sln -c Release --no-restore
+
+      - name: Generated API client is up to date
+        run: |
+          if ! git diff --exit-code -- src/Zebda.ApiClient; then
+            echo "::error::src/Zebda.ApiClient is stale. Build Zebda.Api and Zebda.ApiClient locally and commit openapi/v1.json and Generated/."
+            exit 1
+          fi
+          if [ -n "$(git status --porcelain -- src/Zebda.ApiClient)" ]; then
+            git status --porcelain -- src/Zebda.ApiClient
+            echo "::error::Untracked generated files in src/Zebda.ApiClient."
+            exit 1
+          fi
+
+      - name: Test with coverage (Testcontainers PostgreSQL)
+        run: >
+          dotnet test Zebda.sln -c Release --no-build
+          --settings coverage.runsettings
+          --collect "XPlat Code Coverage"
+          --results-directory TestResults
+          --logger "trx"
+
+      - name: Coverage report
+        run: >
+          dotnet reportgenerator
+          -reports:"TestResults/**/coverage.cobertura.xml"
+          -targetdir:coverage
+          -reporttypes:"TextSummary;JsonSummary;Cobertura"
+
+      - name: Coverage gate (>= 80 % line on Domain/Application/Infrastructure/Api)
+        run: |
+          cat coverage/Summary.txt
+          line=$(jq '.summary.linecoverage' coverage/Summary.json)
+          echo "Line coverage: ${line}%"
+          awk -v c="$line" 'BEGIN { exit !(c >= 80) }' || { echo "::error::Line coverage ${line}% is below 80%"; exit 1; }
+
+      - name: Upload test results and coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: |
+            TestResults/**/*.trx
+            coverage/
+          if-no-files-found: ignore
+
+  docker:
+    name: Docker images
+    needs: dotnet
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Compose file is valid
+        run: |
+          cp deploy/.env.example deploy/.env
+          docker compose -f deploy/docker-compose.yml config --quiet
+
+      - name: Build images (no push)
+        run: |
+          docker build -f deploy/docker/api.Dockerfile -t zebda-api:ci .
+          docker build -f deploy/docker/admin.Dockerfile -t zebda-admin:ci .
+          docker build -f deploy/docker/web.Dockerfile -t zebda-web:ci .

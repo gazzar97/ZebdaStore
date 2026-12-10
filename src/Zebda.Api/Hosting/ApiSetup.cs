@@ -1,0 +1,74 @@
+using System.Globalization;
+using FluentValidation;
+using Serilog;
+using Zebda.Api.Endpoints;
+using Zebda.Api.Http;
+using Zebda.Api.Http.Idempotency;
+using Zebda.Api.Http.RateLimiting;
+using Zebda.Application.Abstractions;
+using Zebda.Infrastructure.Persistence;
+
+namespace Zebda.Api.Hosting;
+
+/// <summary>Composition root for the HTTP layer.</summary>
+public static class ApiSetup
+{
+    public static IServiceCollection AddZebdaApi(this IServiceCollection services)
+    {
+        services.AddSingleton(TimeProvider.System);
+        services.AddHttpContextAccessor();
+        services.AddScoped<ICurrentActor, HttpCurrentActor>();
+
+        // Use cases: plain handlers registered by assembly scanning (no mediator).
+        services.Scan(scan => scan
+            .FromAssemblies(Application.AssemblyReference.Assembly, typeof(Infrastructure.DependencyInjection).Assembly)
+            .AddClasses(
+                classes => classes.AssignableToAny(typeof(ICommandHandler<,>), typeof(IQueryHandler<,>), typeof(IDomainEventHandler<>)),
+                publicOnly: false)
+            .AsImplementedInterfaces()
+            .WithScopedLifetime());
+
+        ValidatorOptions.Global.LanguageManager.Culture = CultureInfo.GetCultureInfo("ar");
+        services.AddValidatorsFromAssembly(Application.AssemblyReference.Assembly, includeInternalTypes: true);
+
+        services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
+        services.AddZebdaProblemDetails();
+        services.AddZebdaRateLimiting();
+        services.AddOpenApi("v1", options => options.AddDocumentTransformer((document, _, _) =>
+        {
+            document.Info.Title = "Zebda API";
+            document.Info.Version = "v1";
+            return Task.CompletedTask;
+        }));
+
+        services.AddHealthChecks()
+            .AddDbContextCheck<ZebdaDbContext>("database", tags: [EndpointMappings.ReadyTag]);
+
+        return services;
+    }
+
+    public static WebApplication UseZebdaPipeline(this WebApplication app)
+    {
+        ArgumentNullException.ThrowIfNull(app);
+
+        app.UseMiddleware<CorrelationIdMiddleware>();
+        app.UseSerilogRequestLogging(options =>
+        {
+            // Use this host's logger rather than the static Log.Logger (shared by every host in the process).
+            options.Logger = app.Services.GetRequiredService<Serilog.ILogger>();
+            options.EnrichDiagnosticContext = (diagnostics, http) =>
+            {
+                if (http.Items.TryGetValue(CorrelationIdMiddleware.ItemKey, out var id))
+                {
+                    diagnostics.Set(CorrelationIdMiddleware.LogProperty, id);
+                }
+            };
+        });
+        app.UseExceptionHandler();
+        app.UseStatusCodePages();
+        app.UseRateLimiter();
+        app.UseMiddleware<IdempotencyBufferingMiddleware>();
+
+        return app;
+    }
+}

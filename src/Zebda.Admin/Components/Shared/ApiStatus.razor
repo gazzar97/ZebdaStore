@@ -1,0 +1,38 @@
+@inject IZebdaApiClient Api
+
+@switch (_state)
+{
+    case ApiState.Checking:
+        <MudText Class="api-status" data-state="checking">جارٍ التحقق من الاتصال بالخادم…</MudText>
+        break;
+    case ApiState.Up:
+        <MudAlert Class="api-status" Severity="Severity.Success" data-state="up">الخادم يعمل</MudAlert>
+        break;
+    default:
+        <MudAlert Class="api-status" Severity="Severity.Error" data-state="down">تعذّر الاتصال بالخادم</MudAlert>
+        break;
+}
+
+@code {
+    private enum ApiState
+    {
+        Checking,
+        Up,
+        Down,
+    }
+
+    private ApiState _state = ApiState.Checking;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            await Api.PingAsync();
+            _state = ApiState.Up;
+        }
+        catch (Exception)
+        {
+            _state = ApiState.Down;
+        }
+    }
+}

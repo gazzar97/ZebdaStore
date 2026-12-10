@@ -1,0 +1,31 @@
+@inject IZebdaApiClient Api
+
+@if (_up is null)
+{
+    <p class="api-status" data-state="checking">جارٍ التحقق من الاتصال بالخادم…</p>
+}
+else if (_up.Value)
+{
+    <p class="api-status api-status--up" data-state="up">الخادم يعمل</p>
+}
+else
+{
+    <p class="api-status api-status--down" data-state="down">تعذّر الاتصال بالخادم</p>
+}
+
+@code {
+    private bool? _up;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            await Api.PingAsync();
+            _up = true;
+        }
+        catch (Exception)
+        {
+            _up = false;
+        }
+    }
+}

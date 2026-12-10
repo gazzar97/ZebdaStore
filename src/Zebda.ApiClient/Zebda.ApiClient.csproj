@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Zebda.ApiClient</RootNamespace>
+    <!-- Regenerate Generated/ZebdaApiClient.cs from the committed openapi/v1.json (written by the Zebda.Api build).
+         Set ZebdaGenerateClient=false to compile the committed output as-is (Docker builds). -->
+    <ZebdaGenerateClient Condition="'$(ZebdaGenerateClient)' == ''">true</ZebdaGenerateClient>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="NSwag.MSBuild">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.Extensions.Http" />
+    <PackageReference Include="Microsoft.Extensions.Options.DataAnnotations" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="openapi/v1.json" />
+  </ItemGroup>
+
+  <Target Name="ZebdaGenerateApiClient"
+          BeforeTargets="BeforeBuild;CoreCompile"
+          Condition="'$(ZebdaGenerateClient)' == 'true'"
+          Inputs="openapi/v1.json;nswag.json"
+          Outputs="Generated/ZebdaApiClient.cs">
+    <Exec WorkingDirectory="$(MSBuildProjectDirectory)" Command="$(NSwagExe_Net100) run nswag.json /variables:Configuration=$(Configuration)" />
+    <ItemGroup>
+      <Compile Include="Generated/ZebdaApiClient.cs" Exclude="@(Compile)" />
+    </ItemGroup>
+  </Target>
+
+</Project>

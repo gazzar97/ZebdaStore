@@ -1,0 +1,57 @@
+# --- Documentation ---
+# Official docs in docs/ ARE version-controlled (decision #2 in docs/01-idea-and-discussion.md).
+# Personal notes, raw discussion and scratch drafts stay local:
+docs/_private/
+
+# --- OS / editor ---
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+
+# --- Claude Code ---
+# Shared agent definitions (.claude/agents/) are committed; personal settings are not.
+.claude/settings.local.json
+
+# --- Secrets & local env ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# --- .NET ---
+bin/
+obj/
+*.user
+*.suo
+.vs/
+TestResults/
+coverage*/
+*.coverage
+artifacts/
+
+# --- Flutter / Dart ---
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+build/
+mobile/**/android/.gradle/
+mobile/**/android/local.properties
+mobile/**/android/key.properties
+mobile/**/ios/Pods/
+mobile/**/ios/Flutter/Generated.xcconfig
+mobile/**/ios/Flutter/flutter_export_environment.sh
+*.jks
+*.keystore
+google-services.json
+GoogleService-Info.plist
+*.DotSettings.user
+# deploy/.env is covered by the `.env` rule above; deploy/.env.example is kept by `!.env.example`.
+/docs
+/.claude/agents

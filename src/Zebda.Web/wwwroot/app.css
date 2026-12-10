@@ -1,0 +1,52 @@
+/* Zebda join page — hand-written RTL styles, no component library. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  direction: rtl;
+}
+
+body {
+  margin: 0;
+  font-family: "Cairo", "Noto Kufi Arabic", Tahoma, sans-serif;
+  line-height: 1.6;
+  color: #1f2933;
+  background: #fffdf7;
+}
+
+.site-header {
+  padding: 0.75rem 1rem;
+  background: #f5c542;
+}
+
+.brand {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #1f2933;
+  text-decoration: none;
+}
+
+.site-main {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem;
+}
+
+.api-status {
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+  background: #eef2f6;
+}
+
+.api-status--up {
+  background: #e3f6e8;
+  color: #1b5e20;
+}
+
+.api-status--down {
+  background: #fdecea;
+  color: #b71c1c;
+}
