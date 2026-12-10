@@ -24,6 +24,11 @@ android {
         versionName = flutter.versionName
     }
 
+    // AGP 9 disables resValue() by default; the flavors use it for the launcher label.
+    buildFeatures {
+        resValues = true
+    }
+
     flavorDimensions += "env"
     productFlavors {
         create("dev") {
