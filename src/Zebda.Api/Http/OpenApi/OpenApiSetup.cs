@@ -1,0 +1,115 @@
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.OpenApi;
+using Microsoft.OpenApi;
+using Zebda.Api.Http.Auth;
+
+namespace Zebda.Api.Http.OpenApi;
+
+/// <summary>
+/// OpenAPI document "v1": info, the two bearer schemes, per-operation security requirements, enums as strings and
+/// the <c>code</c>/<c>traceId</c> members of Problem Details (docs/06 §1.1).
+/// </summary>
+public static class OpenApiSetup
+{
+    public static IServiceCollection AddZebdaOpenApi(this IServiceCollection services) =>
+        services.AddOpenApi("v1", options =>
+        {
+            options.AddDocumentTransformer((document, _, _) =>
+            {
+                document.Info.Title = "Zebda API";
+                document.Info.Version = "v1";
+                document.Components ??= new OpenApiComponents();
+                document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
+                document.Components.SecuritySchemes[AuthSchemes.Customer] = Bearer("رمز دخول العميل (zebda-customer)");
+                document.Components.SecuritySchemes[AuthSchemes.Admin] = Bearer("رمز دخول المسؤول (zebda-admin)");
+                return Task.CompletedTask;
+            });
+            options.AddOperationTransformer(AddSecurityRequirement);
+            options.AddOperationTransformer(AddConcurrencyHeaders);
+            options.AddSchemaTransformer(DescribeEnumsAndProblems);
+        });
+
+    private static OpenApiSecurityScheme Bearer(string description) => new()
+    {
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        Description = description,
+    };
+
+    private static Task AddSecurityRequirement(OpenApiOperation operation, OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
+    {
+        var scheme = context.Description.ActionDescriptor.EndpointMetadata.OfType<BearerSchemeMetadata>().LastOrDefault();
+        if (scheme is not null)
+        {
+            operation.Security ??= [];
+            operation.Security.Add(new OpenApiSecurityRequirement
+            {
+                [new OpenApiSecuritySchemeReference(scheme.Scheme, context.Document)] = [],
+            });
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private static Task AddConcurrencyHeaders(OpenApiOperation operation, OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
+    {
+        var metadata = context.Description.ActionDescriptor.EndpointMetadata.OfType<ConcurrencyMetadata>().LastOrDefault();
+        if (metadata is null)
+        {
+            return Task.CompletedTask;
+        }
+
+        if (metadata.RequiresIfMatch)
+        {
+            operation.Parameters ??= [];
+            operation.Parameters.Add(new OpenApiParameter
+            {
+                Name = "If-Match",
+                In = ParameterLocation.Header,
+                Required = true,
+                Description = "The ETag of the version being edited (missing → 428, stale → 412).",
+                Schema = new OpenApiSchema { Type = JsonSchemaType.String },
+            });
+        }
+
+        if (metadata.ReturnsETag && operation.Responses is not null)
+        {
+            foreach (var (status, response) in operation.Responses)
+            {
+                if (status is "200" or "201" && response is OpenApiResponse concrete)
+                {
+                    concrete.Headers ??= new Dictionary<string, IOpenApiHeader>();
+                    concrete.Headers["ETag"] = new OpenApiHeader
+                    {
+                        Description = "Version of the returned resource; send it back in If-Match.",
+                        Schema = new OpenApiSchema { Type = JsonSchemaType.String },
+                    };
+                }
+            }
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private static Task DescribeEnumsAndProblems(OpenApiSchema schema, OpenApiSchemaTransformerContext context, CancellationToken cancellationToken)
+    {
+        var type = context.JsonTypeInfo.Type;
+        if (type.IsEnum)
+        {
+            schema.Type = JsonSchemaType.String;
+        }
+        else if (type == typeof(ProblemDetails) || type == typeof(HttpValidationProblemDetails))
+        {
+            schema.Properties ??= new Dictionary<string, IOpenApiSchema>();
+            schema.Properties[ProblemDetailsSetup.CodeKey] = new OpenApiSchema
+            {
+                Type = JsonSchemaType.String,
+                Description = "Stable error code, e.g. auth.otp_invalid (docs/06 §1.1).",
+            };
+            schema.Properties[ProblemDetailsSetup.TraceIdKey] = new OpenApiSchema { Type = JsonSchemaType.String | JsonSchemaType.Null };
+        }
+
+        return Task.CompletedTask;
+    }
+}

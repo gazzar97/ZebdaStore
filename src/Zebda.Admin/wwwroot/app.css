@@ -1,3 +1,52 @@
 html, body {
   font-family: "Cairo", "Noto Kufi Arabic", Tahoma, sans-serif;
 }
+
+.auth-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f5f5f5;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 420px;
+  background: #fff;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.auth-input {
+  padding: 10px 12px;
+  border: 1px solid #c4c4c4;
+  border-radius: 4px;
+  font-size: 1rem;
+  margin-bottom: 8px;
+}
+
+.field-error {
+  color: #d32f2f;
+  font-size: 0.85rem;
+}
+
+.logout-form {
+  display: inline;
+}
+
+.diff-table td.changed,
+.diff-table tr.changed td {
+  background: #fff3cd;
+}
+
+.temporary-password {
+  font-family: monospace;
+  font-size: 1.4rem;
+  letter-spacing: 2px;
+  direction: ltr;
+}

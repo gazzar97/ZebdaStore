@@ -4,12 +4,12 @@ using Zebda.Infrastructure.Persistence;
 
 namespace Zebda.Api.IntegrationTests;
 
-/// <summary>AC 13: migrations create exactly the platform tables of docs/05 §3.9.</summary>
+/// <summary>P0 AC 13 / P1 AC 2: migrations create exactly the platform and identity tables of docs/05 §3.1 and §3.9.</summary>
 [Collection(ApiCollection.Name)]
 public class DatabaseSchemaTests(ZebdaApiFactory factory)
 {
     [Fact]
-    public async Task Database_ContainsOnlyPlatformTables_PlusHangfireSchema()
+    public async Task Database_ContainsOnlyPlatformAndIdentityTables_PlusHangfireSchema()
     {
         var tables = await factory.QueryAsync(
             """
@@ -19,7 +19,12 @@ public class DatabaseSchemaTests(ZebdaApiFactory factory)
             r => r.GetString(0));
 
         tables.ShouldBe(
-            ["platform.outbox_messages", "platform.idempotency_keys", "platform.audit_logs", "platform.__ef_migrations_history"],
+            [
+                "platform.outbox_messages", "platform.idempotency_keys", "platform.audit_logs", "platform.__ef_migrations_history",
+                "identity.customers", "identity.customer_addresses", "identity.otp_challenges", "identity.refresh_tokens",
+                "identity.customer_devices", "identity.admin_users", "identity.admin_roles", "identity.admin_role_permissions",
+                "identity.admin_user_roles", "identity.admin_refresh_tokens",
+            ],
             ignoreOrder: true);
 
         var schemas = await factory.QueryAsync(
@@ -27,8 +32,9 @@ public class DatabaseSchemaTests(ZebdaApiFactory factory)
             r => r.GetString(0));
 
         schemas.ShouldContain("platform");
+        schemas.ShouldContain("identity");
         schemas.ShouldContain("hangfire");
-        schemas.Except(["platform", "hangfire", "public"]).ShouldBeEmpty();
+        schemas.Except(["platform", "identity", "hangfire", "public"]).ShouldBeEmpty();
     }
 
     public static TheoryData<string, string[]> ExpectedColumns => new()
@@ -123,6 +129,8 @@ public class DatabaseSchemaTests(ZebdaApiFactory factory)
     {
         var migrations = await factory.QueryAsync("SELECT migration_id FROM platform.__ef_migrations_history", r => r.GetString(0));
 
-        migrations.ShouldHaveSingleItem().ShouldEndWith("_InitialPlatform");
+        migrations.Count.ShouldBe(2);
+        migrations.ShouldContain(m => m.EndsWith("_InitialPlatform", StringComparison.Ordinal));
+        migrations.ShouldContain(m => m.EndsWith("_AddIdentity", StringComparison.Ordinal));
     }
 }

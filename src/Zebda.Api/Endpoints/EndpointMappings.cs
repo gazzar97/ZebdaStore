@@ -2,6 +2,7 @@ using Hangfire;
 using Hangfire.Dashboard;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Scalar.AspNetCore;
+using Zebda.Api.Endpoints.Identity;
 using Zebda.Api.Endpoints.Platform;
 
 namespace Zebda.Api.Endpoints;
@@ -36,6 +37,14 @@ public static class EndpointMappings
 
         var api = app.MapGroup("/api/v1");
         api.MapPingEndpoints();
+        api.MapAuthEndpoints();
+        api.MapProfileEndpoints();
+        api.MapAddressEndpoints();
+        api.MapDeviceEndpoints();
+        api.MapAdminAuthEndpoints();
+        api.MapAdminUserEndpoints();
+        api.MapAdminRoleEndpoints();
+        api.MapAuditLogEndpoints();
 
         foreach (var contributor in app.Services.GetServices<IApiEndpointsContributor>())
         {

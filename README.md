@@ -38,7 +38,7 @@ dotnet tool restore
 Copy-Item deploy/.env.example deploy/.env
 ```
 
-Edit `deploy/.env` and set at least `POSTGRES_PASSWORD` (the file is git-ignored). Then:
+Edit `deploy/.env` and set at least `POSTGRES_PASSWORD` and the bootstrap admin (`ADMIN_BOOTSTRAP_EMAIL`, `ADMIN_BOOTSTRAP_PASSWORD`; the file is git-ignored). Then:
 
 ```powershell
 docker compose -f deploy/docker-compose.yml up --build -d
@@ -54,11 +54,24 @@ The API applies database migrations on startup (`Database__MigrateOnStartup=true
 | OpenAPI document | http://localhost:5080/openapi/v1.json | |
 | API explorer (Scalar) | http://localhost:5080/scalar | non-production only |
 | Hangfire dashboard | http://localhost:5080/hangfire | Development only, no auth |
-| Admin dashboard | http://localhost:5081 | Arabic RTL shell, shows API status |
+| Admin dashboard | http://localhost:5081 | Arabic RTL; sign in with the bootstrap admin |
 | Join web page | http://localhost:5082 | Arabic RTL shell, shows API status |
 | PostgreSQL | localhost:5432 | credentials from `deploy/.env` |
 
 All ports are bound to `127.0.0.1` only.
+
+#### Signing in locally
+
+- **Admin dashboard:** on first start with an empty database the API seeds one Super Admin from `ADMIN_BOOTSTRAP_EMAIL` / `ADMIN_BOOTSTRAP_FULL_NAME` / `ADMIN_BOOTSTRAP_PASSWORD` (`Identity__BootstrapAdmin__*`; ignored once any admin exists). Sign in at http://localhost:5081/login with those values (at least 12 characters); you must choose a new password at first sign-in.
+- **Customer (mobile app or curl):** the local SMS provider is `Console`, so the OTP code is written to the API log instead of being sent:
+
+  ```powershell
+  curl.exe -s -X POST http://localhost:5080/api/v1/auth/otp/request -H "Content-Type: application/json" -d '{"phone":"01012345678"}'
+  docker compose -f deploy/docker-compose.yml logs api | Select-String "console provider"
+  ```
+
+  Then call `POST /api/v1/auth/otp/verify` with the returned `challengeId`, the code, a `deviceId` and `platform`.
+- Without `Jwt__SigningKeyPem` / `Identity__Otp__Pepper` the Development API uses ephemeral keys, so tokens become invalid after an API restart. Production refuses to start without them.
 
 Stop and remove everything (including the database volume):
 

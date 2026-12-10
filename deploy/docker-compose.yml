@@ -32,6 +32,11 @@ services:
       Database__MigrateOnStartup: "true"
       ConnectionStrings__Zebda: "Host=postgres;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      Identity__BootstrapAdmin__Email: ${ADMIN_BOOTSTRAP_EMAIL:-}
+      Identity__BootstrapAdmin__FullName: ${ADMIN_BOOTSTRAP_FULL_NAME:-}
+      Identity__BootstrapAdmin__Password: ${ADMIN_BOOTSTRAP_PASSWORD:-}
+      Jwt__SigningKeyPem: ${JWT_SIGNING_KEY_PEM:-}
+      Identity__Otp__Pepper: ${OTP_PEPPER:-}
     ports:
       - "127.0.0.1:5080:8080"
 
@@ -43,6 +48,8 @@ services:
       - api
     environment:
       ApiClient__BaseUrl: http://api:8080
+      # Local compose is plain HTTP: the "__Host-" Secure cookie would be dropped by the browser.
+      AdminAuth__SecureCookie: "false"
     ports:
       - "127.0.0.1:5081:8080"
 

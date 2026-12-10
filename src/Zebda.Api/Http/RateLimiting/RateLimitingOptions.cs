@@ -13,3 +13,15 @@ public sealed class RateLimitingOptions
     [Range(1, 86400)]
     public int WindowSeconds { get; set; } = 60;
 }
+
+/// <summary>A named fixed-window policy (section <c>RateLimiting:Policies:&lt;name&gt;</c>), bound as named options.</summary>
+public sealed class RateLimitPolicyOptions
+{
+    public const string SectionPrefix = "RateLimiting:Policies:";
+
+    [Range(1, int.MaxValue)]
+    public int PermitLimit { get; set; }
+
+    [Range(1, 86400)]
+    public int WindowSeconds { get; set; }
+}

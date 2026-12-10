@@ -1,0 +1,63 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace Zebda.Application.Identity;
+
+/// <summary>OTP settings (section <c>Identity:Otp</c>); read from configuration until P3.2 moves them to <c>app_settings.otp</c>.</summary>
+public sealed class OtpOptions
+{
+    public const string SectionName = "Identity:Otp";
+
+    /// <summary>Base64 HMAC pepper (≥ 32 bytes). Required outside Development/Testing.</summary>
+    public string? Pepper { get; set; }
+
+    [Range(30, 3600)]
+    public int TtlSeconds { get; set; } = 300;
+
+    [Range(1, 20)]
+    public int MaxAttempts { get; set; } = 5;
+
+    [Range(0, 3600)]
+    public int ResendSeconds { get; set; } = 60;
+
+    [Range(1, 100)]
+    public int MaxPerHour { get; set; } = 5;
+}
+
+/// <summary>Admin lockout (section <c>Identity:AdminLockout</c>).</summary>
+public sealed class AdminLockoutOptions
+{
+    public const string SectionName = "Identity:AdminLockout";
+
+    [Range(1, 100)]
+    public int MaxFailures { get; set; } = 5;
+
+    [Range(1, 1440)]
+    public int Minutes { get; set; } = 15;
+}
+
+/// <summary>JWT and refresh-token settings (section <c>Jwt</c>, D-031).</summary>
+public sealed class JwtOptions
+{
+    public const string SectionName = "Jwt";
+
+    [Required]
+    public string Issuer { get; set; } = "zebda-api";
+
+    /// <summary>ES256 private key (PKCS#8 PEM). Required outside Development/Testing.</summary>
+    public string? SigningKeyPem { get; set; }
+
+    [Required]
+    public string SigningKeyId { get; set; } = "zebda-1";
+
+    [Range(1, 60)]
+    public int AccessTokenMinutes { get; set; } = 15;
+
+    [Range(1, 365)]
+    public int CustomerRefreshTokenDays { get; set; } = 30;
+
+    [Range(1, 1440)]
+    public int AdminRefreshIdleMinutes { get; set; } = 30;
+
+    [Range(1, 72)]
+    public int AdminSessionHours { get; set; } = 12;
+}

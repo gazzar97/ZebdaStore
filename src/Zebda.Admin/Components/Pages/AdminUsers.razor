@@ -1,0 +1,185 @@
+@page "/admin-users"
+@attribute [Authorize(Policy = AdminPermissions.AdminsManagePolicy)]
+@using Zebda.Admin.Components.Dialogs
+@inject ApiCaller Caller
+@inject IDialogService Dialogs
+@inject NavigationManager Navigation
+
+<PageTitle>المستخدمون — زبدة</PageTitle>
+
+<MudText Typo="Typo.h4" HtmlTag="h1" GutterBottom="true">المستخدمون</MudText>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
+    <MudTextField @bind-Value="_search" Label="بحث بالاسم أو البريد الإلكتروني" Variant="Variant.Outlined" Margin="Margin.Dense" Class="search-box" />
+    <MudButton OnClick="SearchAsync" Variant="Variant.Outlined" Class="search-button">بحث</MudButton>
+    <MudSpacer />
+    <MudButton OnClick="CreateAsync" Variant="Variant.Filled" Color="Color.Primary" Class="create-user">إضافة مستخدم</MudButton>
+</MudStack>
+
+<MudTable Items="_users" Loading="_loading" Hover="true" Dense="true" Class="users-table" LoadingProgressColor="Color.Primary">
+    <HeaderContent>
+        <MudTh>الاسم</MudTh>
+        <MudTh>البريد الإلكتروني</MudTh>
+        <MudTh>الأدوار</MudTh>
+        <MudTh>الحالة</MudTh>
+        <MudTh>آخر دخول</MudTh>
+        <MudTh></MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd DataLabel="الاسم" Class="user-name">@context.FullName</MudTd>
+        <MudTd DataLabel="البريد الإلكتروني"><span dir="ltr">@context.Email</span></MudTd>
+        <MudTd DataLabel="الأدوار">@string.Join("، ", context.Roles.Select(r => AdminLabels.Role(r.Name)))</MudTd>
+        <MudTd DataLabel="الحالة">
+            @if (context.IsActive)
+            {
+                <MudChip T="string" Size="Size.Small" Color="Color.Success">نشط</MudChip>
+            }
+            else
+            {
+                <MudChip T="string" Size="Size.Small" Color="Color.Default">موقوف</MudChip>
+            }
+            @if (context.IsLockedOut)
+            {
+                <MudChip T="string" Size="Size.Small" Color="Color.Error">مقفل مؤقتاً</MudChip>
+            }
+            @if (context.MustChangePassword)
+            {
+                <MudChip T="string" Size="Size.Small" Color="Color.Warning">يجب تغيير كلمة المرور</MudChip>
+            }
+        </MudTd>
+        <MudTd DataLabel="آخر دخول">@AdminFormat.CairoDateTime(context.LastLoginAt)</MudTd>
+        <MudTd>
+            <MudButton Size="Size.Small" OnClick="@(() => EditAsync(context))" Class="edit-user">تعديل</MudButton>
+            <MudButton Size="Size.Small" OnClick="@(() => ResetPasswordAsync(context))" Class="reset-password">إعادة تعيين كلمة المرور</MudButton>
+            @if (context.IsActive)
+            {
+                <MudButton Size="Size.Small" Color="Color.Error" OnClick="@(() => DeactivateAsync(context))" Class="deactivate-user">إيقاف</MudButton>
+            }
+        </MudTd>
+    </RowTemplate>
+    <NoRecordsContent>
+        <MudText>لا يوجد مستخدمون</MudText>
+    </NoRecordsContent>
+</MudTable>
+
+@if (PageCount > 1)
+{
+    <MudPagination Count="PageCount" Selected="Page" SelectedChanged="GoToPageAsync" Class="mt-4" />
+}
+
+@code {
+    private const int PageSize = 20;
+
+    [SupplyParameterFromQuery(Name = "q")]
+    private string? Query { get; set; }
+
+    [SupplyParameterFromQuery(Name = "page")]
+    private int? PageParameter { get; set; }
+
+    private int Page => Math.Max(PageParameter ?? 1, 1);
+
+    private string? _search;
+    private bool _loading = true;
+    private List<AdminUserResponse> _users = [];
+    private int _total;
+
+    private int PageCount => (int)Math.Ceiling(_total / (double)PageSize);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _search = Query;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        var result = await Caller.CallAsync((api, ct) => api.ListAdminUsersAsync(string.IsNullOrWhiteSpace(Query) ? null : Query, null, Page, PageSize, ct));
+        _users = result.Value?.Items.ToList() ?? [];
+        _total = result.Value?.TotalCount ?? 0;
+        _loading = false;
+    }
+
+    // Filter state lives in the URL (docs/09 §5).
+    private Task SearchAsync()
+    {
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameters(new Dictionary<string, object?> { ["q"] = string.IsNullOrWhiteSpace(_search) ? null : _search, ["page"] = null }));
+        return Task.CompletedTask;
+    }
+
+    private Task GoToPageAsync(int page)
+    {
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("page", page));
+        return Task.CompletedTask;
+    }
+
+    private async Task CreateAsync()
+    {
+        var dialog = await Dialogs.ShowAsync<AdminUserDialog>("إضافة مستخدم", new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
+        var result = await dialog.Result;
+        if (result is { Canceled: false, Data: string temporaryPassword })
+        {
+            await ShowTemporaryPasswordAsync(temporaryPassword);
+            await LoadAsync();
+        }
+    }
+
+    private async Task EditAsync(AdminUserResponse user)
+    {
+        var parameters = new DialogParameters<AdminUserDialog> { { d => d.Id, user.Id } };
+        var dialog = await Dialogs.ShowAsync<AdminUserDialog>("تعديل مستخدم", parameters, new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
+        if (await dialog.Result is { Canceled: false })
+        {
+            await LoadAsync();
+        }
+    }
+
+    private async Task ResetPasswordAsync(AdminUserResponse user)
+    {
+        var confirmed = await Dialogs.ShowMessageBoxAsync(
+            "إعادة تعيين كلمة المرور",
+            $"سيتم إنشاء كلمة مرور مؤقتة جديدة لـ {user.FullName} وإنهاء جلساته الحالية. هل تريد المتابعة؟",
+            yesText: "متابعة",
+            cancelText: "إلغاء");
+        if (confirmed != true)
+        {
+            return;
+        }
+
+        var result = await Caller.CallAsync((api, ct) => api.ResetAdminUserPasswordAsync(user.Id, ct));
+        if (result.Value is { } response)
+        {
+            await ShowTemporaryPasswordAsync(response.TemporaryPassword);
+            await LoadAsync();
+        }
+    }
+
+    private async Task DeactivateAsync(AdminUserResponse user)
+    {
+        var confirmed = await Dialogs.ShowMessageBoxAsync(
+            "إيقاف المستخدم",
+            $"سيتم إيقاف {user.FullName} وإنهاء جلساته. هل تريد المتابعة؟",
+            yesText: "إيقاف",
+            cancelText: "إلغاء");
+        if (confirmed != true)
+        {
+            return;
+        }
+
+        if ((await Caller.CallAsync((api, ct) => api.DeactivateAdminUserAsync(user.Id, ct))).Ok)
+        {
+            Caller.Success("تم إيقاف المستخدم");
+            await LoadAsync();
+        }
+    }
+
+    private async Task ShowTemporaryPasswordAsync(string password)
+    {
+        var parameters = new DialogParameters<TemporaryPasswordDialog> { { d => d.Password, password } };
+        var dialog = await Dialogs.ShowAsync<TemporaryPasswordDialog>(
+            "كلمة المرور المؤقتة",
+            parameters,
+            new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, BackdropClick = false });
+        await dialog.Result;
+    }
+}

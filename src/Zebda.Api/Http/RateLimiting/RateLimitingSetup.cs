@@ -6,7 +6,10 @@ using Microsoft.Extensions.Options;
 
 namespace Zebda.Api.Http.RateLimiting;
 
-/// <summary>Global fixed-window limiter per user (or client IP); <c>/health/*</c> is never limited.</summary>
+/// <summary>
+/// Global fixed-window limiter per user (or client IP) plus per-IP named policies (docs/06 §5);
+/// <c>/health/*</c> is never limited.
+/// </summary>
 public static class RateLimitingSetup
 {
     public static IServiceCollection AddZebdaRateLimiting(this IServiceCollection services)
@@ -15,6 +18,19 @@ public static class RateLimitingSetup
             .BindConfiguration(RateLimitingOptions.SectionName)
             .ValidateDataAnnotations()
             .ValidateOnStart();
+
+        foreach (var (name, (permitLimit, windowSeconds)) in RateLimitPolicies.PerIpDefaults)
+        {
+            services.AddOptions<RateLimitPolicyOptions>(name)
+                .Configure(options =>
+                {
+                    options.PermitLimit = permitLimit;
+                    options.WindowSeconds = windowSeconds;
+                })
+                .BindConfiguration(RateLimitPolicyOptions.SectionPrefix + name)
+                .ValidateDataAnnotations()
+                .ValidateOnStart();
+        }
 
         services.AddRateLimiter(options =>
         {
@@ -27,14 +43,18 @@ public static class RateLimitingSetup
                 }
 
                 var settings = context.RequestServices.GetRequiredService<IOptions<RateLimitingOptions>>().Value;
-                return RateLimitPartition.GetFixedWindowLimiter(PartitionKey(context), _ => new FixedWindowRateLimiterOptions
-                {
-                    PermitLimit = settings.PermitLimit,
-                    Window = TimeSpan.FromSeconds(settings.WindowSeconds),
-                    QueueLimit = 0,
-                    AutoReplenishment = true,
-                });
+                return RateLimitPartition.GetFixedWindowLimiter(PartitionKey(context), _ => FixedWindow(settings.PermitLimit, settings.WindowSeconds));
             });
+
+            foreach (var name in RateLimitPolicies.PerIpDefaults.Keys)
+            {
+                options.AddPolicy(name, context =>
+                {
+                    var settings = context.RequestServices.GetRequiredService<IOptionsMonitor<RateLimitPolicyOptions>>().Get(name);
+                    return RateLimitPartition.GetFixedWindowLimiter($"{name}:{ClientIp(context)}", _ => FixedWindow(settings.PermitLimit, settings.WindowSeconds));
+                });
+            }
+
             options.OnRejected = OnRejectedAsync;
         });
 
@@ -47,10 +67,18 @@ public static class RateLimitingSetup
             ? context.User.FindFirstValue("sub") ?? context.User.FindFirstValue(ClaimTypes.NameIdentifier)
             : null;
 
-        return userId is not null
-            ? $"user:{userId}"
-            : $"ip:{context.Connection.RemoteIpAddress?.ToString() ?? "unknown"}";
+        return userId is not null ? $"user:{userId}" : $"ip:{ClientIp(context)}";
     }
+
+    internal static string ClientIp(HttpContext context) => context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+
+    private static FixedWindowRateLimiterOptions FixedWindow(int permitLimit, int windowSeconds) => new()
+    {
+        PermitLimit = permitLimit,
+        Window = TimeSpan.FromSeconds(windowSeconds),
+        QueueLimit = 0,
+        AutoReplenishment = true,
+    };
 
     private static async ValueTask OnRejectedAsync(OnRejectedContext context, CancellationToken cancellationToken)
     {
