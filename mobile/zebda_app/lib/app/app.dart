@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n/gen/app_localizations.dart';
 import 'router.dart';
-import 'theme.dart';
+import 'theme/app_theme.dart';
 
 /// Root widget: Arabic-only (RTL via the `ar` locale), Material 3 + Cairo.
 class ZebdaApp extends ConsumerWidget {

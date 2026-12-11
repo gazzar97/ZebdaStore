@@ -4,12 +4,11 @@ library;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:zebda_app/app/routes.dart';
 import 'package:zebda_app/features/server_status/domain/server_status.dart';
 
+import '../support/mocks.dart';
 import '../support/pump_app.dart';
-
-class _MockServerStatusRepository extends Mock
-    implements ServerStatusRepository {}
 
 void main() {
   testWidgets('server_status_up', (tester) async {
@@ -18,12 +17,16 @@ void main() {
       ..devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
-    final repository = _MockServerStatusRepository();
+    final repository = MockServerStatusRepository();
     when(() => repository.check()).thenAnswer(
       (_) async => ServerStatus(serverTimeUtc: DateTime.utc(2026, 12, 10)),
     );
 
-    await pumpZebdaApp(tester, repository: repository);
+    await pumpZebdaApp(
+      tester,
+      serverStatus: repository,
+      location: AppRoutes.serverStatus,
+    );
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('server-status-up')), findsOneWidget);

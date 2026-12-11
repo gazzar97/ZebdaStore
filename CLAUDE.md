@@ -26,6 +26,7 @@ Rules:
 - Docs are the contract; update docs before changing behaviour.
 - The backend owns all business rules (prices, discounts, eligibility, stock, rewards).
 - Money is integer piastres; times are UTC.
+- Design system: all UI follows `docs/13-design-system.md`. Colours, typography, spacing, radii and shadows come only from the tokens (`design/tokens.json`, mirrored in `mobile/zebda_app/lib/app/theme/` and `src/Zebda.Ui`); no hard-coded colours or sizes in widgets, Razor or CSS; RTL logical (start/end) properties; 48 dp touch targets; Cairo self-hosted (no font CDN). New tokens go through the Architect.
 - Don't use MediatR, AutoMapper or FluentAssertions.
 - Development follows the approved roadmap in `docs/10-implementation-plan.md` (approval required before P0 starts).
 - When `graphify-out/graph.json` exists, run `graphify query` before searching the code, and run `graphify update .` after code changes (see `AGENTS.md` in the user profile).

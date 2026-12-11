@@ -22,6 +22,8 @@ public sealed partial class AdminAppFactory : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
+        // Outside Development, RCL/package assets (_content/MudBlazor, _content/Zebda.Ui) need the static-web-assets manifest.
+        builder.UseStaticWebAssets();
         builder.UseSetting("ApiClient:BaseUrl", "http://api.test");
         builder.UseSetting("AdminAuth:SecureCookie", "false");
         builder.ConfigureTestServices(services => services.AddSingleton(Api));

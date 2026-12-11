@@ -32,19 +32,19 @@
         <MudTd DataLabel="الحالة">
             @if (context.IsActive)
             {
-                <MudChip T="string" Size="Size.Small" Color="Color.Success">نشط</MudChip>
+                <MudChip T="string" Size="Size.Small" Color="Color.Success" Icon="@Icons.Material.Outlined.CheckCircle">نشط</MudChip>
             }
             else
             {
-                <MudChip T="string" Size="Size.Small" Color="Color.Default">موقوف</MudChip>
+                <MudChip T="string" Size="Size.Small" Color="Color.Default" Icon="@Icons.Material.Outlined.Block">موقوف</MudChip>
             }
             @if (context.IsLockedOut)
             {
-                <MudChip T="string" Size="Size.Small" Color="Color.Error">مقفل مؤقتاً</MudChip>
+                <MudChip T="string" Size="Size.Small" Color="Color.Error" Icon="@Icons.Material.Outlined.Lock">مقفل مؤقتاً</MudChip>
             }
             @if (context.MustChangePassword)
             {
-                <MudChip T="string" Size="Size.Small" Color="Color.Warning">يجب تغيير كلمة المرور</MudChip>
+                <MudChip T="string" Size="Size.Small" Color="Color.Warning" Icon="@Icons.Material.Outlined.Warning">يجب تغيير كلمة المرور</MudChip>
             }
         </MudTd>
         <MudTd DataLabel="آخر دخول">@AdminFormat.CairoDateTime(context.LastLoginAt)</MudTd>

@@ -15,8 +15,11 @@ void main() {
 
   setUp(() {
     adapter = FakeHttpClientAdapter.json({'status': 'ok'});
-    dio = createDio(Uri.parse('http://localhost:5080'), InMemoryTokenStore())
-      ..httpClientAdapter = adapter;
+    dio = createDio(
+      Uri.parse('http://localhost:5080'),
+      InMemoryTokenStore(),
+      refresher: FakeSessionRefresher(),
+    )..httpClientAdapter = adapter;
   });
 
   test('app Dio adds a UUID v4 X-Correlation-Id to every request', () async {

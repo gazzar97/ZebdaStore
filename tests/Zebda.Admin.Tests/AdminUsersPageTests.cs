@@ -43,6 +43,30 @@ public sealed class AdminUsersPageTests : ComponentTestBase
     }
 
     [Fact]
+    public void StatusChips_UseTokenColours_AndAlwaysShowAnIconNextToTheText()
+    {
+        var locked = User("خالد حسن");
+        locked.IsLockedOut = true;
+        locked.MustChangePassword = true;
+        var inactive = User("منى علي");
+        inactive.IsActive = false;
+        GivenUsers(User("سارة محمود"), locked, inactive);
+
+        var host = RenderWithProviders<AdminUsers>();
+
+        host.WaitForAssertion(() => host.FindAll(".user-name").Count.ShouldBe(3));
+        var chips = host.FindComponents<MudBlazor.MudChip<string>>()
+            .Select(c => (Text: c.Find(".mud-chip-content").TextContent.Trim(), c.Instance.Color, c.Instance.Icon))
+            .ToList();
+        chips.ShouldContain(("نشط", MudBlazor.Color.Success, MudBlazor.Icons.Material.Outlined.CheckCircle));
+        chips.ShouldContain(("مقفل مؤقتاً", MudBlazor.Color.Error, MudBlazor.Icons.Material.Outlined.Lock));
+        chips.ShouldContain(("يجب تغيير كلمة المرور", MudBlazor.Color.Warning, MudBlazor.Icons.Material.Outlined.Warning));
+        chips.ShouldContain(("موقوف", MudBlazor.Color.Default, MudBlazor.Icons.Material.Outlined.Block));
+        chips.ShouldAllBe(c => !string.IsNullOrEmpty(c.Icon));
+        host.FindAll(".mud-chip svg").Count.ShouldBe(chips.Count);
+    }
+
+    [Fact]
     public void Create_ShowsTemporaryPasswordOnce()
     {
         GivenUsers();

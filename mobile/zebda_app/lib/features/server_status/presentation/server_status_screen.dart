@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/theme/app_tokens.dart';
 import '../../../core/network/api_failure.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import 'server_status_providers.dart';
@@ -22,7 +23,7 @@ class ServerStatusScreen extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           const CircularProgressIndicator(),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.space4),
           Text(
             l10n.serverStatusChecking,
             style: textTheme.titleMedium,
@@ -40,15 +41,18 @@ class ServerStatusScreen extends ConsumerWidget {
             style: textTheme.titleLarge,
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.space2),
           Text(
             _errorMessage(l10n, status.error),
             style: textTheme.bodyMedium,
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: AppSpacing.space6),
           ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48, minWidth: 120),
+            constraints: const BoxConstraints(
+              minHeight: AppSizes.minTouchTarget,
+              minWidth: AppSizes.buttonMinWidth,
+            ),
             child: FilledButton(
               key: const Key('server-status-retry'),
               onPressed: () => ref.invalidate(serverStatusProvider),
@@ -69,7 +73,10 @@ class ServerStatusScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.serverStatusTitle)),
       body: Center(
-        child: Padding(padding: const EdgeInsets.all(24), child: body),
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.space6),
+          child: body,
+        ),
       ),
     );
   }

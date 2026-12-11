@@ -1,52 +1,118 @@
-html, body {
-  font-family: "Cairo", "Noto Kufi Arabic", Tahoma, sans-serif;
+/*
+ * Zebda Admin — styles on design tokens only (docs/13). Variables come from _content/Zebda.Ui/zebda-tokens.css.
+ * No raw colours, sizes or spacing; logical properties only (RTL). StyleRulesTests enforces this.
+ */
+
+html,
+body {
+  font-family: var(--z-font-family);
+  letter-spacing: 0;
 }
 
+/* Visible focus ring (docs/13 §9). */
+:focus-visible {
+  outline: calc(var(--z-size-border-width) * 2) solid var(--z-color-primary);
+  outline-offset: calc(var(--z-size-border-width) * 2);
+}
+
+/* Flat app bar and drawer separated by a 1 px outline-variant border (docs/13 §5.4, §5.5). */
+.mud-appbar {
+  border-block-end: var(--z-size-border-width) solid var(--z-color-outline-variant);
+}
+
+.mud-drawer {
+  border-inline-end: var(--z-size-border-width) solid var(--z-color-outline-variant);
+}
+
+/* M3 shape mapping for MudBlazor components (docs/13 §5.3). */
+.mud-button-root:not(.mud-icon-button) {
+  border-radius: var(--z-radius-full);
+}
+
+.mud-paper,
+.mud-card {
+  border-radius: var(--z-radius-md);
+}
+
+.mud-appbar,
+.mud-drawer {
+  border-radius: 0;
+}
+
+.mud-dialog {
+  border-radius: var(--z-radius-xl);
+}
+
+.mud-chip {
+  border-radius: var(--z-radius-sm);
+}
+
+/* Static-SSR form pages (login, change password). */
 .auth-page {
-  min-height: 100vh;
+  min-block-size: 100vh;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #f5f5f5;
+  background: var(--z-color-surface);
 }
 
 .auth-card {
-  width: 100%;
-  max-width: 420px;
-  background: #fff;
+  inline-size: 100%;
+  max-inline-size: var(--z-size-form-max-width);
+  background: var(--z-color-surface-container-low);
+  color: var(--z-color-on-surface);
+  border: var(--z-size-border-width) solid var(--z-color-outline-variant);
+  border-radius: var(--z-radius-md);
 }
 
 .auth-form {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--z-space-1);
 }
 
 .auth-input {
-  padding: 10px 12px;
-  border: 1px solid #c4c4c4;
-  border-radius: 4px;
-  font-size: 1rem;
-  margin-bottom: 8px;
+  min-block-size: var(--z-size-min-touch-target);
+  padding: var(--z-space-3);
+  margin-block-end: var(--z-space-2);
+  border: var(--z-size-border-width) solid var(--z-color-outline);
+  border-radius: var(--z-radius-xs);
+  background: var(--z-color-surface-container-lowest);
+  color: var(--z-color-on-surface);
+  font-family: var(--z-font-family);
+  font-size: var(--z-type-body-large-size);
+  font-weight: var(--z-type-body-large-weight);
+  line-height: var(--z-type-body-large-line-height);
+  letter-spacing: var(--z-type-body-large-letter-spacing);
+}
+
+.auth-form .mud-button-root {
+  min-block-size: var(--z-size-min-touch-target);
 }
 
 .field-error {
-  color: #d32f2f;
-  font-size: 0.85rem;
+  color: var(--z-color-error);
+  font-size: var(--z-type-body-small-size);
+  line-height: var(--z-type-body-small-line-height);
 }
 
 .logout-form {
   display: inline;
 }
 
+/* Audit log diff: changed values on the warning container pair (docs/13 §3.2). */
 .diff-table td.changed,
 .diff-table tr.changed td {
-  background: #fff3cd;
+  background: var(--z-color-warning-container);
+  color: var(--z-color-on-warning-container);
 }
 
+/* Temporary password: LTR island in mono, no letter spacing (D-036). */
 .temporary-password {
-  font-family: monospace;
-  font-size: 1.4rem;
-  letter-spacing: 2px;
+  font-family: var(--z-font-family-mono);
+  font-size: var(--z-type-headline-small-size);
+  line-height: var(--z-type-headline-small-line-height);
+  letter-spacing: 0;
   direction: ltr;
+  unicode-bidi: isolate;
 }

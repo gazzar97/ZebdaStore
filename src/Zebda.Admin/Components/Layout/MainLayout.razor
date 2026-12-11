@@ -8,10 +8,10 @@
     <MudSnackbarProvider />
 
     <MudLayout>
-        <MudAppBar Elevation="1">
+        <MudAppBar Elevation="0" Class="admin-appbar">
             <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start"
                            aria-label="القائمة" OnClick="ToggleDrawer" />
-            <MudText Typo="Typo.h6">زبدة — لوحة التحكم</MudText>
+            <MudText Typo="Typo.h6" Color="Color.Primary" Class="brand-title">زبدة — لوحة التحكم</MudText>
             <MudSpacer />
             <AuthorizeView>
                 <Authorized>
@@ -24,7 +24,7 @@
                 </Authorized>
             </AuthorizeView>
         </MudAppBar>
-        <MudDrawer @bind-Open="_drawerOpen" ClipMode="DrawerClipMode.Always" Elevation="1">
+        <MudDrawer @bind-Open="_drawerOpen" ClipMode="DrawerClipMode.Always" Elevation="0" Class="admin-drawer">
             <MudNavMenu>
                 <MudNavLink Href="/" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Dashboard">الرئيسية</MudNavLink>
                 <AuthorizeView Policy="@AdminPermissions.AdminsManagePolicy">

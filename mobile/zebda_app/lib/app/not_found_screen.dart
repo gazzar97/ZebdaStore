@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n/gen/app_localizations.dart';
 import 'routes.dart';
+import 'theme/app_tokens.dart';
 
 /// Shown for unknown routes (go_router `errorBuilder`).
 class NotFoundScreen extends StatelessWidget {
@@ -15,7 +16,7 @@ class NotFoundScreen extends StatelessWidget {
       appBar: AppBar(title: Text(l10n.appTitle)),
       body: Center(
         child: Padding(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(AppSpacing.space6),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -25,7 +26,7 @@ class NotFoundScreen extends StatelessWidget {
                 style: Theme.of(context).textTheme.titleLarge,
                 textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpacing.space4),
               FilledButton(
                 key: const Key('not-found-back-home'),
                 onPressed: () => context.go(AppRoutes.home),

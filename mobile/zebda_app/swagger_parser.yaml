@@ -11,3 +11,9 @@ swagger_parser:
     response_mode: first_success
     generate_docs: true
     page_width: 80
+    # The customer app never calls admin endpoints (P1 spec, design note 1);
+    # pruning drops the admin-only DTOs that no generated operation uses.
+    prune_unused_models: true
+    operation_filters:
+      exclude_paths:
+        - '/api/v1/admin/**'

@@ -2,7 +2,7 @@
 
 import 'package:dio/dio.dart' as transport;
 
-import 'exports.dart' as clients show PlatformClient;
+import 'exports.dart' as clients show AuthClient, PlatformClient, ProfileClient;
 
 export 'exports.dart';
 
@@ -19,5 +19,7 @@ final class ZebdaApiClient {
   ZebdaApiClient(this._client);
   final transport.Dio _client;
 
+  late final clients.AuthClient auth = clients.AuthClient(_client);
   late final clients.PlatformClient platform = clients.PlatformClient(_client);
+  late final clients.ProfileClient profile = clients.ProfileClient(_client);
 }

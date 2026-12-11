@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/routes.dart';
+import '../../../app/theme/app_tokens.dart';
 import '../../../l10n/gen/app_localizations.dart';
 
 /// Placeholder for the `/g/:code` invite deep link (real flow in P5).
@@ -18,7 +19,7 @@ class JoinPlaceholderScreen extends StatelessWidget {
       appBar: AppBar(title: Text(l10n.appTitle)),
       body: Center(
         child: Padding(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(AppSpacing.space6),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -28,7 +29,7 @@ class JoinPlaceholderScreen extends StatelessWidget {
                 style: Theme.of(context).textTheme.titleMedium,
                 textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpacing.space4),
               FilledButton(
                 key: const Key('join-back-home'),
                 onPressed: () => context.go(AppRoutes.home),

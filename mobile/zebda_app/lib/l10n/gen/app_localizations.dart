@@ -156,6 +156,342 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'العودة إلى الرئيسية'**
   String get backHome;
+
+  /// Semantic label of progress indicators (splash, lists, forms).
+  ///
+  /// In ar, this message translates to:
+  /// **'جارٍ التحميل…'**
+  String get loading;
+
+  /// Button that closes an information dialog.
+  ///
+  /// In ar, this message translates to:
+  /// **'حسناً'**
+  String get ok;
+
+  /// Button that dismisses a confirmation dialog without acting.
+  ///
+  /// In ar, this message translates to:
+  /// **'إلغاء'**
+  String get cancel;
+
+  /// Save button of the profile (M22) and address (M23) forms.
+  ///
+  /// In ar, this message translates to:
+  /// **'حفظ'**
+  String get save;
+
+  /// Helper text under optional form fields.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختياري'**
+  String get optionalField;
+
+  /// App bar title of the phone entry screen (M02).
+  ///
+  /// In ar, this message translates to:
+  /// **'تسجيل الدخول'**
+  String get phoneTitle;
+
+  /// Headline above the phone field on M02.
+  ///
+  /// In ar, this message translates to:
+  /// **'أدخل رقم موبايلك وهنبعتلك رمز تحقق'**
+  String get phoneHeadline;
+
+  /// Label of the phone number field (M02) and of the read-only phone on M22.
+  ///
+  /// In ar, this message translates to:
+  /// **'رقم الموبايل'**
+  String get phoneFieldLabel;
+
+  /// Hint inside the phone field on M02 (Egyptian mobile format, shown LTR).
+  ///
+  /// In ar, this message translates to:
+  /// **'01xxxxxxxxx'**
+  String get phoneFieldHint;
+
+  /// M02 button that calls POST /auth/otp/request.
+  ///
+  /// In ar, this message translates to:
+  /// **'إرسال الرمز'**
+  String get phoneSendCode;
+
+  /// Consent sentence under the M02 button (no link until P7.7).
+  ///
+  /// In ar, this message translates to:
+  /// **'بالمتابعة، أنت توافق على الشروط والأحكام وسياسة الخصوصية'**
+  String get phoneConsent;
+
+  /// App bar title of the OTP screen (M03) and label of its code field.
+  ///
+  /// In ar, this message translates to:
+  /// **'رمز التحقق'**
+  String get otpTitle;
+
+  /// M03 instructions; maskedPhone is the server-masked number, wrapped in an LTR isolate by the app.
+  ///
+  /// In ar, this message translates to:
+  /// **'أدخل الرمز المكون من 6 أرقام المرسل إلى {maskedPhone}'**
+  String otpInstructions(String maskedPhone);
+
+  /// M03 button that calls POST /auth/otp/verify.
+  ///
+  /// In ar, this message translates to:
+  /// **'تأكيد'**
+  String get otpConfirm;
+
+  /// M03 resend countdown (seconds left before a new code can be requested).
+  ///
+  /// In ar, this message translates to:
+  /// **'إعادة الإرسال بعد {seconds} ث'**
+  String otpResendIn(int seconds);
+
+  /// M03 button that requests a new code once the countdown ended.
+  ///
+  /// In ar, this message translates to:
+  /// **'إعادة إرسال الرمز'**
+  String get otpResend;
+
+  /// Snackbar after a successful resend on M03.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم إرسال رمز جديد'**
+  String get otpResent;
+
+  /// M03 button that goes back to the phone entry screen.
+  ///
+  /// In ar, this message translates to:
+  /// **'تغيير الرقم'**
+  String get otpChangeNumber;
+
+  /// M03 fallback when it is opened without a pending OTP challenge.
+  ///
+  /// In ar, this message translates to:
+  /// **'أدخل رقم موبايلك أولاً لنرسل لك رمز التحقق'**
+  String get otpNoChallenge;
+
+  /// App bar title of the complete-profile screen (M04).
+  ///
+  /// In ar, this message translates to:
+  /// **'أكمل بياناتك'**
+  String get completeProfileTitle;
+
+  /// Intro text on M04.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتب اسمك عشان نكمل حسابك'**
+  String get completeProfileIntro;
+
+  /// Label of the full name field (M04, M22).
+  ///
+  /// In ar, this message translates to:
+  /// **'الاسم بالكامل'**
+  String get fullNameLabel;
+
+  /// Label of the optional email field (M04, M22).
+  ///
+  /// In ar, this message translates to:
+  /// **'البريد الإلكتروني'**
+  String get emailLabel;
+
+  /// M04 button that saves the profile (PUT /me).
+  ///
+  /// In ar, this message translates to:
+  /// **'متابعة'**
+  String get continueAction;
+
+  /// Home placeholder greeting with the customer's name.
+  ///
+  /// In ar, this message translates to:
+  /// **'مرحباً، {name}'**
+  String homeGreeting(String name);
+
+  /// Home placeholder greeting when no name is known.
+  ///
+  /// In ar, this message translates to:
+  /// **'مرحباً'**
+  String get homeGreetingNoName;
+
+  /// Home button and app bar title of the account screen (M22).
+  ///
+  /// In ar, this message translates to:
+  /// **'حسابي'**
+  String get myAccount;
+
+  /// Snackbar after the profile was saved on M22.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم حفظ بياناتك'**
+  String get profileSaved;
+
+  /// M22 link and app bar title of the address list (M23).
+  ///
+  /// In ar, this message translates to:
+  /// **'عناويني'**
+  String get myAddresses;
+
+  /// M22 logout button, its dialog title and confirm button.
+  ///
+  /// In ar, this message translates to:
+  /// **'تسجيل الخروج'**
+  String get logout;
+
+  /// Body of the logout confirmation dialog.
+  ///
+  /// In ar, this message translates to:
+  /// **'هل تريد تسجيل الخروج من هذا الجهاز؟'**
+  String get logoutConfirmMessage;
+
+  /// M22 delete-account button, its dialog title and confirm button.
+  ///
+  /// In ar, this message translates to:
+  /// **'حذف الحساب'**
+  String get deleteAccount;
+
+  /// Body of the delete-account confirmation dialog (D-033 grace period).
+  ///
+  /// In ar, this message translates to:
+  /// **'الحساب يتوقف فوراً ويتم حذف بياناتك نهائياً بعد 30 يوماً، ويمكنك إلغاء الحذف بتسجيل الدخول خلال هذه المدة.'**
+  String get deleteAccountConfirmMessage;
+
+  /// Empty state of the address list (M23).
+  ///
+  /// In ar, this message translates to:
+  /// **'لا توجد عناوين محفوظة بعد'**
+  String get addressesEmpty;
+
+  /// M23 button that opens the new-address form.
+  ///
+  /// In ar, this message translates to:
+  /// **'إضافة عنوان'**
+  String get addAddress;
+
+  /// Badge on the default address in the M23 list.
+  ///
+  /// In ar, this message translates to:
+  /// **'الافتراضي'**
+  String get defaultAddressBadge;
+
+  /// One-line address summary in the M23 list.
+  ///
+  /// In ar, this message translates to:
+  /// **'{street}، {cityArea}، {governorate}'**
+  String addressSummary(String street, String cityArea, String governorate);
+
+  /// Tooltip/semantic label of the per-address actions menu (M23).
+  ///
+  /// In ar, this message translates to:
+  /// **'خيارات العنوان'**
+  String get addressActions;
+
+  /// M23 action that opens the address form for editing.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعديل'**
+  String get editAddress;
+
+  /// M23 action that makes an address the default (PUT isDefault: true).
+  ///
+  /// In ar, this message translates to:
+  /// **'اجعله العنوان الافتراضي'**
+  String get setDefaultAddress;
+
+  /// M23 delete action, its dialog title and confirm button.
+  ///
+  /// In ar, this message translates to:
+  /// **'حذف العنوان'**
+  String get deleteAddress;
+
+  /// Body of the delete-address confirmation dialog.
+  ///
+  /// In ar, this message translates to:
+  /// **'هل تريد حذف العنوان «{label}»؟'**
+  String deleteAddressConfirmMessage(String label);
+
+  /// App bar title of the address form when adding.
+  ///
+  /// In ar, this message translates to:
+  /// **'عنوان جديد'**
+  String get addressFormNewTitle;
+
+  /// App bar title of the address form when editing.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعديل العنوان'**
+  String get addressFormEditTitle;
+
+  /// Address form: label field (e.g. home, work).
+  ///
+  /// In ar, this message translates to:
+  /// **'اسم العنوان'**
+  String get addressLabelLabel;
+
+  /// Suggestion chip for the address label.
+  ///
+  /// In ar, this message translates to:
+  /// **'البيت'**
+  String get addressLabelHome;
+
+  /// Suggestion chip for the address label.
+  ///
+  /// In ar, this message translates to:
+  /// **'الشغل'**
+  String get addressLabelWork;
+
+  /// Address form: governorate field.
+  ///
+  /// In ar, this message translates to:
+  /// **'المحافظة'**
+  String get governorateLabel;
+
+  /// Address form: city/area field.
+  ///
+  /// In ar, this message translates to:
+  /// **'المنطقة'**
+  String get cityAreaLabel;
+
+  /// Address form: street field.
+  ///
+  /// In ar, this message translates to:
+  /// **'الشارع'**
+  String get streetLabel;
+
+  /// Address form: building field (optional).
+  ///
+  /// In ar, this message translates to:
+  /// **'رقم العمارة'**
+  String get buildingLabel;
+
+  /// Address form: floor field (optional).
+  ///
+  /// In ar, this message translates to:
+  /// **'الدور'**
+  String get floorLabel;
+
+  /// Address form: apartment field (optional).
+  ///
+  /// In ar, this message translates to:
+  /// **'رقم الشقة'**
+  String get apartmentLabel;
+
+  /// Address form: landmark field (optional).
+  ///
+  /// In ar, this message translates to:
+  /// **'علامة مميزة'**
+  String get landmarkLabel;
+
+  /// Address form switch that requests this address as the default.
+  ///
+  /// In ar, this message translates to:
+  /// **'عنوان افتراضي'**
+  String get defaultAddressSwitch;
+
+  /// Address form opened for an id that is not in the customer's list.
+  ///
+  /// In ar, this message translates to:
+  /// **'العنوان غير موجود'**
+  String get addressNotFound;
 }
 
 class _AppLocalizationsDelegate

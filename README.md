@@ -13,6 +13,143 @@ Specifications, architecture and the roadmap are in [`docs/`](docs/README.md). C
 
 ---
 
+## Start here — everything up and running, step by step
+
+Do these in order. All commands are PowerShell, run from the repository root unless a step says otherwise. Details for each step are in the numbered sections further down.
+
+### Step 1 — Install the tools (once)
+
+Install the **.NET 10 SDK**, **Docker Desktop**, **Git**, the **Flutter SDK** (3.50.2 stable) and **Android Studio** (it brings the Android SDK and `adb`). Then check them:
+
+```powershell
+dotnet --version; docker version; flutter doctor
+```
+
+`flutter doctor` must show green ticks for *Flutter* and *Android toolchain*. If it asks you to accept Android licences, run `flutter doctor --android-licenses` and answer `y`.
+
+Restore the .NET local tools:
+
+```powershell
+dotnet tool restore
+```
+
+### Step 2 — Create your local settings (once)
+
+```powershell
+Copy-Item deploy/.env.example deploy/.env
+```
+
+Open `deploy/.env` and set:
+
+- `POSTGRES_PASSWORD` — any local password.
+- `ADMIN_BOOTSTRAP_PASSWORD` — a password of **12+ characters** for the first admin (if it stays empty, no admin is created and you can't sign in to the dashboard).
+- Leave `ADMIN_BOOTSTRAP_EMAIL` as `owner@zebda.local` or change it.
+
+### Step 3 — Start the backend: database, API, Admin and Web
+
+Make sure Docker Desktop is running, then:
+
+```powershell
+docker compose -f deploy/docker-compose.yml up --build -d
+```
+
+The first build takes a few minutes. Check that it is up:
+
+```powershell
+docker compose -f deploy/docker-compose.yml ps
+```
+
+```powershell
+curl.exe http://localhost:5080/api/v1/ping
+```
+
+You should get JSON with `serverTime`. Now open:
+
+| What | URL |
+|---|---|
+| Admin dashboard | http://localhost:5081/login — sign in with `ADMIN_BOOTSTRAP_EMAIL` / `ADMIN_BOOTSTRAP_PASSWORD`, then choose a new password |
+| Join web page | http://localhost:5082 |
+| API explorer (try endpoints in the browser) | http://localhost:5080/scalar |
+| Background jobs (Hangfire) | http://localhost:5080/hangfire |
+
+> Prefer running from Visual Studio / Rider for debugging? Use [Run without Docker](#run-without-docker-for-debugging-in-an-ide) instead of this step.
+
+### Step 4 — Prepare your Android phone (once)
+
+1. On the phone open **Settings → About phone** and tap **Build number** 7 times to unlock *Developer options*.
+2. Open **Settings → System → Developer options** and turn on **USB debugging**.
+3. Connect the phone to the PC with a USB **data** cable. On the phone, accept **"Allow USB debugging?"** (tick *Always allow from this computer*).
+4. Check the PC sees it:
+
+   ```powershell
+   adb devices
+   ```
+
+   The phone must be listed as `device` (not `unauthorized`). If `adb` is not found, add `%LOCALAPPDATA%\Android\Sdk\platform-tools` to your `PATH`.
+
+### Step 5 — Connect the phone to the API on your PC
+
+The API listens only on your PC's `localhost`, and the dev app only allows plain HTTP to `localhost`. `adb reverse` makes the phone's `localhost:5080` point to your PC's `localhost:5080` through the USB cable (no Wi-Fi, firewall or IP setup needed):
+
+```powershell
+adb reverse tcp:5080 tcp:5080
+```
+
+Run this again every time you unplug/replug the phone or restart `adb`. Quick check: open Chrome **on the phone** and go to `http://localhost:5080/api/v1/ping` — you should see the JSON.
+
+### Step 6 — Run the app on the phone
+
+```powershell
+cd mobile/zebda_app
+```
+
+```powershell
+flutter pub get
+```
+
+```powershell
+flutter run --flavor dev -t lib/main_dev.dart --dart-define=API_BASE_URL=http://localhost:5080
+```
+
+If more than one device is connected, add `-d <device id>` (list them with `flutter devices`). The app «زبدة تطوير» is installed and opens. While `flutter run` is running, press `r` for hot reload, `R` for hot restart and `q` to quit. The app stays installed on the phone after you quit, and keeps working as long as the API is running and `adb reverse` is active.
+
+### Step 7 — Sign in on the phone
+
+1. Enter an Egyptian mobile number (for example `01012345678`) and request the code.
+2. No real SMS is sent locally. Read the code from the API log:
+
+   ```powershell
+   docker compose -f deploy/docker-compose.yml logs api | Select-String "console provider"
+   ```
+
+   (If you run the API with `dotnet run`, the line `SMS (console provider) …` appears in that console window.)
+3. Type the code in the app, then complete your profile.
+
+> Sessions end whenever the API restarts, unless you set `JWT_SIGNING_KEY_PEM` and `OTP_PEPPER` in `deploy/.env` (see the comments in that file). Just sign in again.
+
+### Step 8 — Stop everything
+
+```powershell
+docker compose -f deploy/docker-compose.yml down
+```
+
+Add `-v` to also delete the database (fresh start next time; the bootstrap admin is seeded again).
+
+### Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| App shows «تعذّر الاتصال بالخادم» (cannot reach the server) | API not running (Step 3), or `adb reverse` missing (Step 5), or you forgot `--dart-define=API_BASE_URL=http://localhost:5080` |
+| `adb devices` shows `unauthorized` | Unlock the phone and accept the USB debugging prompt; if it doesn't appear, revoke USB debugging authorisations in Developer options and replug |
+| `adb devices` shows nothing | Use a data cable (not charge-only); set USB mode to *File transfer*; on some brands install the OEM USB driver |
+| Admin login fails / no admin exists | `ADMIN_BOOTSTRAP_PASSWORD` was empty or shorter than 12 characters on first start: fix it, then `docker compose -f deploy/docker-compose.yml down -v` and Step 3 again |
+| `docker compose up` fails on port 5080/5081/5082/5432 | Another app (or a `dotnet run` copy) uses the port; stop it |
+| First Gradle build is very slow | Normal (downloads Gradle and dependencies); later builds are fast |
+
+**Wireless instead of USB (Android 11+):** phone and PC on the same Wi-Fi → Developer options → *Wireless debugging* → *Pair device with pairing code*, then `adb pair <ip>:<pair port>` and `adb connect <ip>:<port>` with the values shown on the phone. Steps 5–7 stay the same (`adb reverse` works over wireless debugging too).
+
+---
+
 ## 1. Prerequisites
 
 | Tool | Version | Needed for |
@@ -125,7 +262,9 @@ flutter run --flavor dev -t lib/main_dev.dart
 
 On Android the dev flavor automatically uses `http://10.0.2.2:5080` (the emulator's alias for the host's `localhost`). Cleartext HTTP is allowed only in the `dev` flavor and only for `10.0.2.2` and `localhost`.
 
-**Custom API host** (for example a physical phone on the LAN): add `--dart-define=API_BASE_URL=http://192.168.1.10:5080`. A non-empty `API_BASE_URL` always wins.
+**Physical Android phone:** connect it over USB (or wireless debugging), run `adb reverse tcp:5080 tcp:5080`, then `flutter run --flavor dev -t lib/main_dev.dart --dart-define=API_BASE_URL=http://localhost:5080` — full walkthrough in [Start here](#start-here--everything-up-and-running-step-by-step), Steps 4–7. A LAN address such as `http://192.168.1.10:5080` does **not** work as-is: the dev flavor allows cleartext HTTP only to `10.0.2.2` and `localhost` (`android/app/src/dev/res/xml/network_security_config.xml`), and compose publishes the API on `127.0.0.1` only.
+
+**Custom API host:** `--dart-define=API_BASE_URL=<url>`. A non-empty `API_BASE_URL` always wins.
 
 | Flavor | Entrypoint | Android application id / app name | Default API base URL |
 |---|---|---|---|

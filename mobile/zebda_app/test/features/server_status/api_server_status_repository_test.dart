@@ -12,6 +12,7 @@ void main() {
     final Dio dio = createDio(
       Uri.parse('http://localhost:5080'),
       InMemoryTokenStore(),
+      refresher: FakeSessionRefresher(),
     )..httpClientAdapter = adapter;
     return ApiServerStatusRepository(ZebdaApiClient(dio));
   }
