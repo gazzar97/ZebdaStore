@@ -43,3 +43,26 @@ public static class ValidationEndpointExtensions
             .ProducesValidationProblem();
     }
 }
+
+public static class ValidationHttpExtensions
+{
+    /// <summary>Validates <paramref name="value"/> inside a handler; returns the 400 problem or <c>null</c> when valid.</summary>
+    public static async Task<IResult?> ValidateAsync<T>(this HttpContext http, T value)
+    {
+        ArgumentNullException.ThrowIfNull(http);
+
+        var validator = http.RequestServices.GetService<IValidator<T>>();
+        if (validator is null)
+        {
+            return null;
+        }
+
+        var result = await validator.ValidateAsync(value, http.RequestAborted);
+        return result.IsValid
+            ? null
+            : TypedResults.ValidationProblem(
+                ValidationErrorFormatter.ToErrorDictionary(result.Errors),
+                title: CommonErrors.ValidationFailed.Title,
+                extensions: new Dictionary<string, object?> { [ProblemDetailsSetup.CodeKey] = CommonErrors.ValidationFailed.Code });
+    }
+}

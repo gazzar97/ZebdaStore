@@ -1,0 +1,315 @@
+{
+  "@@locale": "ar",
+  "appTitle": "زبدة",
+  "@appTitle": {
+    "description": "App name, used as the window/task title."
+  },
+  "serverStatusTitle": "حالة الخادم",
+  "@serverStatusTitle": {
+    "description": "App bar title of the server status shell screen."
+  },
+  "serverStatusChecking": "جارٍ التحقق من الاتصال بالخادم…",
+  "@serverStatusChecking": {
+    "description": "Shown while GET /api/v1/ping is in flight."
+  },
+  "serverStatusUp": "الخادم يعمل",
+  "@serverStatusUp": {
+    "description": "Shown when the API answered the ping."
+  },
+  "serverStatusDown": "تعذّر الاتصال بالخادم",
+  "@serverStatusDown": {
+    "description": "Shown when the ping failed."
+  },
+  "retry": "إعادة المحاولة",
+  "@retry": {
+    "description": "Generic retry button label."
+  },
+  "errorNetwork": "تحقق من اتصالك بالإنترنت ثم حاول مرة أخرى",
+  "@errorNetwork": {
+    "description": "Message for connection errors and timeouts (NetworkFailure)."
+  },
+  "errorUnexpected": "حدث خطأ غير متوقع",
+  "@errorUnexpected": {
+    "description": "Message for any error without a server Problem Details title."
+  },
+  "joinPlaceholder": "دعوة للانضمام إلى طلب جماعي: {code}",
+  "@joinPlaceholder": {
+    "description": "Placeholder text for the group-order invite deep link /g/:code.",
+    "placeholders": {
+      "code": {
+        "type": "String",
+        "example": "ABC123"
+      }
+    }
+  },
+  "notFound": "الصفحة غير موجودة",
+  "@notFound": {
+    "description": "Shown for unknown routes."
+  },
+  "backHome": "العودة إلى الرئيسية",
+  "@backHome": {
+    "description": "Button that navigates back to the home route."
+  },
+  "loading": "جارٍ التحميل…",
+  "@loading": {
+    "description": "Semantic label of progress indicators (splash, lists, forms)."
+  },
+  "ok": "حسناً",
+  "@ok": {
+    "description": "Button that closes an information dialog."
+  },
+  "cancel": "إلغاء",
+  "@cancel": {
+    "description": "Button that dismisses a confirmation dialog without acting."
+  },
+  "save": "حفظ",
+  "@save": {
+    "description": "Save button of the profile (M22) and address (M23) forms."
+  },
+  "optionalField": "اختياري",
+  "@optionalField": {
+    "description": "Helper text under optional form fields."
+  },
+  "phoneTitle": "تسجيل الدخول",
+  "@phoneTitle": {
+    "description": "App bar title of the phone entry screen (M02)."
+  },
+  "phoneHeadline": "أدخل رقم موبايلك وهنبعتلك رمز تحقق",
+  "@phoneHeadline": {
+    "description": "Headline above the phone field on M02."
+  },
+  "phoneFieldLabel": "رقم الموبايل",
+  "@phoneFieldLabel": {
+    "description": "Label of the phone number field (M02) and of the read-only phone on M22."
+  },
+  "phoneFieldHint": "01xxxxxxxxx",
+  "@phoneFieldHint": {
+    "description": "Hint inside the phone field on M02 (Egyptian mobile format, shown LTR)."
+  },
+  "phoneSendCode": "إرسال الرمز",
+  "@phoneSendCode": {
+    "description": "M02 button that calls POST /auth/otp/request."
+  },
+  "phoneConsent": "بالمتابعة، أنت توافق على الشروط والأحكام وسياسة الخصوصية",
+  "@phoneConsent": {
+    "description": "Consent sentence under the M02 button (no link until P7.7)."
+  },
+  "otpTitle": "رمز التحقق",
+  "@otpTitle": {
+    "description": "App bar title of the OTP screen (M03) and label of its code field."
+  },
+  "otpInstructions": "أدخل الرمز المكون من 6 أرقام المرسل إلى {maskedPhone}",
+  "@otpInstructions": {
+    "description": "M03 instructions; maskedPhone is the server-masked number, wrapped in an LTR isolate by the app.",
+    "placeholders": {
+      "maskedPhone": {
+        "type": "String",
+        "example": "+20 100 ••• 4567"
+      }
+    }
+  },
+  "otpConfirm": "تأكيد",
+  "@otpConfirm": {
+    "description": "M03 button that calls POST /auth/otp/verify."
+  },
+  "otpResendIn": "إعادة الإرسال بعد {seconds} ث",
+  "@otpResendIn": {
+    "description": "M03 resend countdown (seconds left before a new code can be requested).",
+    "placeholders": {
+      "seconds": {
+        "type": "int",
+        "example": "42"
+      }
+    }
+  },
+  "otpResend": "إعادة إرسال الرمز",
+  "@otpResend": {
+    "description": "M03 button that requests a new code once the countdown ended."
+  },
+  "otpResent": "تم إرسال رمز جديد",
+  "@otpResent": {
+    "description": "Snackbar after a successful resend on M03."
+  },
+  "otpChangeNumber": "تغيير الرقم",
+  "@otpChangeNumber": {
+    "description": "M03 button that goes back to the phone entry screen."
+  },
+  "otpNoChallenge": "أدخل رقم موبايلك أولاً لنرسل لك رمز التحقق",
+  "@otpNoChallenge": {
+    "description": "M03 fallback when it is opened without a pending OTP challenge."
+  },
+  "completeProfileTitle": "أكمل بياناتك",
+  "@completeProfileTitle": {
+    "description": "App bar title of the complete-profile screen (M04)."
+  },
+  "completeProfileIntro": "اكتب اسمك عشان نكمل حسابك",
+  "@completeProfileIntro": {
+    "description": "Intro text on M04."
+  },
+  "fullNameLabel": "الاسم بالكامل",
+  "@fullNameLabel": {
+    "description": "Label of the full name field (M04, M22)."
+  },
+  "emailLabel": "البريد الإلكتروني",
+  "@emailLabel": {
+    "description": "Label of the optional email field (M04, M22)."
+  },
+  "continueAction": "متابعة",
+  "@continueAction": {
+    "description": "M04 button that saves the profile (PUT /me)."
+  },
+  "homeGreeting": "مرحباً، {name}",
+  "@homeGreeting": {
+    "description": "Home placeholder greeting with the customer's name.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "أحمد علي"
+      }
+    }
+  },
+  "homeGreetingNoName": "مرحباً",
+  "@homeGreetingNoName": {
+    "description": "Home placeholder greeting when no name is known."
+  },
+  "myAccount": "حسابي",
+  "@myAccount": {
+    "description": "Home button and app bar title of the account screen (M22)."
+  },
+  "profileSaved": "تم حفظ بياناتك",
+  "@profileSaved": {
+    "description": "Snackbar after the profile was saved on M22."
+  },
+  "myAddresses": "عناويني",
+  "@myAddresses": {
+    "description": "M22 link and app bar title of the address list (M23)."
+  },
+  "logout": "تسجيل الخروج",
+  "@logout": {
+    "description": "M22 logout button, its dialog title and confirm button."
+  },
+  "logoutConfirmMessage": "هل تريد تسجيل الخروج من هذا الجهاز؟",
+  "@logoutConfirmMessage": {
+    "description": "Body of the logout confirmation dialog."
+  },
+  "deleteAccount": "حذف الحساب",
+  "@deleteAccount": {
+    "description": "M22 delete-account button, its dialog title and confirm button."
+  },
+  "deleteAccountConfirmMessage": "الحساب يتوقف فوراً ويتم حذف بياناتك نهائياً بعد 30 يوماً، ويمكنك إلغاء الحذف بتسجيل الدخول خلال هذه المدة.",
+  "@deleteAccountConfirmMessage": {
+    "description": "Body of the delete-account confirmation dialog (D-033 grace period)."
+  },
+  "addressesEmpty": "لا توجد عناوين محفوظة بعد",
+  "@addressesEmpty": {
+    "description": "Empty state of the address list (M23)."
+  },
+  "addAddress": "إضافة عنوان",
+  "@addAddress": {
+    "description": "M23 button that opens the new-address form."
+  },
+  "defaultAddressBadge": "الافتراضي",
+  "@defaultAddressBadge": {
+    "description": "Badge on the default address in the M23 list."
+  },
+  "addressSummary": "{street}، {cityArea}، {governorate}",
+  "@addressSummary": {
+    "description": "One-line address summary in the M23 list.",
+    "placeholders": {
+      "street": {
+        "type": "String",
+        "example": "شارع عباس العقاد"
+      },
+      "cityArea": {
+        "type": "String",
+        "example": "مدينة نصر"
+      },
+      "governorate": {
+        "type": "String",
+        "example": "القاهرة"
+      }
+    }
+  },
+  "addressActions": "خيارات العنوان",
+  "@addressActions": {
+    "description": "Tooltip/semantic label of the per-address actions menu (M23)."
+  },
+  "editAddress": "تعديل",
+  "@editAddress": {
+    "description": "M23 action that opens the address form for editing."
+  },
+  "setDefaultAddress": "اجعله العنوان الافتراضي",
+  "@setDefaultAddress": {
+    "description": "M23 action that makes an address the default (PUT isDefault: true)."
+  },
+  "deleteAddress": "حذف العنوان",
+  "@deleteAddress": {
+    "description": "M23 delete action, its dialog title and confirm button."
+  },
+  "deleteAddressConfirmMessage": "هل تريد حذف العنوان «{label}»؟",
+  "@deleteAddressConfirmMessage": {
+    "description": "Body of the delete-address confirmation dialog.",
+    "placeholders": {
+      "label": {
+        "type": "String",
+        "example": "البيت"
+      }
+    }
+  },
+  "addressFormNewTitle": "عنوان جديد",
+  "@addressFormNewTitle": {
+    "description": "App bar title of the address form when adding."
+  },
+  "addressFormEditTitle": "تعديل العنوان",
+  "@addressFormEditTitle": {
+    "description": "App bar title of the address form when editing."
+  },
+  "addressLabelLabel": "اسم العنوان",
+  "@addressLabelLabel": {
+    "description": "Address form: label field (e.g. home, work)."
+  },
+  "addressLabelHome": "البيت",
+  "@addressLabelHome": {
+    "description": "Suggestion chip for the address label."
+  },
+  "addressLabelWork": "الشغل",
+  "@addressLabelWork": {
+    "description": "Suggestion chip for the address label."
+  },
+  "governorateLabel": "المحافظة",
+  "@governorateLabel": {
+    "description": "Address form: governorate field."
+  },
+  "cityAreaLabel": "المنطقة",
+  "@cityAreaLabel": {
+    "description": "Address form: city/area field."
+  },
+  "streetLabel": "الشارع",
+  "@streetLabel": {
+    "description": "Address form: street field."
+  },
+  "buildingLabel": "رقم العمارة",
+  "@buildingLabel": {
+    "description": "Address form: building field (optional)."
+  },
+  "floorLabel": "الدور",
+  "@floorLabel": {
+    "description": "Address form: floor field (optional)."
+  },
+  "apartmentLabel": "رقم الشقة",
+  "@apartmentLabel": {
+    "description": "Address form: apartment field (optional)."
+  },
+  "landmarkLabel": "علامة مميزة",
+  "@landmarkLabel": {
+    "description": "Address form: landmark field (optional)."
+  },
+  "defaultAddressSwitch": "عنوان افتراضي",
+  "@defaultAddressSwitch": {
+    "description": "Address form switch that requests this address as the default."
+  },
+  "addressNotFound": "العنوان غير موجود",
+  "@addressNotFound": {
+    "description": "Address form opened for an id that is not in the customer's list."
+  }
+}

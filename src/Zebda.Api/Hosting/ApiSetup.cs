@@ -1,10 +1,14 @@
 using System.Globalization;
+using System.Text.Json.Serialization;
 using FluentValidation;
 using Serilog;
 using Zebda.Api.Endpoints;
 using Zebda.Api.Http;
+using Zebda.Api.Http.Auth;
 using Zebda.Api.Http.Idempotency;
+using Zebda.Api.Http.OpenApi;
 using Zebda.Api.Http.RateLimiting;
+using Zebda.Application;
 using Zebda.Application.Abstractions;
 using Zebda.Infrastructure.Persistence;
 
@@ -27,19 +31,21 @@ public static class ApiSetup
                 publicOnly: false)
             .AsImplementedInterfaces()
             .WithScopedLifetime());
+        services.AddApplication();
 
         ValidatorOptions.Global.LanguageManager.Culture = CultureInfo.GetCultureInfo("ar");
         services.AddValidatorsFromAssembly(Application.AssemblyReference.Assembly, includeInternalTypes: true);
 
         services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
-        services.AddZebdaProblemDetails();
-        services.AddZebdaRateLimiting();
-        services.AddOpenApi("v1", options => options.AddDocumentTransformer((document, _, _) =>
+        services.ConfigureHttpJsonOptions(options =>
         {
-            document.Info.Title = "Zebda API";
-            document.Info.Version = "v1";
-            return Task.CompletedTask;
-        }));
+            options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
+            options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
+        });
+        services.AddZebdaProblemDetails();
+        services.AddZebdaAuth();
+        services.AddZebdaRateLimiting();
+        services.AddZebdaOpenApi();
 
         services.AddHealthChecks()
             .AddDbContextCheck<ZebdaDbContext>("database", tags: [EndpointMappings.ReadyTag]);
@@ -66,6 +72,11 @@ public static class ApiSetup
         });
         app.UseExceptionHandler();
         app.UseStatusCodePages();
+        app.UseRouting();
+
+        // Before the rate limiter so per-user partitions see the authenticated "sub".
+        app.UseAuthentication();
+        app.UseAuthorization();
         app.UseRateLimiter();
         app.UseMiddleware<IdempotencyBufferingMiddleware>();
 

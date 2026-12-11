@@ -1,4 +1,5 @@
 @inherits LayoutComponentBase
+@inject NavigationManager Navigation
 
 <MudRTLProvider RightToLeft="true">
     <MudThemeProvider Theme="AdminTheme.Theme" />
@@ -7,16 +8,38 @@
     <MudSnackbarProvider />
 
     <MudLayout>
-        <MudAppBar Elevation="1">
+        <MudAppBar Elevation="0" Class="admin-appbar">
             <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start"
                            aria-label="القائمة" OnClick="ToggleDrawer" />
-            <MudText Typo="Typo.h6">زبدة — لوحة التحكم</MudText>
+            <MudText Typo="Typo.h6" Color="Color.Primary" Class="brand-title">زبدة — لوحة التحكم</MudText>
+            <MudSpacer />
+            <AuthorizeView>
+                <Authorized>
+                    <MudText Class="admin-name mx-3">@context.User.DisplayName()</MudText>
+                    <MudButton Href="/change-password" Color="Color.Inherit" Variant="Variant.Text">تغيير كلمة المرور</MudButton>
+                    <form method="post" action="/logout" class="logout-form">
+                        <AntiforgeryToken />
+                        <MudButton ButtonType="ButtonType.Submit" Color="Color.Inherit" Variant="Variant.Text">تسجيل الخروج</MudButton>
+                    </form>
+                </Authorized>
+            </AuthorizeView>
         </MudAppBar>
-        <MudDrawer @bind-Open="_drawerOpen" ClipMode="DrawerClipMode.Always" Elevation="1">
-            <MudNavMenu />
+        <MudDrawer @bind-Open="_drawerOpen" ClipMode="DrawerClipMode.Always" Elevation="0" Class="admin-drawer">
+            <MudNavMenu>
+                <MudNavLink Href="/" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Dashboard">الرئيسية</MudNavLink>
+                <AuthorizeView Policy="@AdminPermissions.AdminsManagePolicy">
+                    <MudNavGroup Title="المستخدمون والصلاحيات" Icon="@Icons.Material.Filled.ManageAccounts" Expanded="true" Class="nav-admins">
+                        <MudNavLink Href="/admin-users">المستخدمون</MudNavLink>
+                        <MudNavLink Href="/roles">الأدوار</MudNavLink>
+                    </MudNavGroup>
+                </AuthorizeView>
+                <AuthorizeView Policy="@AdminPermissions.AuditReadPolicy">
+                    <MudNavLink Href="/audit-logs" Icon="@Icons.Material.Filled.History" Class="nav-audit">سجل العمليات</MudNavLink>
+                </AuthorizeView>
+            </MudNavMenu>
         </MudDrawer>
         <MudMainContent>
-            <MudContainer MaxWidth="MaxWidth.Large" Class="pt-6">
+            <MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="pt-6">
                 @Body
             </MudContainer>
         </MudMainContent>
@@ -25,6 +48,18 @@
 
 @code {
     private bool _drawerOpen = true;
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        // While a password change is pending every page leads to "تغيير كلمة المرور" (docs/09 §1).
+        if (AuthenticationState is not null && (await AuthenticationState).User.MustChangePasswordPending())
+        {
+            Navigation.NavigateTo("/change-password", forceLoad: true);
+        }
+    }
 
     private void ToggleDrawer() => _drawerOpen = !_drawerOpen;
 }

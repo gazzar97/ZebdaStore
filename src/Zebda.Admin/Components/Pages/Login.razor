@@ -1,0 +1,84 @@
+@page "/login"
+@attribute [AllowAnonymous]
+@attribute [ExcludeFromInteractiveRouting]
+@layout AuthLayout
+@using System.ComponentModel.DataAnnotations
+@using Microsoft.AspNetCore.Authentication
+@inject IZebdaApiClient Api
+@inject IAdminSessionStore Sessions
+@inject NavigationManager Navigation
+
+<PageTitle>تسجيل الدخول — زبدة</PageTitle>
+
+<MudText Typo="Typo.h5" HtmlTag="h1" GutterBottom="true">تسجيل الدخول</MudText>
+
+@if (_error is not null)
+{
+    <div class="mud-alert mud-alert-text-error mb-4 login-error" role="alert">@_error</div>
+}
+
+<EditForm Model="Input!" method="post" OnValidSubmit="LoginAsync" FormName="login" class="auth-form">
+    <DataAnnotationsValidator />
+    <label for="email">البريد الإلكتروني</label>
+    <InputText id="email" @bind-Value="Input!.Email" type="email" autocomplete="username" dir="ltr" class="auth-input" />
+    <ValidationMessage For="() => Input!.Email" class="field-error" />
+
+    <label for="password">كلمة المرور</label>
+    <InputText id="password" @bind-Value="Input!.Password" type="password" autocomplete="current-password" dir="ltr" class="auth-input" />
+    <ValidationMessage For="() => Input!.Password" class="field-error" />
+
+    <button type="submit" class="mud-button-root mud-button mud-button-filled mud-button-filled-primary mt-4">دخول</button>
+</EditForm>
+
+@code {
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    [SupplyParameterFromForm]
+    private LoginInput? Input { get; set; }
+
+    [SupplyParameterFromQuery(Name = "returnUrl")]
+    private string? ReturnUrl { get; set; }
+
+    private string? _error;
+
+    protected override void OnInitialized() => Input ??= new();
+
+    private async Task LoginAsync()
+    {
+        Input ??= new();
+        AdminAuthResponse response;
+        try
+        {
+            response = await Api.AdminLoginAsync(new AdminLoginRequest { Email = Input.Email.Trim(), Password = Input.Password }, HttpContext.RequestAborted);
+        }
+        catch (ZebdaApiException ex)
+        {
+            _error = ex.TryGetProblem(out var problem) ? problem.Title : ApiCaller.GenericError;
+            return;
+        }
+        catch (HttpRequestException)
+        {
+            _error = ApiCaller.ConnectionError;
+            return;
+        }
+
+        var sessionId = AdminClaims.NewSessionId();
+        Sessions.Set(response.ToSession(sessionId));
+        await HttpContext.SignInAsync(AdminAuthSetup.Scheme, AdminClaims.CreatePrincipal(response.Admin, sessionId));
+
+        var target = AdminFormat.SafeReturnUrl(ReturnUrl);
+        Navigation.NavigateTo(
+            response.Admin.MustChangePassword ? $"/change-password?returnUrl={Uri.EscapeDataString(target)}" : target,
+            forceLoad: true);
+    }
+
+    private sealed class LoginInput
+    {
+        [Required(ErrorMessage = "البريد الإلكتروني مطلوب")]
+        public string Email { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "كلمة المرور مطلوبة")]
+        public string Password { get; set; } = string.Empty;
+    }
+}

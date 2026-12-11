@@ -1,0 +1,142 @@
+@inject ApiCaller Caller
+
+@* Create (Id null) or edit a role: grouped permission checklist; system names and SuperAdmin permissions are locked. *@
+<MudDialog Class="role-dialog">
+    <TitleContent>
+        <MudText Typo="Typo.h6">@(Id is null ? "إضافة دور" : "تعديل دور")</MudText>
+    </TitleContent>
+    <DialogContent>
+        @if (_loading)
+        {
+            <MudProgressLinear Indeterminate="true" />
+        }
+        else
+        {
+            <MudTextField Value="@DisplayName" ValueChanged="@((string v) => _name = v)" Label="اسم الدور" Disabled="_isSystem" Class="field-role-name"
+                          Error="@HasError("name")" ErrorText="@ErrorOf("name")" />
+            <MudTextField @bind-Value="_description" Label="الوصف" Class="field-role-description" />
+            @if (IsSuperAdmin)
+            {
+                <MudAlert Severity="Severity.Info" Dense="true" Class="my-2">صلاحيات مدير النظام ثابتة ولا يمكن تعديلها.</MudAlert>
+            }
+
+            @foreach (var group in _permissions.GroupBy(p => p.Group))
+            {
+                <MudText Typo="Typo.subtitle2" Class="mt-3">@group.Key</MudText>
+                @foreach (var permission in group)
+                {
+                    <MudCheckBox T="bool" Value="_selected.Contains(permission.Key)" ValueChanged="@(v => Toggle(permission.Key, v))"
+                                 Label="@permission.Description" Disabled="IsSuperAdmin" Class="permission-option" />
+                }
+            }
+            @if (HasError("permissions"))
+            {
+                <MudText Color="Color.Error" Typo="Typo.caption">@ErrorOf("permissions")</MudText>
+            }
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">إلغاء</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="SaveAsync" Disabled="_loading || _saving" Class="save-role">حفظ</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter]
+    public Guid? Id { get; set; }
+
+    private bool _loading = true;
+    private bool _saving;
+    private string _name = string.Empty;
+    private string? _description;
+    private bool _isSystem;
+    private string _etag = string.Empty;
+    private List<PermissionResponse> _permissions = [];
+    private HashSet<string> _selected = new(StringComparer.Ordinal);
+    private IReadOnlyDictionary<string, string[]> _errors = new Dictionary<string, string[]>();
+
+    private bool IsSuperAdmin => _isSystem && _name == AdminLabels.SuperAdminRole;
+
+    private string DisplayName => _isSystem ? AdminLabels.Role(_name) : _name;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var permissions = await Caller.CallAsync((api, ct) => api.ListPermissionsAsync(ct));
+        _permissions = permissions.Value?.ToList() ?? [];
+        if (Id is { } id)
+        {
+            await LoadAsync(id);
+        }
+
+        _loading = false;
+    }
+
+    private async Task LoadAsync(Guid id)
+    {
+        var loaded = await Caller.CallAsync((api, ct) => api.GetRoleAsync(id, ct));
+        if (loaded.Value is { } response)
+        {
+            _etag = AdminFormat.ETagOf(response);
+            _name = response.Result.Name;
+            _description = response.Result.Description;
+            _isSystem = response.Result.IsSystem;
+            _selected = response.Result.Permissions.ToHashSet(StringComparer.Ordinal);
+        }
+    }
+
+    private void Toggle(string key, bool selected)
+    {
+        if (selected)
+        {
+            _selected.Add(key);
+        }
+        else
+        {
+            _selected.Remove(key);
+        }
+    }
+
+    private bool HasError(string field) => _errors.Keys.Any(k => k.StartsWith(field, StringComparison.Ordinal));
+
+    private string? ErrorOf(string field) =>
+        string.Join(" ", _errors.Where(e => e.Key.StartsWith(field, StringComparison.Ordinal)).SelectMany(e => e.Value));
+
+    private async Task SaveAsync()
+    {
+        _saving = true;
+        try
+        {
+            var request = new RoleRequest
+            {
+                Name = _name,
+                Description = string.IsNullOrWhiteSpace(_description) ? null : _description,
+                Permissions = _permissions.Select(p => p.Key).Where(_selected.Contains).ToList(),
+            };
+
+            ApiCall<SwaggerResponse<RoleResponse>> result = Id is { } id
+                ? await Caller.CallAsync((api, ct) => api.UpdateRoleAsync(id, _etag, request, ct))
+                : await Caller.CallAsync((api, ct) => api.CreateRoleAsync(request, ct));
+            if (result.Ok)
+            {
+                Caller.Success("تم حفظ الدور");
+                MudDialog.Close(DialogResult.Ok(true));
+                return;
+            }
+
+            _errors = result.Problem?.Errors ?? new Dictionary<string, string[]>();
+            if (result.Problem?.Status == 412 && Id is { } reloadId)
+            {
+                await LoadAsync(reloadId);
+            }
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+}

@@ -27,6 +27,7 @@
     <ProjectReference Include="..\..\src\Zebda.ApiClient\Zebda.ApiClient.csproj" />
     <ProjectReference Include="..\..\src\Zebda.Admin\Zebda.Admin.csproj" />
     <ProjectReference Include="..\..\src\Zebda.Web\Zebda.Web.csproj" />
+    <ProjectReference Include="..\..\src\Zebda.Ui\Zebda.Ui.csproj" />
   </ItemGroup>
 
   <ItemGroup>

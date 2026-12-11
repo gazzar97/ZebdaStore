@@ -1,0 +1,208 @@
+@page "/audit-logs"
+@attribute [Authorize(Policy = AdminPermissions.AuditReadPolicy)]
+@using System.Globalization
+@inject ApiCaller Caller
+@inject NavigationManager Navigation
+
+<PageTitle>سجل العمليات — زبدة</PageTitle>
+
+<MudText Typo="Typo.h4" HtmlTag="h1" GutterBottom="true">سجل العمليات</MudText>
+
+<MudGrid Class="mb-4" Spacing="2">
+    <MudItem xs="12" md="3">
+        <MudSelect T="Guid?" @bind-Value="_adminUserId" Label="المستخدم" Clearable="true" Class="filter-admin">
+            @foreach (var admin in _admins)
+            {
+                <MudSelectItem T="Guid?" Value="@admin.Id">@admin.FullName</MudSelectItem>
+            }
+        </MudSelect>
+    </MudItem>
+    <MudItem xs="12" md="2">
+        <MudSelect T="string" @bind-Value="_entityType" Label="نوع العنصر" Clearable="true" Class="filter-entity">
+            @foreach (var (key, label) in AdminLabels.EntityTypes)
+            {
+                <MudSelectItem T="string" Value="@key">@label</MudSelectItem>
+            }
+        </MudSelect>
+    </MudItem>
+    <MudItem xs="12" md="3">
+        <MudSelect T="string" @bind-Value="_action" Label="العملية" Clearable="true" Class="filter-action">
+            @foreach (var (action, label) in AdminLabels.AllActions())
+            {
+                <MudSelectItem T="string" Value="@action">@label</MudSelectItem>
+            }
+        </MudSelect>
+    </MudItem>
+    <MudItem xs="6" md="2">
+        <MudDatePicker @bind-Date="_from" Label="من (توقيت القاهرة)" DateFormat="yyyy/MM/dd" Clearable="true" Class="filter-from" />
+    </MudItem>
+    <MudItem xs="6" md="2">
+        <MudDatePicker @bind-Date="_to" Label="إلى (توقيت القاهرة)" DateFormat="yyyy/MM/dd" Clearable="true" Class="filter-to" />
+    </MudItem>
+    <MudItem xs="12">
+        <MudButton OnClick="ApplyFilters" Variant="Variant.Filled" Color="Color.Primary" Class="apply-filters">عرض</MudButton>
+    </MudItem>
+</MudGrid>
+
+<MudTable Items="_entries" Loading="_loading" Dense="true" Hover="true" Class="audit-table">
+    <HeaderContent>
+        <MudTh>الوقت</MudTh>
+        <MudTh>المستخدم</MudTh>
+        <MudTh>العملية</MudTh>
+        <MudTh>المعرّف</MudTh>
+        <MudTh>عنوان IP</MudTh>
+        <MudTh></MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd DataLabel="الوقت">@AdminFormat.CairoDateTime(context.CreatedAt)</MudTd>
+        <MudTd DataLabel="المستخدم">@(context.AdminFullName ?? "—")</MudTd>
+        <MudTd DataLabel="العملية">@AdminLabels.Action(context.Action)</MudTd>
+        <MudTd DataLabel="المعرّف"><span dir="ltr">@context.EntityId</span></MudTd>
+        <MudTd DataLabel="عنوان IP"><span dir="ltr">@context.Ip</span></MudTd>
+        <MudTd>
+            <MudButton Size="Size.Small" OnClick="@(() => Toggle(context.Id))" Class="toggle-diff">@(_expanded.Contains(context.Id) ? "إخفاء التفاصيل" : "التفاصيل")</MudButton>
+        </MudTd>
+    </RowTemplate>
+    <ChildRowContent>
+        @if (_expanded.Contains(context.Id))
+        {
+            <MudTr>
+                <td colspan="6">
+                    <table class="diff-table mud-table-root">
+                        <thead>
+                            <tr><th>الحقل</th><th>قبل</th><th>بعد</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var row in Diff(context))
+                            {
+                                <tr class="@(row.Changed ? "changed" : null)">
+                                    <td>@AdminLabels.Field(row.Key)</td>
+                                    <td dir="ltr">@row.Before</td>
+                                    <td dir="ltr">@row.After</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </td>
+            </MudTr>
+        }
+    </ChildRowContent>
+    <NoRecordsContent>
+        <MudText>لا توجد عمليات</MudText>
+    </NoRecordsContent>
+</MudTable>
+
+@if (PageCount > 1)
+{
+    <MudPagination Count="PageCount" Selected="Page" SelectedChanged="GoToPage" Class="mt-4" />
+}
+
+@code {
+    private const int PageSize = 20;
+    private const string DateFormat = "yyyy-MM-dd";
+
+    [SupplyParameterFromQuery(Name = "adminUserId")]
+    private Guid? AdminUserIdParameter { get; set; }
+
+    [SupplyParameterFromQuery(Name = "entityType")]
+    private string? EntityTypeParameter { get; set; }
+
+    [SupplyParameterFromQuery(Name = "action")]
+    private string? ActionParameter { get; set; }
+
+    [SupplyParameterFromQuery(Name = "from")]
+    private string? FromParameter { get; set; }
+
+    [SupplyParameterFromQuery(Name = "to")]
+    private string? ToParameter { get; set; }
+
+    [SupplyParameterFromQuery(Name = "page")]
+    private int? PageParameter { get; set; }
+
+    private int Page => Math.Max(PageParameter ?? 1, 1);
+
+    private Guid? _adminUserId;
+    private string? _entityType;
+    private string? _action;
+    private DateTime? _from;
+    private DateTime? _to;
+    private bool _loading = true;
+    private List<AdminUserResponse> _admins = [];
+    private List<AuditLogEntryResponse> _entries = [];
+    private int _total;
+    private readonly HashSet<Guid> _expanded = [];
+
+    private int PageCount => (int)Math.Ceiling(_total / (double)PageSize);
+
+    protected override async Task OnInitializedAsync()
+    {
+        var admins = await Caller.CallAsync((api, ct) => api.ListAdminUsersAsync(null, null, 1, 100, ct), showError: false);
+        _admins = admins.Value?.Items.ToList() ?? [];
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _adminUserId = AdminUserIdParameter;
+        _entityType = EntityTypeParameter;
+        _action = ActionParameter;
+        var fromDay = ParseDay(FromParameter);
+        var toDay = ParseDay(ToParameter);
+        _from = fromDay?.ToDateTime(TimeOnly.MinValue);
+        _to = toDay?.ToDateTime(TimeOnly.MinValue);
+
+        // Cairo calendar days → [from, to) UTC instants (docs/09 A15).
+        var (from, to) = AdminFormat.CairoRangeUtc(fromDay, toDay);
+        _loading = true;
+        var result = await Caller.CallAsync((api, ct) => api.ListAuditLogsAsync(_adminUserId, _entityType, _action, from, to, Page, PageSize, ct));
+        _entries = result.Value?.Items.ToList() ?? [];
+        _total = result.Value?.TotalCount ?? 0;
+        _loading = false;
+    }
+
+    private void ApplyFilters() =>
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameters(new Dictionary<string, object?>
+        {
+            ["adminUserId"] = _adminUserId,
+            ["entityType"] = _entityType,
+            ["action"] = _action,
+            ["from"] = _from?.ToString(DateFormat, CultureInfo.InvariantCulture),
+            ["to"] = _to?.ToString(DateFormat, CultureInfo.InvariantCulture),
+            ["page"] = null,
+        }));
+
+    private void GoToPage(int page) => Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("page", page));
+
+    private void Toggle(Guid id)
+    {
+        if (!_expanded.Remove(id))
+        {
+            _expanded.Add(id);
+        }
+    }
+
+    private static DateOnly? ParseDay(string? value) =>
+        DateOnly.TryParseExact(value, DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) ? day : null;
+
+    private sealed record DiffRow(string Key, string Before, string After, bool Changed);
+
+    private static IEnumerable<DiffRow> Diff(AuditLogEntryResponse entry)
+    {
+        var before = entry.Before?.AdditionalProperties ?? new Dictionary<string, object>();
+        var after = entry.After?.AdditionalProperties ?? new Dictionary<string, object>();
+        foreach (var key in before.Keys.Union(after.Keys))
+        {
+            var b = before.TryGetValue(key, out var bv) ? Format(bv) : string.Empty;
+            var a = after.TryGetValue(key, out var av) ? Format(av) : string.Empty;
+            yield return new DiffRow(key, b, a, !string.Equals(b, a, StringComparison.Ordinal));
+        }
+    }
+
+    private static string Format(object? value) => value switch
+    {
+        null => "—",
+        System.Text.Json.JsonElement { ValueKind: System.Text.Json.JsonValueKind.Null } => "—",
+        System.Text.Json.JsonElement { ValueKind: System.Text.Json.JsonValueKind.True } => "نعم",
+        System.Text.Json.JsonElement { ValueKind: System.Text.Json.JsonValueKind.False } => "لا",
+        _ => value.ToString() ?? string.Empty,
+    };
+}

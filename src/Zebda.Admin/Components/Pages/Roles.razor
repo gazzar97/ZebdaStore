@@ -1,0 +1,70 @@
+@page "/roles"
+@attribute [Authorize(Policy = AdminPermissions.AdminsManagePolicy)]
+@using Zebda.Admin.Components.Dialogs
+@inject ApiCaller Caller
+@inject IDialogService Dialogs
+
+<PageTitle>الأدوار — زبدة</PageTitle>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
+    <MudText Typo="Typo.h4" HtmlTag="h1">الأدوار</MudText>
+    <MudSpacer />
+    <MudButton OnClick="@(() => EditAsync(null))" Variant="Variant.Filled" Color="Color.Primary" Class="create-role">إضافة دور</MudButton>
+</MudStack>
+
+<MudTable Items="_roles" Loading="_loading" Hover="true" Dense="true" Class="roles-table">
+    <HeaderContent>
+        <MudTh>الدور</MudTh>
+        <MudTh>الوصف</MudTh>
+        <MudTh>النوع</MudTh>
+        <MudTh>عدد المستخدمين</MudTh>
+        <MudTh></MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd DataLabel="الدور" Class="role-name">@AdminLabels.Role(context.Name)</MudTd>
+        <MudTd DataLabel="الوصف">@context.Description</MudTd>
+        <MudTd DataLabel="النوع">@(context.IsSystem ? "دور نظام" : "دور مخصص")</MudTd>
+        <MudTd DataLabel="عدد المستخدمين">@context.UserCount</MudTd>
+        <MudTd>
+            <MudButton Size="Size.Small" OnClick="@(() => EditAsync(context.Id))" Class="edit-role">تعديل</MudButton>
+            @if (!context.IsSystem)
+            {
+                <MudButton Size="Size.Small" Color="Color.Error" Disabled="context.UserCount > 0" OnClick="@(() => DeleteAsync(context))" Class="delete-role">حذف</MudButton>
+            }
+        </MudTd>
+    </RowTemplate>
+</MudTable>
+
+@code {
+    private bool _loading = true;
+    private List<RoleResponse> _roles = [];
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _roles = (await Caller.CallAsync((api, ct) => api.ListRolesAsync(ct))).Value?.ToList() ?? [];
+        _loading = false;
+    }
+
+    private async Task EditAsync(Guid? id)
+    {
+        var parameters = new DialogParameters<RoleDialog> { { d => d.Id, id } };
+        var dialog = await Dialogs.ShowAsync<RoleDialog>(id is null ? "إضافة دور" : "تعديل دور", parameters, new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true });
+        if (await dialog.Result is { Canceled: false })
+        {
+            await LoadAsync();
+        }
+    }
+
+    private async Task DeleteAsync(RoleResponse role)
+    {
+        var confirmed = await Dialogs.ShowMessageBoxAsync("حذف الدور", $"هل تريد حذف الدور «{role.Name}»؟", yesText: "حذف", cancelText: "إلغاء");
+        if (confirmed == true && (await Caller.CallAsync((api, ct) => api.DeleteRoleAsync(role.Id, ct))).Ok)
+        {
+            Caller.Success("تم حذف الدور");
+            await LoadAsync();
+        }
+    }
+}

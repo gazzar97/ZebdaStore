@@ -1,0 +1,152 @@
+@inject ApiCaller Caller
+
+@* Create (Id null) or edit an admin user. Edit loads the user with its ETag and saves with If-Match. *@
+<MudDialog Class="admin-user-dialog">
+    <TitleContent>
+        <MudText Typo="Typo.h6">@(Id is null ? "إضافة مستخدم" : "تعديل مستخدم")</MudText>
+    </TitleContent>
+    <DialogContent>
+        @if (_loading)
+        {
+            <MudProgressLinear Indeterminate="true" />
+        }
+        else
+        {
+            @if (Id is null)
+            {
+                <MudTextField @bind-Value="_email" Label="البريد الإلكتروني" InputType="InputType.Email" Class="field-email"
+                              Error="@HasError("email")" ErrorText="@ErrorOf("email")" />
+            }
+            else
+            {
+                <MudText Class="mb-2" dir="ltr">@_email</MudText>
+            }
+
+            <MudTextField @bind-Value="_fullName" Label="الاسم" Class="field-name"
+                          Error="@HasError("fullName")" ErrorText="@ErrorOf("fullName")" />
+
+            <MudText Typo="Typo.subtitle2" Class="mt-4">الأدوار</MudText>
+            @foreach (var role in _roles)
+            {
+                <MudCheckBox T="bool" Value="_selectedRoles.Contains(role.Id)" ValueChanged="@(v => ToggleRole(role.Id, v))"
+                             Label="@AdminLabels.Role(role.Name)" Class="role-option" />
+            }
+            @if (HasError("roleIds"))
+            {
+                <MudText Color="Color.Error" Typo="Typo.caption">@ErrorOf("roleIds")</MudText>
+            }
+
+            @if (Id is not null)
+            {
+                <MudSwitch T="bool" @bind-Value="_isActive" Label="نشط" Color="Color.Primary" Class="mt-2 field-active" />
+            }
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">إلغاء</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="SaveAsync" Disabled="_loading || _saving" Class="save-user">حفظ</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter]
+    public Guid? Id { get; set; }
+
+    private bool _loading = true;
+    private bool _saving;
+    private string _email = string.Empty;
+    private string _fullName = string.Empty;
+    private bool _isActive = true;
+    private string _etag = string.Empty;
+    private List<RoleResponse> _roles = [];
+    private HashSet<Guid> _selectedRoles = [];
+    private IReadOnlyDictionary<string, string[]> _errors = new Dictionary<string, string[]>();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var roles = await Caller.CallAsync((api, ct) => api.ListRolesAsync(ct));
+        _roles = roles.Value?.ToList() ?? [];
+        if (Id is { } id)
+        {
+            await LoadAsync(id);
+        }
+
+        _loading = false;
+    }
+
+    private async Task LoadAsync(Guid id)
+    {
+        var loaded = await Caller.CallAsync((api, ct) => api.GetAdminUserAsync(id, ct));
+        if (loaded.Value is { } response)
+        {
+            _etag = AdminFormat.ETagOf(response);
+            _email = response.Result.Email;
+            _fullName = response.Result.FullName;
+            _isActive = response.Result.IsActive;
+            _selectedRoles = response.Result.Roles.Select(r => r.Id).ToHashSet();
+        }
+    }
+
+    private void ToggleRole(Guid roleId, bool selected)
+    {
+        if (selected)
+        {
+            _selectedRoles.Add(roleId);
+        }
+        else
+        {
+            _selectedRoles.Remove(roleId);
+        }
+    }
+
+    private bool HasError(string field) => _errors.ContainsKey(field);
+
+    private string? ErrorOf(string field) => _errors.TryGetValue(field, out var messages) ? string.Join(" ", messages) : null;
+
+    private async Task SaveAsync()
+    {
+        _saving = true;
+        try
+        {
+            if (Id is { } id)
+            {
+                var request = new UpdateAdminUserRequest { FullName = _fullName, RoleIds = _selectedRoles.ToList(), IsActive = _isActive };
+                var updated = await Caller.CallAsync((api, ct) => api.UpdateAdminUserAsync(id, _etag, request, ct));
+                if (updated.Ok)
+                {
+                    Caller.Success("تم حفظ التعديلات");
+                    MudDialog.Close(DialogResult.Ok(true));
+                    return;
+                }
+
+                _errors = updated.Problem?.Errors ?? new Dictionary<string, string[]>();
+                if (updated.Problem?.Status == 412)
+                {
+                    // Someone else changed the user: reload the latest version (and ETag) before another save.
+                    await LoadAsync(id);
+                }
+            }
+            else
+            {
+                var request = new CreateAdminUserRequest { Email = _email, FullName = _fullName, RoleIds = _selectedRoles.ToList() };
+                var created = await Caller.CallAsync((api, ct) => api.CreateAdminUserAsync(request, ct));
+                if (created.Value is { } response)
+                {
+                    MudDialog.Close(DialogResult.Ok(response.Result.TemporaryPassword));
+                    return;
+                }
+
+                _errors = created.Problem?.Errors ?? new Dictionary<string, string[]>();
+            }
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+}

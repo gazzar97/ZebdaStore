@@ -7,9 +7,146 @@ Gamified grocery e-commerce platform for Egypt (Arabic only, RTL): customers ord
 | Backend API | ASP.NET Core (.NET 10) + PostgreSQL | `src/Zebda.Api` … | ✅ P0 foundations |
 | Admin dashboard | Blazor (interactive server) + MudBlazor | `src/Zebda.Admin` | ✅ shell |
 | Group-join web page | Blazor (static SSR) | `src/Zebda.Web` | ✅ shell |
-| Mobile app | Flutter | `mobile/zebda_app` | ⏳ P0.9 (Flutter SDK needed) |
+| Mobile app | Flutter (Riverpod, go_router, Dio) | `mobile/zebda_app` | ✅ P0.9 skeleton (server status shell) |
 
 Specifications, architecture and the roadmap are in [`docs/`](docs/README.md). Current progress: [docs/11-decisions-and-progress.md](docs/11-decisions-and-progress.md).
+
+---
+
+## Start here — everything up and running, step by step
+
+Do these in order. All commands are PowerShell, run from the repository root unless a step says otherwise. Details for each step are in the numbered sections further down.
+
+### Step 1 — Install the tools (once)
+
+Install the **.NET 10 SDK**, **Docker Desktop**, **Git**, the **Flutter SDK** (3.50.2 stable) and **Android Studio** (it brings the Android SDK and `adb`). Then check them:
+
+```powershell
+dotnet --version; docker version; flutter doctor
+```
+
+`flutter doctor` must show green ticks for *Flutter* and *Android toolchain*. If it asks you to accept Android licences, run `flutter doctor --android-licenses` and answer `y`.
+
+Restore the .NET local tools:
+
+```powershell
+dotnet tool restore
+```
+
+### Step 2 — Create your local settings (once)
+
+```powershell
+Copy-Item deploy/.env.example deploy/.env
+```
+
+Open `deploy/.env` and set:
+
+- `POSTGRES_PASSWORD` — any local password.
+- `ADMIN_BOOTSTRAP_PASSWORD` — a password of **12+ characters** for the first admin (if it stays empty, no admin is created and you can't sign in to the dashboard).
+- Leave `ADMIN_BOOTSTRAP_EMAIL` as `owner@zebda.local` or change it.
+
+### Step 3 — Start the backend: database, API, Admin and Web
+
+Make sure Docker Desktop is running, then:
+
+```powershell
+docker compose -f deploy/docker-compose.yml up --build -d
+```
+
+The first build takes a few minutes. Check that it is up:
+
+```powershell
+docker compose -f deploy/docker-compose.yml ps
+```
+
+```powershell
+curl.exe http://localhost:5080/api/v1/ping
+```
+
+You should get JSON with `serverTime`. Now open:
+
+| What | URL |
+|---|---|
+| Admin dashboard | http://localhost:5081/login — sign in with `ADMIN_BOOTSTRAP_EMAIL` / `ADMIN_BOOTSTRAP_PASSWORD`, then choose a new password |
+| Join web page | http://localhost:5082 |
+| API explorer (try endpoints in the browser) | http://localhost:5080/scalar |
+| Background jobs (Hangfire) | http://localhost:5080/hangfire |
+
+> Prefer running from Visual Studio / Rider for debugging? Use [Run without Docker](#run-without-docker-for-debugging-in-an-ide) instead of this step.
+
+### Step 4 — Prepare your Android phone (once)
+
+1. On the phone open **Settings → About phone** and tap **Build number** 7 times to unlock *Developer options*.
+2. Open **Settings → System → Developer options** and turn on **USB debugging**.
+3. Connect the phone to the PC with a USB **data** cable. On the phone, accept **"Allow USB debugging?"** (tick *Always allow from this computer*).
+4. Check the PC sees it:
+
+   ```powershell
+   adb devices
+   ```
+
+   The phone must be listed as `device` (not `unauthorized`). If `adb` is not found, add `%LOCALAPPDATA%\Android\Sdk\platform-tools` to your `PATH`.
+
+### Step 5 — Connect the phone to the API on your PC
+
+The API listens only on your PC's `localhost`, and the dev app only allows plain HTTP to `localhost`. `adb reverse` makes the phone's `localhost:5080` point to your PC's `localhost:5080` through the USB cable (no Wi-Fi, firewall or IP setup needed):
+
+```powershell
+adb reverse tcp:5080 tcp:5080
+```
+
+Run this again every time you unplug/replug the phone or restart `adb`. Quick check: open Chrome **on the phone** and go to `http://localhost:5080/api/v1/ping` — you should see the JSON.
+
+### Step 6 — Run the app on the phone
+
+```powershell
+cd mobile/zebda_app
+```
+
+```powershell
+flutter pub get
+```
+
+```powershell
+flutter run --flavor dev -t lib/main_dev.dart --dart-define=API_BASE_URL=http://localhost:5080
+```
+
+If more than one device is connected, add `-d <device id>` (list them with `flutter devices`). The app «زبدة تطوير» is installed and opens. While `flutter run` is running, press `r` for hot reload, `R` for hot restart and `q` to quit. The app stays installed on the phone after you quit, and keeps working as long as the API is running and `adb reverse` is active.
+
+### Step 7 — Sign in on the phone
+
+1. Enter an Egyptian mobile number (for example `01012345678`) and request the code.
+2. No real SMS is sent locally. Read the code from the API log:
+
+   ```powershell
+   docker compose -f deploy/docker-compose.yml logs api | Select-String "console provider"
+   ```
+
+   (If you run the API with `dotnet run`, the line `SMS (console provider) …` appears in that console window.)
+3. Type the code in the app, then complete your profile.
+
+> Sessions end whenever the API restarts, unless you set `JWT_SIGNING_KEY_PEM` and `OTP_PEPPER` in `deploy/.env` (see the comments in that file). Just sign in again.
+
+### Step 8 — Stop everything
+
+```powershell
+docker compose -f deploy/docker-compose.yml down
+```
+
+Add `-v` to also delete the database (fresh start next time; the bootstrap admin is seeded again).
+
+### Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| App shows «تعذّر الاتصال بالخادم» (cannot reach the server) | API not running (Step 3), or `adb reverse` missing (Step 5), or you forgot `--dart-define=API_BASE_URL=http://localhost:5080` |
+| `adb devices` shows `unauthorized` | Unlock the phone and accept the USB debugging prompt; if it doesn't appear, revoke USB debugging authorisations in Developer options and replug |
+| `adb devices` shows nothing | Use a data cable (not charge-only); set USB mode to *File transfer*; on some brands install the OEM USB driver |
+| Admin login fails / no admin exists | `ADMIN_BOOTSTRAP_PASSWORD` was empty or shorter than 12 characters on first start: fix it, then `docker compose -f deploy/docker-compose.yml down -v` and Step 3 again |
+| `docker compose up` fails on port 5080/5081/5082/5432 | Another app (or a `dotnet run` copy) uses the port; stop it |
+| First Gradle build is very slow | Normal (downloads Gradle and dependencies); later builds are fast |
+
+**Wireless instead of USB (Android 11+):** phone and PC on the same Wi-Fi → Developer options → *Wireless debugging* → *Pair device with pairing code*, then `adb pair <ip>:<pair port>` and `adb connect <ip>:<port>` with the values shown on the phone. Steps 5–7 stay the same (`adb reverse` works over wireless debugging too).
 
 ---
 
@@ -20,7 +157,9 @@ Specifications, architecture and the roadmap are in [`docs/`](docs/README.md). C
 | .NET SDK | 10.0.202+ (pinned in `global.json`) | build, run, tests |
 | Docker Desktop | running | Docker Compose stack **and** integration tests (Testcontainers) |
 | Git | any | |
-| Flutter SDK | stable | mobile app (from P0.9) |
+| Flutter SDK | 3.50.2 stable (Dart 3.14.2) | mobile app (`mobile/zebda_app`) |
+| Visual Studio 2022 "Desktop development with C++" + Windows Developer Mode | | Windows desktop smoke run of the mobile app (plugins need symlinks) |
+| Android SDK / Xcode | | Android / iOS builds (not needed for analyze and tests) |
 
 Restore the local .NET tools once (EF Core CLI, coverage report generator):
 
@@ -36,7 +175,7 @@ dotnet tool restore
 Copy-Item deploy/.env.example deploy/.env
 ```
 
-Edit `deploy/.env` and set at least `POSTGRES_PASSWORD` (the file is git-ignored). Then:
+Edit `deploy/.env` and set at least `POSTGRES_PASSWORD` and the bootstrap admin (`ADMIN_BOOTSTRAP_EMAIL`, `ADMIN_BOOTSTRAP_PASSWORD`; the file is git-ignored). Then:
 
 ```powershell
 docker compose -f deploy/docker-compose.yml up --build -d
@@ -52,11 +191,24 @@ The API applies database migrations on startup (`Database__MigrateOnStartup=true
 | OpenAPI document | http://localhost:5080/openapi/v1.json | |
 | API explorer (Scalar) | http://localhost:5080/scalar | non-production only |
 | Hangfire dashboard | http://localhost:5080/hangfire | Development only, no auth |
-| Admin dashboard | http://localhost:5081 | Arabic RTL shell, shows API status |
+| Admin dashboard | http://localhost:5081 | Arabic RTL; sign in with the bootstrap admin |
 | Join web page | http://localhost:5082 | Arabic RTL shell, shows API status |
 | PostgreSQL | localhost:5432 | credentials from `deploy/.env` |
 
 All ports are bound to `127.0.0.1` only.
+
+#### Signing in locally
+
+- **Admin dashboard:** on first start with an empty database the API seeds one Super Admin from `ADMIN_BOOTSTRAP_EMAIL` / `ADMIN_BOOTSTRAP_FULL_NAME` / `ADMIN_BOOTSTRAP_PASSWORD` (`Identity__BootstrapAdmin__*`; ignored once any admin exists). Sign in at http://localhost:5081/login with those values (at least 12 characters); you must choose a new password at first sign-in.
+- **Customer (mobile app or curl):** the local SMS provider is `Console`, so the OTP code is written to the API log instead of being sent:
+
+  ```powershell
+  curl.exe -s -X POST http://localhost:5080/api/v1/auth/otp/request -H "Content-Type: application/json" -d '{"phone":"01012345678"}'
+  docker compose -f deploy/docker-compose.yml logs api | Select-String "console provider"
+  ```
+
+  Then call `POST /api/v1/auth/otp/verify` with the returned `challengeId`, the code, a `deviceId` and `platform`.
+- Without `Jwt__SigningKeyPem` / `Identity__Otp__Pepper` the Development API uses ephemeral keys, so tokens become invalid after an API restart. Production refuses to start without them.
 
 Stop and remove everything (including the database volume):
 
@@ -85,6 +237,42 @@ dotnet run --project src/Zebda.Web
 ```
 
 Ports match compose (API 5080, Admin 5081, Web 5082) via `launchSettings.json`; Admin and Web call the API at `http://localhost:5080` (`ApiClient:BaseUrl`). Open `Zebda.sln` in Visual Studio / Rider to debug all three with multiple startup projects.
+
+### Run the mobile app
+
+The Flutter app lives in `mobile/zebda_app`. Today it is an infrastructure skeleton with one screen that calls `GET /api/v1/ping` and shows «الخادم يعمل» (server is up) or «تعذّر الاتصال بالخادم» (cannot reach the server) with a retry button. Run all commands from `mobile/zebda_app`:
+
+```powershell
+cd mobile/zebda_app; flutter pub get
+```
+
+**Windows desktop smoke (dev machine, no emulator needed).** Start the API (§2), then:
+
+```powershell
+flutter run -d windows -t lib/main_dev.dart
+```
+
+Windows is a **dev-only smoke target**, not a release platform. It needs Visual Studio's C++ workload and Windows **Developer Mode** (Settings → System → For developers), because building with plugins needs symlink support. Flutter web is not used: the API has no CORS.
+
+**Android emulator** (Android SDK needed):
+
+```powershell
+flutter run --flavor dev -t lib/main_dev.dart
+```
+
+On Android the dev flavor automatically uses `http://10.0.2.2:5080` (the emulator's alias for the host's `localhost`). Cleartext HTTP is allowed only in the `dev` flavor and only for `10.0.2.2` and `localhost`.
+
+**Physical Android phone:** connect it over USB (or wireless debugging), run `adb reverse tcp:5080 tcp:5080`, then `flutter run --flavor dev -t lib/main_dev.dart --dart-define=API_BASE_URL=http://localhost:5080` — full walkthrough in [Start here](#start-here--everything-up-and-running-step-by-step), Steps 4–7. A LAN address such as `http://192.168.1.10:5080` does **not** work as-is: the dev flavor allows cleartext HTTP only to `10.0.2.2` and `localhost` (`android/app/src/dev/res/xml/network_security_config.xml`), and compose publishes the API on `127.0.0.1` only.
+
+**Custom API host:** `--dart-define=API_BASE_URL=<url>`. A non-empty `API_BASE_URL` always wins.
+
+| Flavor | Entrypoint | Android application id / app name | Default API base URL |
+|---|---|---|---|
+| dev | `lib/main_dev.dart` (also `lib/main.dart`) | `com.zebda.app.dev` / «زبدة تطوير» | `http://localhost:5080` (Android emulator: `http://10.0.2.2:5080`) |
+| staging | `lib/main_staging.dart` | `com.zebda.app.staging` / «زبدة تجريبي» | `https://staging-api.zebda.invalid` (placeholder: override with `API_BASE_URL`) |
+| prod | `lib/main_prod.dart` | `com.zebda.app` / «زبدة» | `https://api.zebda.invalid` (placeholder: override with `API_BASE_URL`) |
+
+Staging and prod refuse to start with a non-HTTPS base URL. iOS uses bundle id `com.zebda.app` (minimum iOS 15); per-flavor iOS schemes come later and need a Mac.
 
 ---
 
@@ -159,10 +347,37 @@ Expected: `live 200`, `ready 200`, a JSON ping with `serverTime`, and for the `P
 
 Each new E2E suite will add its own run command to this section.
 
-### 3.4 Mobile tests (from P0.9)
+### 3.4 Mobile tests
+
+Run from `mobile/zebda_app`. Generated code is committed, so these work right after `flutter pub get`:
 
 ```powershell
-cd mobile/zebda_app; flutter analyze; flutter test
+flutter analyze --fatal-infos; flutter test
+```
+
+| Layer | Where | What it covers |
+|---|---|---|
+| Unit | `test/core/**`, `test/features/**/api_*_test.dart` | flavor config, correlation-ID / Problem Details / auth interceptors (fake HTTP adapter, no network), repositories over the generated client |
+| Widget | `test/features/**/*_screen_test.dart`, `test/app/**` | screen states (mocktail repositories), RTL + Arabic locale + Cairo font, routes incl. `/g/:code` and not-found |
+| Architecture | `test/architecture/` | no hard-coded UI text in `lib/` |
+| Golden | `test/goldens/` (tag `golden`) | pixel comparison of key screens with the Cairo font |
+
+Goldens are rendered on the Windows dev machine; CI runs `flutter test --exclude-tags golden` because font rasterisation differs on Linux.
+
+```powershell
+flutter test --tags golden
+```
+
+After an intended UI change, re-render and commit the PNGs:
+
+```powershell
+flutter test --tags golden --update-goldens
+```
+
+Same checks CI runs for the app:
+
+```powershell
+dart run tool/generate.dart; git status --porcelain -- .; dart format --output=none --set-exit-if-changed lib test tool; flutter analyze --fatal-infos; flutter test --exclude-tags golden
 ```
 
 ---
@@ -235,8 +450,9 @@ These rules are **enforced by `tests/Zebda.ArchitectureTests`** — a build that
 1. Building `Zebda.Api` regenerates `src/Zebda.ApiClient/openapi/v1.json` from the endpoints.
 2. Building `Zebda.ApiClient` runs NSwag on `v1.json` → `Generated/ZebdaApiClient.cs`.
 3. Admin and Web compile against that client.
+4. The Flutter app generates its Dart client from the same `v1.json`: after any `v1.json` change run `dart run tool/generate.dart` in `mobile/zebda_app` (swagger_parser → build_runner → `flutter gen-l10n` → `dart format`) and commit the result (`lib/core/api/generated/`, `*.g.dart`, `*.freezed.dart`, `lib/l10n/gen/`).
 
-`Zebda.sln` declares ApiClient-after-Api build order. **Commit `v1.json` and the generated client together with any endpoint change** — CI fails if they are stale. The Flutter client will be generated from the same `v1.json`.
+`Zebda.sln` declares ApiClient-after-Api build order. **Commit `v1.json`, the generated .NET client and the regenerated Dart code together with any endpoint change** — CI fails if any of them is stale.
 
 ---
 
@@ -247,9 +463,9 @@ Zebda/
 ├─ docs/                  specs, architecture, API, DB, roadmap, decisions, task specs & reviews (docs/tasks/)
 ├─ src/                   Domain, Application, Infrastructure, Api, ApiClient, Admin, Web
 ├─ tests/                 unit, architecture, integration, bUnit tests
-├─ mobile/                Flutter app (from P0.9)
+├─ mobile/zebda_app/      Flutter customer app (lib/app, lib/core, lib/features/<feature>/{data,domain,presentation}, tool/generate.dart)
 ├─ deploy/                Dockerfiles, docker-compose.yml, .env.example
-├─ .github/workflows/     CI (build, format, tests + coverage gate, ApiClient stale check, Docker build)
+├─ .github/workflows/     CI (build, format, tests + coverage gate, ApiClient stale check, Docker build, Flutter job)
 ├─ .claude/agents/        Claude agent team (architect, .NET dev, Flutter dev, team lead)
 ├─ Zebda.sln · global.json · Directory.Build.props · Directory.Packages.props (central package versions)
 └─ CLAUDE.md              how Claude coordinates the agent team

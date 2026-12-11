@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Threading;
 using FluentValidation;
 using Microsoft.AspNetCore.Builder;
@@ -7,6 +8,7 @@ using Zebda.Api.Endpoints;
 using Zebda.Api.Http;
 using Zebda.Api.Http.Idempotency;
 using Zebda.Domain.Common;
+using Zebda.Domain.Identity;
 
 namespace Zebda.Api.IntegrationTests.Infrastructure;
 
@@ -58,5 +60,17 @@ public sealed class TestEndpoints : IApiEndpointsContributor
                 return TypedResults.Created($"/api/v1/test/idempotent/{invocation}", new EchoResponse(request.Value, invocation));
             })
             .RequireIdempotencyKey();
+
+        // Renders an IdentityErrors / CommonErrors member through the real Problem Details pipeline.
+        test.MapGet("/identity-errors/{name}", (string name) => IdentityErrorsByName(name).ToProblem());
+        test.MapGet("/common-errors/{name}", (string name) =>
+            ((CommonError)typeof(CommonErrors).GetField(name, BindingFlags.Public | BindingFlags.Static)!.GetValue(null)!).ToProblem());
     }
+
+    public static Error IdentityErrorsByName(string name) => name switch
+    {
+        nameof(IdentityErrors.OtpRateLimited) => IdentityErrors.OtpRateLimited(TimeSpan.FromSeconds(42.2)),
+        nameof(IdentityErrors.AdminLockedOut) => IdentityErrors.AdminLockedOut(TimeSpan.FromMinutes(14)),
+        _ => (Error)typeof(IdentityErrors).GetField(name, BindingFlags.Public | BindingFlags.Static)!.GetValue(null)!,
+    };
 }

@@ -30,6 +30,12 @@ public static class CommonErrors
     public static readonly CommonError IdempotencyInProgress =
         new("common.idempotency_in_progress", "الطلب نفسه ما زال قيد التنفيذ، حاول بعد قليل", StatusCodes.Status409Conflict);
 
+    public static readonly CommonError PreconditionFailed =
+        new("common.precondition_failed", "تم تعديل البيانات من مستخدم آخر، أعد التحميل وحاول مرة أخرى", StatusCodes.Status412PreconditionFailed);
+
+    public static readonly CommonError PreconditionRequired =
+        new("common.precondition_required", "نسخة البيانات المطلوب تعديلها غير محددة", StatusCodes.Status428PreconditionRequired);
+
     /// <summary>Fallback for any other 4xx (405, 406, 413, 415, ...); the response keeps its own status code.</summary>
     public static readonly CommonError RequestRejected =
         new("common.request_rejected", "تعذّر تنفيذ الطلب بهذه الصيغة", StatusCodes.Status400BadRequest);
@@ -41,6 +47,8 @@ public static class CommonErrors
         StatusCodes.Status401Unauthorized => Unauthorized,
         StatusCodes.Status403Forbidden => Forbidden,
         StatusCodes.Status404NotFound => NotFound,
+        StatusCodes.Status412PreconditionFailed => PreconditionFailed,
+        StatusCodes.Status428PreconditionRequired => PreconditionRequired,
         StatusCodes.Status429TooManyRequests => RateLimited,
         >= StatusCodes.Status500InternalServerError => InternalError,
         >= StatusCodes.Status400BadRequest => RequestRejected,

@@ -5,6 +5,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Zebda.Application.Abstractions;
+using Zebda.Infrastructure.Identity;
 using Zebda.Infrastructure.Jobs;
 using Zebda.Infrastructure.Persistence;
 using Zebda.Infrastructure.Platform;
@@ -14,7 +15,7 @@ namespace Zebda.Infrastructure;
 public static class DependencyInjection
 {
     /// <summary>
-    /// Registers persistence, outbox, idempotency, audit and Hangfire.
+    /// Registers persistence, outbox, idempotency, audit, identity (P1) and Hangfire.
     /// </summary>
     /// <param name="runtimeServices">
     /// <c>false</c> during build-time OpenAPI generation: no connection-string validation, no hosted services
@@ -51,6 +52,7 @@ public static class DependencyInjection
         services.AddScoped<OutboxProcessor>();
         services.AddSingleton<DomainEventTypeRegistry>();
         services.AddScoped<PurgeIdempotencyKeysJob>();
+        services.AddIdentityInfrastructure(runtimeServices);
 
         services.AddHangfire((sp, config) => config
             .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)

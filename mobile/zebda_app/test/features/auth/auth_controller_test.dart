@@ -1,0 +1,326 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:zebda_app/core/network/api_failure.dart';
+import 'package:zebda_app/core/network/session_refresher.dart';
+import 'package:zebda_app/features/auth/data/token_refresher.dart';
+import 'package:zebda_app/features/auth/domain/auth_state.dart';
+import 'package:zebda_app/features/auth/presentation/auth_controller.dart';
+
+import '../../support/container.dart';
+import '../../support/fakes.dart';
+import '../../support/mocks.dart';
+
+class _ThrowingReadStore extends InMemoryTokenStore {
+  @override
+  Future<String?> readRefreshToken() => Future.error(StateError('keystore'));
+}
+
+void main() {
+  late MockAuthRepository auth;
+  late MockProfileRepository profile;
+  late InMemoryTokenStore tokens;
+  late ProviderContainer container;
+
+  AuthController controller() =>
+      container.read(authControllerProvider.notifier);
+  AuthState state() => container.read(authControllerProvider);
+
+  void build({InMemoryTokenStore? store}) {
+    tokens = store ?? InMemoryTokenStore(accessToken: 'a', refreshToken: 'r');
+    container = makeContainer(auth: auth, profile: profile, tokens: tokens);
+    container.listen(authControllerProvider, (_, _) {});
+  }
+
+  setUp(() {
+    auth = MockAuthRepository();
+    profile = MockProfileRepository();
+  });
+
+  test('starts unknown', () {
+    build();
+    expect(state(), isA<AuthUnknown>());
+  });
+
+  group('bootstrap (M01)', () {
+    test('no refresh token -> Unauthenticated without calling GetMe', () async {
+      build(store: InMemoryTokenStore(accessToken: 'stale'));
+
+      await controller().bootstrap();
+
+      expect(state(), isA<Unauthenticated>());
+      expect(tokens.accessToken, isNull);
+      verifyNever(() => profile.getMe());
+    });
+
+    test('unreadable keystore -> Unauthenticated', () async {
+      build(store: _ThrowingReadStore());
+
+      await controller().bootstrap();
+
+      expect(state(), isA<Unauthenticated>());
+    });
+
+    test('GetMe complete -> Authenticated(complete)', () async {
+      build();
+      when(() => profile.getMe()).thenAnswer((_) async => testMe());
+
+      await controller().bootstrap();
+
+      expect(
+        state(),
+        isA<Authenticated>()
+            .having((s) => s.profileComplete, 'complete', isTrue)
+            .having((s) => s.customerId, 'id', 'c-1')
+            .having((s) => s.fullName, 'name', 'أحمد علي'),
+      );
+    });
+
+    test('GetMe incomplete -> Authenticated(incomplete)', () async {
+      build();
+      when(() => profile.getMe())
+          .thenAnswer((_) async => testMe(fullName: null));
+
+      await controller().bootstrap();
+
+      expect(
+        state(),
+        isA<Authenticated>().having((s) => s.profileComplete, 'c', isFalse),
+      );
+    });
+
+    for (final problem in const [
+      // 401 that survived a successful refresh (e.g. pending deletion).
+      ApiProblem(
+        status: 401,
+        code: 'common.unauthorized',
+        title: 't',
+        sessionRefresh: RefreshOutcome.refreshed,
+      ),
+      // Refresh ended the session (refresher already cleared the tokens).
+      ApiProblem(
+        status: 401,
+        code: 'common.unauthorized',
+        title: 't',
+        sessionRefresh: RefreshOutcome.sessionEnded,
+      ),
+      // 401 without any refresh attempt (no access token was sent).
+      ApiProblem(status: 401, code: 'common.unauthorized', title: 't'),
+      ApiProblem(status: 401, code: 'auth.refresh_invalid', title: 't'),
+      ApiProblem(status: 403, code: 'customer.blocked', title: 't'),
+    ]) {
+      test('${problem.code} (refresh: ${problem.sessionRefresh?.name}) -> '
+          'tokens cleared, Unauthenticated', () async {
+        build();
+        when(() => profile.getMe()).thenThrow(problem);
+
+        await controller().bootstrap();
+
+        expect(state(), isA<Unauthenticated>());
+        expect(tokens.accessToken, isNull);
+        expect(tokens.refreshToken, isNull);
+      });
+    }
+
+    test('401 whose refresh failed only temporarily keeps the tokens and '
+        'stays unknown with a NetworkFailure (splash retry)', () async {
+      build();
+      when(() => profile.getMe()).thenThrow(
+        const ApiProblem(
+          status: 401,
+          code: 'common.unauthorized',
+          title: 't',
+          sessionRefresh: RefreshOutcome.failedTemporarily,
+          correlationId: 'corr-1',
+        ),
+      );
+
+      await controller().bootstrap();
+
+      expect(
+        state(),
+        isA<AuthUnknown>().having(
+          (s) => s.failure,
+          'failure',
+          isA<NetworkFailure>().having(
+            (f) => f.correlationId,
+            'correlationId',
+            'corr-1',
+          ),
+        ),
+      );
+      expect(tokens.accessToken, 'a');
+      expect(tokens.refreshToken, 'r');
+    });
+
+    test('network failure stays unknown with the failure; tokens kept; '
+        'retry re-runs bootstrap', () async {
+      build();
+      var calls = 0;
+      when(() => profile.getMe()).thenAnswer((_) async {
+        calls++;
+        if (calls == 1) {
+          throw const NetworkFailure();
+        }
+        return testMe();
+      });
+
+      await controller().bootstrap();
+      expect(
+        state(),
+        isA<AuthUnknown>().having(
+          (s) => s.failure,
+          'failure',
+          isA<NetworkFailure>(),
+        ),
+      );
+      expect(tokens.refreshToken, 'r');
+
+      await controller().bootstrap();
+      expect(state(), isA<Authenticated>());
+      expect(calls, 2);
+    });
+
+    test('server error stays unknown with the problem', () async {
+      build();
+      when(() => profile.getMe()).thenThrow(
+        const ApiProblem(
+          status: 500,
+          code: 'common.internal_error',
+          title: 't',
+        ),
+      );
+
+      await controller().bootstrap();
+
+      expect(
+        state(),
+        isA<AuthUnknown>().having((s) => s.failure, 'f', isA<ApiProblem>()),
+      );
+      expect(tokens.refreshToken, 'r');
+    });
+
+    test('concurrent calls share one run', () async {
+      build();
+      final pending = Completer<void>();
+      when(() => profile.getMe()).thenAnswer((_) async {
+        await pending.future;
+        return testMe();
+      });
+
+      final a = controller().bootstrap();
+      final b = controller().bootstrap();
+      pending.complete();
+      await Future.wait([a, b]);
+
+      verify(() => profile.getMe()).called(1);
+    });
+  });
+
+  test('signedIn saves both tokens and authenticates', () async {
+    build(store: InMemoryTokenStore());
+
+    await controller().signedIn(
+      testSession(profileComplete: false, access: 'A', refresh: 'R'),
+    );
+
+    expect(tokens.accessToken, 'A');
+    expect(tokens.refreshToken, 'R');
+    expect(
+      state(),
+      isA<Authenticated>().having((s) => s.profileComplete, 'c', isFalse),
+    );
+  });
+
+  test('profileUpdated mirrors the API completeness and name', () async {
+    build(store: InMemoryTokenStore());
+    await controller().signedIn(testSession());
+
+    controller().profileUpdated(testMe(fullName: 'منى'));
+
+    expect(
+      state(),
+      isA<Authenticated>()
+          .having((s) => s.profileComplete, 'c', isTrue)
+          .having((s) => s.fullName, 'n', 'منى'),
+    );
+  });
+
+  test('profileUpdated is ignored when not signed in', () {
+    build();
+    controller().profileUpdated(testMe());
+    expect(state(), isA<AuthUnknown>());
+  });
+
+  group('logout (AC 10)', () {
+    test('calls Logout, clears tokens, keeps device ID, signed out', () async {
+      final devices = FakeDeviceIdStore('dev-1');
+      tokens = InMemoryTokenStore(accessToken: 'a', refreshToken: 'r');
+      container = makeContainer(
+        auth: auth,
+        profile: profile,
+        tokens: tokens,
+        devices: devices,
+      );
+      when(() => auth.logout()).thenAnswer((_) async {});
+
+      await container.read(authControllerProvider.notifier).logout();
+
+      verify(() => auth.logout()).called(1);
+      expect(tokens.accessToken, isNull);
+      expect(tokens.refreshToken, isNull);
+      expect(await devices.getOrCreate(), 'dev-1');
+      expect(
+        container.read(authControllerProvider),
+        isA<Unauthenticated>().having((s) => s.signedOut, 'signedOut', isTrue),
+      );
+    });
+
+    test('tokens are cleared even when the call fails', () async {
+      build();
+      when(() => auth.logout()).thenThrow(const NetworkFailure());
+
+      await controller().logout();
+
+      expect(tokens.accessToken, isNull);
+      expect(tokens.refreshToken, isNull);
+      expect(state(), isA<Unauthenticated>());
+    });
+  });
+
+  test('accountDeleted clears tokens and signs out (AC 11)', () async {
+    build();
+    await controller().signedIn(testSession(profileComplete: true));
+
+    await controller().accountDeleted();
+
+    expect(tokens.refreshToken, isNull);
+    expect(
+      state(),
+      isA<Unauthenticated>().having((s) => s.signedOut, 'signedOut', isTrue),
+    );
+  });
+
+  test('session ended by the refresher -> Unauthenticated (AC 7)', () async {
+    build();
+    await controller().signedIn(testSession(profileComplete: true));
+    when(
+      () => auth.refresh(
+        refreshToken: any(named: 'refreshToken'),
+        deviceId: any(named: 'deviceId'),
+      ),
+    ).thenThrow(
+      const ApiProblem(status: 401, code: 'auth.refresh_invalid', title: 't'),
+    );
+
+    await container.read(tokenRefresherProvider).refresh();
+
+    expect(
+      state(),
+      isA<Unauthenticated>().having((s) => s.signedOut, 'signedOut', isFalse),
+    );
+    expect(tokens.refreshToken, isNull);
+  });
+}

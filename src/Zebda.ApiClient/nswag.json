@@ -53,7 +53,15 @@
       "parameterDictionaryType": "System.Collections.Generic.IDictionary",
       "responseArrayType": "System.Collections.Generic.ICollection",
       "responseDictionaryType": "System.Collections.Generic.IDictionary",
-      "wrapResponses": false,
+      "wrapResponses": true,
+      "wrapResponseMethods": [
+        "ZebdaApiClient.GetAdminUser",
+        "ZebdaApiClient.CreateAdminUser",
+        "ZebdaApiClient.UpdateAdminUser",
+        "ZebdaApiClient.GetRole",
+        "ZebdaApiClient.CreateRole",
+        "ZebdaApiClient.UpdateRole"
+      ],
       "generateResponseClasses": true,
       "responseClass": "SwaggerResponse",
       "namespace": "Zebda.ApiClient",

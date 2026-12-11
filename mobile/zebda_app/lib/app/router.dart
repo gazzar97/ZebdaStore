@@ -1,0 +1,99 @@
+import 'package:flutter/foundation.dart';
+import 'package:go_router/go_router.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+import '../features/auth/domain/auth_state.dart';
+import '../features/auth/presentation/auth_controller.dart';
+import '../features/auth/presentation/otp_screen.dart';
+import '../features/auth/presentation/phone_entry_screen.dart';
+import '../features/auth/presentation/splash_screen.dart';
+import '../features/catalog/presentation/home_placeholder_screen.dart';
+import '../features/group_order/presentation/join_placeholder_screen.dart';
+import '../features/profile/presentation/address_form_screen.dart';
+import '../features/profile/presentation/addresses_screen.dart';
+import '../features/profile/presentation/complete_profile_screen.dart';
+import '../features/profile/presentation/profile_screen.dart';
+import '../features/server_status/presentation/server_status_screen.dart';
+import 'auth_redirect.dart';
+import 'not_found_screen.dart';
+import 'routes.dart';
+
+export 'routes.dart';
+
+part 'router.g.dart';
+
+@Riverpod(keepAlive: true)
+GoRouter router(Ref ref) {
+  // Re-runs the redirect whenever the session changes.
+  final authState = ValueNotifier<AuthState>(ref.read(authControllerProvider));
+  ref
+    ..listen<AuthState>(
+      authControllerProvider,
+      (_, next) => authState.value = next,
+    )
+    ..onDispose(authState.dispose);
+
+  final router = GoRouter(
+    initialLocation: AppRoutes.splash,
+    refreshListenable: authState,
+    redirect: (context, state) => authRedirect(authState.value, state.uri),
+    routes: [
+      GoRoute(
+        path: AppRoutes.splash,
+        builder: (context, state) => const SplashScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.login,
+        builder: (context, state) => PhoneEntryScreen(
+          from: state.uri.queryParameters[AppRoutes.fromParam],
+        ),
+        routes: [
+          GoRoute(path: 'otp', builder: (context, state) => const OtpScreen()),
+        ],
+      ),
+      GoRoute(
+        path: AppRoutes.completeProfile,
+        builder: (context, state) => const CompleteProfileScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.home,
+        builder: (context, state) => const HomePlaceholderScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.account,
+        builder: (context, state) => const ProfileScreen(),
+        routes: [
+          GoRoute(
+            path: 'addresses',
+            builder: (context, state) => const AddressesScreen(),
+            routes: [
+              GoRoute(
+                path: 'new',
+                builder: (context, state) => const AddressFormScreen(),
+              ),
+              GoRoute(
+                path: ':${AppRoutes.addressIdParam}',
+                builder: (context, state) => AddressFormScreen(
+                  addressId: state.pathParameters[AppRoutes.addressIdParam],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+      GoRoute(
+        path: AppRoutes.serverStatus,
+        builder: (context, state) => const ServerStatusScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.join,
+        builder: (context, state) => JoinPlaceholderScreen(
+          code: state.pathParameters[AppRoutes.joinCodeParam] ?? '',
+        ),
+      ),
+    ],
+    errorBuilder: (context, state) => const NotFoundScreen(),
+  );
+  ref.onDispose(router.dispose);
+  return router;
+}

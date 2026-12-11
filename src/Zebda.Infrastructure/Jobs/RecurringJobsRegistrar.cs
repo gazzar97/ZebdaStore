@@ -2,6 +2,7 @@ using Hangfire;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Zebda.Infrastructure.Identity.Jobs;
 using Zebda.Infrastructure.Platform;
 
 namespace Zebda.Infrastructure.Jobs;
@@ -49,6 +50,21 @@ public sealed partial class RecurringJobsRegistrar(
 
         manager.AddOrUpdate<PurgeIdempotencyKeysJob>(
             PurgeIdempotencyKeysJob.JobId,
+            job => job.RunAsync(CancellationToken.None),
+            Cron.Daily());
+
+        manager.AddOrUpdate<AnonymiseCustomersJob>(
+            AnonymiseCustomersJob.JobId,
+            job => job.RunAsync(CancellationToken.None),
+            Cron.Daily());
+
+        manager.AddOrUpdate<PurgeOtpChallengesJob>(
+            PurgeOtpChallengesJob.JobId,
+            job => job.RunAsync(CancellationToken.None),
+            Cron.Daily());
+
+        manager.AddOrUpdate<PurgeRefreshTokensJob>(
+            PurgeRefreshTokensJob.JobId,
             job => job.RunAsync(CancellationToken.None),
             Cron.Daily());
     }

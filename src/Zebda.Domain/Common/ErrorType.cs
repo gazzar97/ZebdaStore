@@ -9,4 +9,10 @@ public enum ErrorType
     NotFound,
     Conflict,
     Unprocessable,
+
+    /// <summary>Business rate limit (429); the error carries <see cref="Error.RetryAfter"/>.</summary>
+    TooManyRequests,
+
+    /// <summary>Optimistic-concurrency precondition failed (412).</summary>
+    PreconditionFailed,
 }
