@@ -505,5 +505,141 @@
         "example": "غير متوفر"
       }
     }
+  },
+  "navCart": "السلة",
+  "@navCart": {
+    "description": "Bottom bar tab label and the cart screen (M09) app-bar title."
+  },
+  "cartBadgeSemantics": "{count, plural, =1{منتج واحد} =2{منتجان} few{{count} منتجات} many{{count} منتجاً} other{{count} منتج}}",
+  "@cartBadgeSemantics": {
+    "description": "Semantic label of the cart tab badge: only the number of cart lines (not units); the tab label «السلة» is read with it.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "addToCart": "أضف للسلة",
+  "@addToCart": {
+    "description": "Product details (M08) button: adds the selected variant (quantity 1) to the cart."
+  },
+  "addToCartOutOfStock": "غير متوفر",
+  "@addToCartOutOfStock": {
+    "description": "Product details (M08): disabled add-to-cart button label when the selected variant is out of stock."
+  },
+  "addedToCart": "تمت الإضافة للسلة",
+  "@addedToCart": {
+    "description": "Snackbar after adding a product to the cart from M08."
+  },
+  "viewCart": "عرض السلة",
+  "@viewCart": {
+    "description": "Snackbar action after adding to the cart: opens the cart tab."
+  },
+  "increaseQuantity": "زيادة الكمية",
+  "@increaseQuantity": {
+    "description": "Tooltip/semantic label of the quantity stepper plus button."
+  },
+  "decreaseQuantity": "تقليل الكمية",
+  "@decreaseQuantity": {
+    "description": "Tooltip/semantic label of the quantity stepper minus button."
+  },
+  "removeFromCart": "حذف",
+  "@removeFromCart": {
+    "description": "Tooltip/semantic label of the stepper delete button (shown instead of minus at quantity 1): removes the line."
+  },
+  "quantityValue": "الكمية {count}",
+  "@quantityValue": {
+    "description": "Semantic label of the quantity shown in the stepper.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "lineSubtotalSemantics": "إجمالي المنتج {amount}",
+  "@lineSubtotalSemantics": {
+    "description": "Semantic label of a cart line subtotal.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "45.00 ج.م"
+      }
+    }
+  },
+  "promoCodeLabel": "كود الخصم",
+  "@promoCodeLabel": {
+    "description": "Cart (M09) promo-code field label."
+  },
+  "applyPromoCode": "تطبيق",
+  "@applyPromoCode": {
+    "description": "Cart (M09) button: applies the entered promo code."
+  },
+  "removePromoCode": "إزالة",
+  "@removePromoCode": {
+    "description": "Cart (M09) button: removes the applied/entered promo code."
+  },
+  "promoCodeSemantics": "كود الخصم {code}، {message}",
+  "@promoCodeSemantics": {
+    "description": "Semantic label of the entered promo code row: the code and the API message.",
+    "placeholders": {
+      "code": {
+        "type": "String",
+        "example": "ZEBDA10"
+      },
+      "message": {
+        "type": "String",
+        "example": "تم تطبيق كود الخصم"
+      }
+    }
+  },
+  "cartSubtotal": "المجموع",
+  "@cartSubtotal": {
+    "description": "Cart totals: subtotal row label."
+  },
+  "cartDelivery": "التوصيل",
+  "@cartDelivery": {
+    "description": "Cart totals: delivery fee row label."
+  },
+  "deliveryFree": "مجاني",
+  "@deliveryFree": {
+    "description": "Cart totals: delivery fee value when the fee is 0."
+  },
+  "cartTotal": "الإجمالي",
+  "@cartTotal": {
+    "description": "Cart totals: total row label."
+  },
+  "freeDeliveryRemaining": "أضف {amount} للتوصيل المجاني",
+  "@freeDeliveryRemaining": {
+    "description": "Cart free-delivery progress text: the amount still missing for free delivery (from the quote).",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "45.00 ج.م"
+      }
+    }
+  },
+  "freeDeliveryReached": "التوصيل مجاني",
+  "@freeDeliveryReached": {
+    "description": "Cart free-delivery block when delivery is already free."
+  },
+  "minimumOrderNotice": "الحد الأدنى للطلب {amount}",
+  "@minimumOrderNotice": {
+    "description": "Cart notice when the minimum order is not met (amount from the quote).",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "45.00 ج.م"
+      }
+    }
+  },
+  "cartEmpty": "سلتك فاضية",
+  "@cartEmpty": {
+    "description": "Empty cart state (M09)."
+  },
+  "browseProducts": "تصفح المنتجات",
+  "@browseProducts": {
+    "description": "Empty cart button: back to the home tab."
   }
 }

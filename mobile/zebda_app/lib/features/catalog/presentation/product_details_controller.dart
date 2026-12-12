@@ -1,5 +1,6 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../../core/state/no_retry.dart';
 import '../domain/catalog.dart';
 import 'catalog_providers.dart';
 

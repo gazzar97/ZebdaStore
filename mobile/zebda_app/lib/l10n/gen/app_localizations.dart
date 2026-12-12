@@ -702,6 +702,150 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'{text}، {extra}'**
   String semanticsAppend(String text, String extra);
+
+  /// Bottom bar tab label and the cart screen (M09) app-bar title.
+  ///
+  /// In ar, this message translates to:
+  /// **'السلة'**
+  String get navCart;
+
+  /// Semantic label of the cart tab badge: only the number of cart lines (not units); the tab label «السلة» is read with it.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count, plural, =1{منتج واحد} =2{منتجان} few{{count} منتجات} many{{count} منتجاً} other{{count} منتج}}'**
+  String cartBadgeSemantics(int count);
+
+  /// Product details (M08) button: adds the selected variant (quantity 1) to the cart.
+  ///
+  /// In ar, this message translates to:
+  /// **'أضف للسلة'**
+  String get addToCart;
+
+  /// Product details (M08): disabled add-to-cart button label when the selected variant is out of stock.
+  ///
+  /// In ar, this message translates to:
+  /// **'غير متوفر'**
+  String get addToCartOutOfStock;
+
+  /// Snackbar after adding a product to the cart from M08.
+  ///
+  /// In ar, this message translates to:
+  /// **'تمت الإضافة للسلة'**
+  String get addedToCart;
+
+  /// Snackbar action after adding to the cart: opens the cart tab.
+  ///
+  /// In ar, this message translates to:
+  /// **'عرض السلة'**
+  String get viewCart;
+
+  /// Tooltip/semantic label of the quantity stepper plus button.
+  ///
+  /// In ar, this message translates to:
+  /// **'زيادة الكمية'**
+  String get increaseQuantity;
+
+  /// Tooltip/semantic label of the quantity stepper minus button.
+  ///
+  /// In ar, this message translates to:
+  /// **'تقليل الكمية'**
+  String get decreaseQuantity;
+
+  /// Tooltip/semantic label of the stepper delete button (shown instead of minus at quantity 1): removes the line.
+  ///
+  /// In ar, this message translates to:
+  /// **'حذف'**
+  String get removeFromCart;
+
+  /// Semantic label of the quantity shown in the stepper.
+  ///
+  /// In ar, this message translates to:
+  /// **'الكمية {count}'**
+  String quantityValue(int count);
+
+  /// Semantic label of a cart line subtotal.
+  ///
+  /// In ar, this message translates to:
+  /// **'إجمالي المنتج {amount}'**
+  String lineSubtotalSemantics(String amount);
+
+  /// Cart (M09) promo-code field label.
+  ///
+  /// In ar, this message translates to:
+  /// **'كود الخصم'**
+  String get promoCodeLabel;
+
+  /// Cart (M09) button: applies the entered promo code.
+  ///
+  /// In ar, this message translates to:
+  /// **'تطبيق'**
+  String get applyPromoCode;
+
+  /// Cart (M09) button: removes the applied/entered promo code.
+  ///
+  /// In ar, this message translates to:
+  /// **'إزالة'**
+  String get removePromoCode;
+
+  /// Semantic label of the entered promo code row: the code and the API message.
+  ///
+  /// In ar, this message translates to:
+  /// **'كود الخصم {code}، {message}'**
+  String promoCodeSemantics(String code, String message);
+
+  /// Cart totals: subtotal row label.
+  ///
+  /// In ar, this message translates to:
+  /// **'المجموع'**
+  String get cartSubtotal;
+
+  /// Cart totals: delivery fee row label.
+  ///
+  /// In ar, this message translates to:
+  /// **'التوصيل'**
+  String get cartDelivery;
+
+  /// Cart totals: delivery fee value when the fee is 0.
+  ///
+  /// In ar, this message translates to:
+  /// **'مجاني'**
+  String get deliveryFree;
+
+  /// Cart totals: total row label.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإجمالي'**
+  String get cartTotal;
+
+  /// Cart free-delivery progress text: the amount still missing for free delivery (from the quote).
+  ///
+  /// In ar, this message translates to:
+  /// **'أضف {amount} للتوصيل المجاني'**
+  String freeDeliveryRemaining(String amount);
+
+  /// Cart free-delivery block when delivery is already free.
+  ///
+  /// In ar, this message translates to:
+  /// **'التوصيل مجاني'**
+  String get freeDeliveryReached;
+
+  /// Cart notice when the minimum order is not met (amount from the quote).
+  ///
+  /// In ar, this message translates to:
+  /// **'الحد الأدنى للطلب {amount}'**
+  String minimumOrderNotice(String amount);
+
+  /// Empty cart state (M09).
+  ///
+  /// In ar, this message translates to:
+  /// **'سلتك فاضية'**
+  String get cartEmpty;
+
+  /// Empty cart button: back to the home tab.
+  ///
+  /// In ar, this message translates to:
+  /// **'تصفح المنتجات'**
+  String get browseProducts;
 }
 
 class _AppLocalizationsDelegate

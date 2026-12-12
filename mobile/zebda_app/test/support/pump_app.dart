@@ -17,6 +17,8 @@ import 'package:zebda_app/features/auth/domain/auth_repository.dart';
 import 'package:zebda_app/features/auth/domain/auth_state.dart';
 import 'package:zebda_app/features/auth/presentation/auth_controller.dart';
 import 'package:zebda_app/features/auth/presentation/auth_providers.dart';
+import 'package:zebda_app/features/cart/domain/cart.dart';
+import 'package:zebda_app/features/cart/presentation/cart_controller.dart';
 import 'package:zebda_app/features/catalog/domain/catalog.dart';
 import 'package:zebda_app/features/catalog/presentation/catalog_providers.dart';
 import 'package:zebda_app/features/profile/domain/profile.dart';
@@ -24,6 +26,7 @@ import 'package:zebda_app/features/profile/presentation/profile_providers.dart';
 import 'package:zebda_app/features/server_status/domain/server_status.dart';
 import 'package:zebda_app/features/server_status/presentation/server_status_providers.dart';
 
+import 'cart_fakes.dart';
 import 'catalog_fakes.dart';
 import 'fakes.dart';
 import 'mocks.dart';
@@ -37,7 +40,8 @@ import 'mocks.dart';
 ///
 /// The catalog always uses [catalogRepository] (default: a mock with an
 /// empty home and listing), [searchHistory] (default: empty, in memory) and
-/// the in-memory test image, also with [api].
+/// the in-memory test image, also with [api]. The cart always uses
+/// [cartRepository] (default: a mock with an empty cart), also with [api].
 ///
 /// When [location] is given the router goes there after booting and one
 /// frame is pumped (callers settle as they need).
@@ -55,6 +59,7 @@ Future<ProviderContainer> pumpZebdaApp(
   FakeHttpClientAdapter? api,
   CatalogRepository? catalogRepository,
   SearchHistory? searchHistory,
+  CartRepository? cartRepository,
   List<Override> overrides = const [],
 }) async {
   final catalog = catalogRepository ?? _emptyCatalog();
@@ -71,6 +76,9 @@ Future<ProviderContainer> pumpZebdaApp(
       appPlatformProvider.overrideWithValue(AppPlatform.android),
       tickerProvider.overrideWithValue(ticker ?? FakeTicker()),
       catalogRepositoryProvider.overrideWithValue(catalog),
+      cartRepositoryProvider.overrideWithValue(
+        cartRepository ?? emptyCartRepository(),
+      ),
       searchHistoryProvider.overrideWithValue(
         searchHistory ?? InMemorySearchHistory(),
       ),
@@ -145,6 +153,7 @@ Future<ProviderContainer> pumpSignedInAt(
   String location, {
   required CatalogRepository catalog,
   SearchHistory? searchHistory,
+  CartRepository? cart,
   MockProfileRepository? profileRepository,
   InMemoryTokenStore? tokenStore,
 }) async {
@@ -157,6 +166,7 @@ Future<ProviderContainer> pumpSignedInAt(
         tokenStore ?? InMemoryTokenStore(accessToken: 'a', refreshToken: 'r'),
     catalogRepository: catalog,
     searchHistory: searchHistory,
+    cartRepository: cart,
     location: location,
   );
   await tester.pumpAndSettle();

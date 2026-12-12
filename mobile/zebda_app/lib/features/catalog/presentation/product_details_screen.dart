@@ -7,17 +7,19 @@ import '../../../app/routes.dart';
 import '../../../app/theme/app_tokens.dart';
 import '../../../core/network/api_failure.dart';
 import '../../../core/ui/feedback.dart';
+import '../../../core/ui/price_text.dart';
 import '../../../core/ui/skeleton.dart';
 import '../../../core/ui/zebda_network_image.dart';
 import '../../../l10n/gen/app_localizations.dart';
+import '../../cart/presentation/widgets/add_to_cart_control.dart';
 import '../domain/catalog.dart';
 import 'product_details_controller.dart';
-import 'widgets/price_text.dart';
 import 'widgets/stock_status_label.dart';
 
-/// M08 product details (P2 scope, 07): image carousel with page indicator,
+/// M08 product details (P3 scope, 07): image carousel with page indicator,
 /// name, variant chips (when > 1), price of the selected variant, its stock
-/// status, promotion badges and description. No cart controls until P3.5.
+/// status, the cart control for it (add button or stepper), promotion
+/// badges and description.
 class ProductDetailsScreen extends ConsumerStatefulWidget {
   const ProductDetailsScreen({required this.productId, super.key});
 
@@ -136,6 +138,11 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                   large: true,
                 ),
                 StockStatusLabel(status: variant.availability, large: true),
+                AddToCartControl(
+                  key: ValueKey('cart-control-${variant.id}'),
+                  variantId: variant.id,
+                  outOfStock: variant.availability == StockStatus.outOfStock,
+                ),
               ],
               if (product.promotionBadges.isNotEmpty)
                 Wrap(
@@ -150,6 +157,7 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
               if (description != null && description.trim().isNotEmpty) ...[
                 Semantics(
                   header: true,
+                  container: true,
                   child: Text(
                     l10n.descriptionTitle,
                     style: theme.textTheme.titleMedium,

@@ -34,7 +34,10 @@ abstract final class AppRoutes {
   static const product = '/products/:productId';
   static const productIdParam = 'productId';
 
-  /// M22 profile / account (bottom bar tab 3).
+  /// M09 cart (bottom bar tab 3; deep link, e.g. the `GroupExpired` push).
+  static const cart = '/cart';
+
+  /// M22 profile / account (bottom bar tab 4).
   static const account = '/account';
 
   /// M23 address list and form.

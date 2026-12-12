@@ -7,12 +7,14 @@ import 'package:zebda_app/core/platform/app_platform.dart';
 import 'package:zebda_app/features/auth/data/token_refresher.dart';
 import 'package:zebda_app/features/auth/presentation/otp_screen.dart';
 import 'package:zebda_app/features/auth/presentation/phone_entry_screen.dart';
+import 'package:zebda_app/features/cart/presentation/cart_screen.dart';
 import 'package:zebda_app/features/catalog/presentation/home_screen.dart';
 import 'package:zebda_app/features/catalog/presentation/product_details_screen.dart';
 import 'package:zebda_app/features/group_order/presentation/join_placeholder_screen.dart';
 import 'package:zebda_app/features/profile/presentation/complete_profile_screen.dart';
 import 'package:zebda_app/features/profile/presentation/profile_screen.dart';
 
+import '../support/cart_fakes.dart';
 import '../support/catalog_fakes.dart';
 import '../support/fakes.dart';
 import '../support/mocks.dart';
@@ -214,5 +216,36 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(currentLocation(container), '/login?from=%2Fproducts%2Fp-1');
+  });
+
+  testWidgets('deep link /cart (authenticated) opens the cart tab (P3 AC 8)', (
+    tester,
+  ) async {
+    stubSignedIn(profile);
+    final cart = MockCartRepository();
+    stubCart(cart, testQuote());
+
+    final container = await pumpZebdaApp(
+      tester,
+      profileRepository: profile,
+      tokenStore: InMemoryTokenStore(accessToken: 'a', refreshToken: 'r'),
+      cartRepository: cart,
+      location: AppRoutes.cart,
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(CartScreen), findsOneWidget);
+    expect(currentLocation(container), '/cart');
+    final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+    expect(bar.selectedIndex, 2);
+    expect(find.text('لبن كامل الدسم'), findsOneWidget);
+  });
+
+  testWidgets('deep link /cart while signed out returns to it after sign-in', (
+    tester,
+  ) async {
+    final container = await pumpZebdaApp(tester, location: AppRoutes.cart);
+    await tester.pumpAndSettle();
+    expect(currentLocation(container), '/login?from=%2Fcart');
   });
 }

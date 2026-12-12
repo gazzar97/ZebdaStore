@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../app/theme/app_tokens.dart';
-import '../../../../core/format/money_format.dart';
-import '../../../../l10n/gen/app_localizations.dart';
+import '../../app/theme/app_tokens.dart';
+import '../../l10n/gen/app_localizations.dart';
+import '../format/money_format.dart';
 
 /// A price from the API (docs/13 §10): the sale price followed by the list
 /// price struck through when [salePrice] is set, else just [price]. Never

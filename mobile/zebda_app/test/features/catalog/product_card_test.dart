@@ -164,6 +164,14 @@ void main() {
         'جبنة بيضاء، 45.00 ج.م، أحجام متعددة',
       ),
       (
+        'first promotion badge (P3)',
+        testCard(
+          availability: StockStatus.lowStock,
+          promotionBadges: const ['خصم ١٠٪ على الألبان', 'عرض الأسبوع'],
+        ),
+        'جبنة بيضاء، 45.00 ج.م، كمية محدودة، خصم ١٠٪ على الألبان',
+      ),
+      (
         'multiple variants and out of stock',
         testCard(
           hasMultipleVariants: true,
@@ -181,5 +189,63 @@ void main() {
         );
       });
     }
+  });
+
+  group('promotion badge (P3 AC 7, 10)', () {
+    testWidgets('only the first badge, one line of labelSmall on '
+        'primaryContainer, radius sm', (tester) async {
+      await pumpCard(
+        tester,
+        testCard(promotionBadges: const ['خصم ١٠٪ على الألبان', 'عرض الأسبوع']),
+      );
+
+      expect(find.byKey(const Key('product-card-badge')), findsOneWidget);
+      expect(find.text('خصم ١٠٪ على الألبان'), findsOneWidget);
+      expect(find.text('عرض الأسبوع'), findsNothing);
+
+      final context = tester.element(find.byType(ProductCardView));
+      final theme = Theme.of(context);
+      final box = tester.widget<DecoratedBox>(
+        find.byKey(const Key('product-card-badge')),
+      );
+      final decoration = box.decoration as BoxDecoration;
+      expect(decoration.color, theme.colorScheme.primaryContainer);
+      expect(decoration.borderRadius, BorderRadius.circular(AppRadius.sm));
+      final text = tester.widget<Text>(find.text('خصم ١٠٪ على الألبان'));
+      expect(text.maxLines, 1);
+      expect(text.overflow, TextOverflow.ellipsis);
+      expect(text.style?.color, theme.colorScheme.onPrimaryContainer);
+      expect(text.style?.fontSize, theme.textTheme.labelSmall?.fontSize);
+    });
+
+    testWidgets('no badge without promotions', (tester) async {
+      await pumpCard(tester, testCard());
+      expect(find.byKey(const Key('product-card-badge')), findsNothing);
+    });
+
+    testWidgets('a long badge does not overflow at 320 dp and text scale '
+        '2.0', (tester) async {
+      tester.view
+        ..physicalSize = const Size(320, 900)
+        ..devicePixelRatio = 1.0;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+      await pumpCard(
+        tester,
+        testCard(
+          fromSalePrice: 3900,
+          hasMultipleVariants: true,
+          availability: StockStatus.lowStock,
+          promotionBadges: const [
+            'خصم ١٠٪ على كل منتجات الألبان والبيض طوال الأسبوع',
+          ],
+        ),
+      );
+
+      expect(find.byKey(const Key('product-card-badge')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   });
 }

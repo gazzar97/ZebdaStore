@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../features/cart/presentation/cart_controller.dart';
 import '../features/catalog/presentation/catalog_providers.dart';
 import '../l10n/gen/app_localizations.dart';
 import 'router.dart';
@@ -15,7 +16,11 @@ class ZebdaApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // Lives with the app: clears recent searches when the session ends.
-    ref.watch(searchHistorySessionGuardProvider);
+    ref
+      ..watch(searchHistorySessionGuardProvider)
+      // Lives with the app: loads the cart when a session starts and resets
+      // it when the session ends (listening does not rebuild the app).
+      ..listen(cartControllerProvider, (_, _) {});
     return MaterialApp.router(
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
       debugShowCheckedModeBanner: false,

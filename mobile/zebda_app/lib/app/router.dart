@@ -7,6 +7,7 @@ import '../features/auth/presentation/auth_controller.dart';
 import '../features/auth/presentation/otp_screen.dart';
 import '../features/auth/presentation/phone_entry_screen.dart';
 import '../features/auth/presentation/splash_screen.dart';
+import '../features/cart/presentation/cart_screen.dart';
 import '../features/catalog/presentation/categories_screen.dart';
 import '../features/catalog/presentation/home_screen.dart';
 import '../features/catalog/presentation/product_details_screen.dart';
@@ -60,7 +61,7 @@ GoRouter router(Ref ref) {
         path: AppRoutes.completeProfile,
         builder: (context, state) => const CompleteProfileScreen(),
       ),
-      // Bottom-bar tabs (07 §1), RTL order: Home, Categories, Account.
+      // Bottom-bar tabs (07 §1), RTL order: Home, Categories, Cart, Account.
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>
             AppShell(navigationShell: navigationShell),
@@ -88,6 +89,14 @@ GoRouter router(Ref ref) {
                     ),
                   ),
                 ],
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.cart,
+                builder: (context, state) => const CartScreen(),
               ),
             ],
           ),

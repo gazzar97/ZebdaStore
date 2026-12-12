@@ -342,4 +342,97 @@ class AppLocalizationsAr extends AppLocalizations {
   String semanticsAppend(String text, String extra) {
     return '$text، $extra';
   }
+
+  @override
+  String get navCart => 'السلة';
+
+  @override
+  String cartBadgeSemantics(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count منتج',
+      many: '$count منتجاً',
+      few: '$count منتجات',
+      two: 'منتجان',
+      one: 'منتج واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get addToCart => 'أضف للسلة';
+
+  @override
+  String get addToCartOutOfStock => 'غير متوفر';
+
+  @override
+  String get addedToCart => 'تمت الإضافة للسلة';
+
+  @override
+  String get viewCart => 'عرض السلة';
+
+  @override
+  String get increaseQuantity => 'زيادة الكمية';
+
+  @override
+  String get decreaseQuantity => 'تقليل الكمية';
+
+  @override
+  String get removeFromCart => 'حذف';
+
+  @override
+  String quantityValue(int count) {
+    return 'الكمية $count';
+  }
+
+  @override
+  String lineSubtotalSemantics(String amount) {
+    return 'إجمالي المنتج $amount';
+  }
+
+  @override
+  String get promoCodeLabel => 'كود الخصم';
+
+  @override
+  String get applyPromoCode => 'تطبيق';
+
+  @override
+  String get removePromoCode => 'إزالة';
+
+  @override
+  String promoCodeSemantics(String code, String message) {
+    return 'كود الخصم $code، $message';
+  }
+
+  @override
+  String get cartSubtotal => 'المجموع';
+
+  @override
+  String get cartDelivery => 'التوصيل';
+
+  @override
+  String get deliveryFree => 'مجاني';
+
+  @override
+  String get cartTotal => 'الإجمالي';
+
+  @override
+  String freeDeliveryRemaining(String amount) {
+    return 'أضف $amount للتوصيل المجاني';
+  }
+
+  @override
+  String get freeDeliveryReached => 'التوصيل مجاني';
+
+  @override
+  String minimumOrderNotice(String amount) {
+    return 'الحد الأدنى للطلب $amount';
+  }
+
+  @override
+  String get cartEmpty => 'سلتك فاضية';
+
+  @override
+  String get browseProducts => 'تصفح المنتجات';
 }

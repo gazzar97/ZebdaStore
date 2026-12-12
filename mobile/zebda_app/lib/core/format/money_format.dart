@@ -5,12 +5,24 @@ import '../../l10n/gen/app_localizations.dart';
 /// thousands separator, Western digits, a leading `-` for negative amounts,
 /// the currency text from `app_ar.arb` (`moneyAmount`).
 ///
+/// A negative amount (discount lines, P3) is an LTR island: its signed
+/// number is wrapped in U+2066 LRI … U+2069 PDI so the minus stays directly
+/// before the digits inside RTL text. Widgets never add their own
+/// `Directionality` for it; positive amounts are not wrapped.
+///
 /// Display only: integer arithmetic, no `double`, never used to compute a
 /// price (the API decides every amount).
 String formatMoney(int piastres, AppLocalizations l10n) =>
     l10n.moneyAmount(formatAmount(piastres));
 
-/// The numeric part of [formatMoney] (`1,250.00`), without the currency.
+/// U+2066 LEFT-TO-RIGHT ISOLATE.
+const leftToRightIsolate = '\u2066';
+
+/// U+2069 POP DIRECTIONAL ISOLATE.
+const popDirectionalIsolate = '\u2069';
+
+/// The numeric part of [formatMoney] (`1,250.00`; a negative amount as
+/// LRI `-5.00` PDI), without the currency.
 String formatAmount(int piastres) {
   final negative = piastres < 0;
   // Dart ints are 64-bit; `-piastres` only overflows for the minimum value,
@@ -26,5 +38,8 @@ String formatAmount(int piastres) {
     }
     grouped.write(pounds[i]);
   }
-  return '${negative ? '-' : ''}$grouped.$fraction';
+  final number = '$grouped.$fraction';
+  return negative
+      ? '$leftToRightIsolate-$number$popDirectionalIsolate'
+      : number;
 }

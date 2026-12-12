@@ -67,7 +67,7 @@ final class ProductListingControllerProvider
 }
 
 String _$productListingControllerHash() =>
-    r'3aa1c6b9cf65766b55078f21a3eaf7e939e65cf2';
+    r'b91754a2f76f1a0b8ff387a4aa81ba25742cf8c0';
 
 /// M06 / M07 results for one [ProductQuery]: the first page, then
 /// [loadMore] (page size [pageSize]) until every item is loaded.

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/api/api_client_provider.dart';
+import '../../../core/state/no_retry.dart';
 import '../../auth/domain/auth_state.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../data/api_catalog_repository.dart';
@@ -10,9 +11,6 @@ import '../data/prefs_search_history.dart';
 import '../domain/catalog.dart';
 
 part 'catalog_providers.g.dart';
-
-/// No automatic retry: screens offer an explicit retry button.
-Duration? noRetry(int retryCount, Object error) => null;
 
 @Riverpod(keepAlive: true)
 CatalogRepository catalogRepository(Ref ref) =>

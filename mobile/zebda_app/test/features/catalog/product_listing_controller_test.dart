@@ -153,6 +153,43 @@ void main() {
     expect(state.page, 1);
   });
 
+  test('retryLoadMore during a refresh does nothing (P3 AC 9)', () async {
+    final refreshed = Completer<ProductPage>();
+    var firstPages = 0;
+    var failPage2 = true;
+    var secondPages = 0;
+    stubPage(1, () {
+      firstPages++;
+      return firstPages == 1
+          ? Future.value(testPage(testCards(20), totalCount: 40))
+          : refreshed.future;
+    });
+    stubPage(2, () async {
+      secondPages++;
+      if (failPage2) {
+        throw const NetworkFailure();
+      }
+      return testPage(testCards(20, start: 21), page: 2, totalCount: 40);
+    });
+    await load();
+    await notifier().loadMore();
+    expect(container.read(provider).value!.loadMoreError, isNotNull);
+    expect(secondPages, 1);
+
+    failPage2 = false;
+    final refresh = notifier().refresh();
+    expect(container.read(provider).isLoading, isTrue);
+    await notifier().retryLoadMore();
+    expect(secondPages, 1, reason: 'no page 2 request while refreshing');
+
+    refreshed.complete(testPage(testCards(20), totalCount: 40));
+    await refresh;
+    final state = container.read(provider).value!;
+    expect(state.items, hasLength(20));
+    expect(state.page, 1);
+    expect(state.loadMoreError, isNull);
+  });
+
   test('first page error is the provider error (no automatic retry)', () async {
     var calls = 0;
     stubPage(1, () async {

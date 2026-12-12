@@ -123,6 +123,7 @@ ProductCard testCard({
   bool hasMultipleVariants = false,
   StockStatus availability = StockStatus.available,
   String? imageUrl = '/api/v1/images/i-1/medium',
+  List<String> promotionBadges = const [],
 }) => ProductCard(
   id: id,
   name: name,
@@ -131,6 +132,7 @@ ProductCard testCard({
   fromSalePrice: fromSalePrice,
   hasMultipleVariants: hasMultipleVariants,
   availability: availability,
+  promotionBadges: promotionBadges,
 );
 
 /// Cards `p-<start>` … `p-<start + count - 1>`.

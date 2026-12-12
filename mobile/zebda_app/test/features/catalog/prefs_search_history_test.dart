@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:zebda_app/features/catalog/data/prefs_search_history.dart';
@@ -72,5 +74,84 @@ void main() {
     );
 
     expect(await injected.load(), ['قديم']);
+  });
+
+  group('logout race (session epoch, P3 AC 9)', () {
+    /// Preferences whose first [blocked] calls wait for [release].
+    late Completer<void> release;
+    late int blocked;
+    late PrefsSearchHistory gated;
+
+    setUp(() {
+      release = Completer<void>();
+      blocked = 1;
+      gated = PrefsSearchHistory(
+        preferences: () async {
+          if (blocked > 0) {
+            blocked--;
+            await release.future;
+          }
+          return SharedPreferences.getInstance();
+        },
+      );
+    });
+
+    test(
+      'an add that resolves after clear() leaves the history empty',
+      () async {
+        final adding = gated.add('جبنة');
+        await gated.clear();
+        release.complete();
+
+        expect(await adding, isEmpty);
+        expect(await stored(), isNull);
+        expect(await gated.load(), isEmpty);
+      },
+    );
+
+    test('an add whose write starts after clear() is dropped', () async {
+      // load() passes, the write's preferences call waits.
+      blocked = 0;
+      final gatedWrite = PrefsSearchHistory(
+        preferences: () async {
+          blocked++;
+          if (blocked == 2) {
+            await release.future;
+          }
+          return SharedPreferences.getInstance();
+        },
+      );
+      final adding = gatedWrite.add('شاي');
+      await Future<void>.delayed(Duration.zero);
+      await gatedWrite.clear();
+      release.complete();
+
+      expect(await adding, isEmpty);
+      expect(await stored(), isNull);
+    });
+
+    test(
+      'a remove that resolves after clear() does not restore entries',
+      () async {
+        SharedPreferences.setMockInitialValues({
+          'zebda.searchHistory': ['a1', 'b2'],
+        });
+        final removing = gated.remove('a1');
+        await gated.clear();
+        release.complete();
+
+        expect(await removing, isEmpty);
+        expect(await stored(), isNull);
+      },
+    );
+
+    test('changes after clear() are saved again (new session)', () async {
+      release.complete();
+      await gated.add('قديم');
+      await gated.clear();
+
+      expect(await gated.add('جديد'), ['جديد']);
+      expect(await stored(), ['جديد']);
+    });
   });
 }

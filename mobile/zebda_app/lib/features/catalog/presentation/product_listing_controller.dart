@@ -1,5 +1,6 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../../core/state/no_retry.dart';
 import '../domain/catalog.dart';
 import 'catalog_providers.dart';
 
@@ -84,10 +85,11 @@ class ProductListingController extends _$ProductListingController {
     await _fetchNext(current);
   }
 
-  /// Retries the page that failed.
+  /// Retries the page that failed; no-op while page 1 is (re)loading
+  /// (e.g. during a refresh) or while a page is loading.
   Future<void> retryLoadMore() async {
     final current = state.value;
-    if (current == null || current.isLoadingMore) {
+    if (current == null || state.isLoading || current.isLoadingMore) {
       return;
     }
     await _fetchNext(current);
