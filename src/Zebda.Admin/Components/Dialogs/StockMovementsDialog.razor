@@ -1,0 +1,75 @@
+@inject ApiCaller Caller
+
+@* Movement history of one variant (catalog.read): newest first, paged; times in Cairo. *@
+<MudDialog Class="stock-movements-dialog">
+    <TitleContent>
+        <MudText Typo="Typo.h6">حركات المخزون — @Variant.Name</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudTable Items="_movements" Loading="_loading" Dense="true" Class="movements-table" LoadingProgressColor="Color.Primary">
+            <HeaderContent>
+                <MudTh>الوقت</MudTh>
+                <MudTh>السبب</MudTh>
+                <MudTh>الكمية</MudTh>
+                <MudTh>المخزون بعدها</MudTh>
+                <MudTh>بواسطة</MudTh>
+                <MudTh>ملاحظة</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="الوقت">@AdminFormat.CairoDateTime(context.CreatedAt)</MudTd>
+                <MudTd DataLabel="السبب">@CatalogLabels.Reason(context.Reason)</MudTd>
+                <MudTd DataLabel="الكمية"><span dir="ltr">@(context.Delta > 0 ? "+" : string.Empty)@context.Delta</span></MudTd>
+                <MudTd DataLabel="المخزون بعدها">@context.StockAfter</MudTd>
+                <MudTd DataLabel="بواسطة">@(context.AdminFullName ?? "النظام")</MudTd>
+                <MudTd DataLabel="ملاحظة">@(context.Note ?? "—")</MudTd>
+            </RowTemplate>
+            <NoRecordsContent>
+                <MudText>لا توجد حركات</MudText>
+            </NoRecordsContent>
+        </MudTable>
+        @if (PageCount > 1)
+        {
+            <MudPagination Count="PageCount" Selected="_page" SelectedChanged="GoToPageAsync" Class="mt-4" />
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Close">إغلاق</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private const int PageSize = 20;
+
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter]
+    [EditorRequired]
+    public AdminVariantResponse Variant { get; set; } = default!;
+
+    private bool _loading = true;
+    private int _page = 1;
+    private int _total;
+    private List<StockMovementResponse> _movements = [];
+
+    private int PageCount => (int)Math.Ceiling(_total / (double)PageSize);
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        var result = await Caller.CallAsync((api, ct) => api.AdminListStockMovementsAsync(Variant.Id, _page, PageSize, ct));
+        _movements = result.Value?.Items.ToList() ?? [];
+        _total = result.Value?.TotalCount ?? 0;
+        _loading = false;
+    }
+
+    private Task GoToPageAsync(int page)
+    {
+        _page = page;
+        return LoadAsync();
+    }
+
+    private void Close() => MudDialog.Close();
+}

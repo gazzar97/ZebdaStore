@@ -1,0 +1,224 @@
+@page "/settings"
+@attribute [Authorize(Policy = AdminPermissions.SettingsReadPolicy)]
+@inject ApiCaller Caller
+
+@* A13 — settings: one card per section, each saved with If-Match = its version ("0" = default, never saved);
+   412 → message + reload; fields read-only without settings.write. Amounts EGP → piastres, percent → bp. *@
+<PageTitle>الإعدادات — زبدة</PageTitle>
+
+<MudText Typo="Typo.h4" HtmlTag="h1" GutterBottom="true">الإعدادات</MudText>
+
+@if (_settings is null)
+{
+    @if (_loading)
+    {
+        <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+    }
+}
+else
+{
+    <MudPaper Outlined="true" Class="pa-4 mb-4 settings-delivery">
+        <MudText Typo="Typo.h6" HtmlTag="h2">التوصيل</MudText>
+        <MudText Typo="Typo.caption" Class="last-change">@LastChange(_settings.Delivery.UpdatedAt)</MudText>
+        <MudTextField @bind-Value="_flatFee" Label="رسوم التوصيل (ج.م)" ReadOnly="!CanWrite" Class="field-flat-fee"
+                      Error="@_deliveryErrors.Has("flatFee")" ErrorText="@_deliveryErrors.Of("flatFee")" />
+        <MudTextField @bind-Value="_freeThreshold" Label="التوصيل مجاني من (ج.م)" ReadOnly="!CanWrite" Class="field-free-threshold"
+                      Error="@_deliveryErrors.Has("freeThreshold")" ErrorText="@_deliveryErrors.Of("freeThreshold")" />
+        <MudTextField @bind-Value="_minOrder" Label="الحد الأدنى للطلب (ج.م)" ReadOnly="!CanWrite" Class="field-min-order"
+                      Error="@_deliveryErrors.Has("minOrder")" ErrorText="@_deliveryErrors.Of("minOrder")" />
+        @if (CanWrite)
+        {
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveDeliveryAsync" Disabled="_saving" Class="mt-4 save-delivery">حفظ</MudButton>
+        }
+    </MudPaper>
+
+    <MudPaper Outlined="true" Class="pa-4 mb-4 settings-discount-cap">
+        <MudText Typo="Typo.h6" HtmlTag="h2">سقف الخصومات</MudText>
+        <MudText Typo="Typo.caption" Class="last-change">@LastChange(_settings.DiscountCap.UpdatedAt)</MudText>
+        <MudTextField @bind-Value="_maxPercent" Label="أقصى خصم إجمالي (% من المجموع)" ReadOnly="!CanWrite" Class="field-max-percent"
+                      Error="@_capErrors.Has("maxPercentBp")" ErrorText="@_capErrors.Of("maxPercentBp")" />
+        @if (CanWrite)
+        {
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveCapAsync" Disabled="_saving" Class="mt-4 save-discount-cap">حفظ</MudButton>
+        }
+    </MudPaper>
+
+    <MudPaper Outlined="true" Class="pa-4 settings-otp">
+        <MudText Typo="Typo.h6" HtmlTag="h2">رمز التحقق</MudText>
+        <MudText Typo="Typo.caption" Class="last-change">@LastChange(_settings.Otp.UpdatedAt)</MudText>
+        <MudNumericField T="int" @bind-Value="_otp.TtlSeconds" Label="صلاحية الرمز (ثانية)" ReadOnly="!CanWrite" Class="field-ttl"
+                         Error="@_otpErrors.Has("ttlSeconds")" ErrorText="@_otpErrors.Of("ttlSeconds")" />
+        <MudNumericField T="int" @bind-Value="_otp.MaxAttempts" Label="عدد المحاولات لكل رمز" ReadOnly="!CanWrite" Class="field-max-attempts"
+                         Error="@_otpErrors.Has("maxAttempts")" ErrorText="@_otpErrors.Of("maxAttempts")" />
+        <MudNumericField T="int" @bind-Value="_otp.ResendSeconds" Label="ثوانٍ بين إعادة الإرسال" ReadOnly="!CanWrite" Class="field-resend"
+                         Error="@_otpErrors.Has("resendSeconds")" ErrorText="@_otpErrors.Of("resendSeconds")" />
+        <MudNumericField T="int" @bind-Value="_otp.MaxPerHour" Label="عدد الرموز في الساعة لكل رقم" ReadOnly="!CanWrite" Class="field-max-per-hour"
+                         Error="@_otpErrors.Has("maxPerHour")" ErrorText="@_otpErrors.Of("maxPerHour")" />
+        @if (CanWrite)
+        {
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveOtpAsync" Disabled="_saving" Class="mt-4 save-otp">حفظ</MudButton>
+        }
+    </MudPaper>
+}
+
+@code {
+    public const string DefaultValue = "القيمة الافتراضية";
+    public const string PercentRangeError = "أدخل نسبة من 0 إلى 100 بحد أقصى رقمين عشريين";
+    public const string AmountRangeError = "أدخل مبلغاً صحيحاً بحد أقصى رقمين عشريين";
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    private AdminSettingsResponse? _settings;
+    private string? _flatFee;
+    private string? _freeThreshold;
+    private string? _minOrder;
+    private string? _maxPercent;
+    private OtpSettingsRequest _otp = new();
+    private FieldErrors _deliveryErrors = FieldErrors.None;
+    private FieldErrors _capErrors = FieldErrors.None;
+    private FieldErrors _otpErrors = FieldErrors.None;
+    private bool _loading = true;
+    private bool _saving;
+    private System.Security.Claims.ClaimsPrincipal _user = new();
+
+    private bool CanWrite => _user.HasPermission(AdminPermissions.SettingsWrite);
+
+    /// <summary>«آخر تعديل …» in Cairo time, or «القيمة الافتراضية» when the section was never saved.</summary>
+    public static string LastChange(DateTimeOffset? updatedAt) =>
+        updatedAt is null ? DefaultValue : $"آخر تعديل: {AdminFormat.CairoDateTime(updatedAt)}";
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthenticationState is not null)
+        {
+            _user = (await AuthenticationState).User;
+        }
+
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        var result = await Caller.CallAsync((api, ct) => api.AdminGetSettingsAsync(ct));
+        if (result.Value is { } settings)
+        {
+            _settings = settings;
+            ShowDelivery(settings.Delivery);
+            ShowCap(settings.DiscountCap);
+            ShowOtp(settings.Otp);
+        }
+
+        _loading = false;
+    }
+
+    private void ShowDelivery(DeliverySettingsResponse delivery)
+    {
+        _flatFee = MoneyFormat.ToEgpInput(delivery.FlatFee);
+        _freeThreshold = MoneyFormat.ToEgpInput(delivery.FreeThreshold);
+        _minOrder = MoneyFormat.ToEgpInput(delivery.MinOrder);
+    }
+
+    private void ShowCap(DiscountCapSettingsResponse cap) => _maxPercent = PercentFormat.ToInput(cap.MaxPercentBp);
+
+    private void ShowOtp(OtpSettingsResponse otp) => _otp = new OtpSettingsRequest
+    {
+        TtlSeconds = otp.TtlSeconds,
+        MaxAttempts = otp.MaxAttempts,
+        ResendSeconds = otp.ResendSeconds,
+        MaxPerHour = otp.MaxPerHour,
+    };
+
+    private static string IfMatch(string version) => $"\"{version}\"";
+
+    /// <summary>EGP text → piastres; zero is allowed here (free delivery, no minimum).</summary>
+    private static bool TryAmount(string? text, out long piastres)
+    {
+        piastres = 0;
+        if (!string.IsNullOrWhiteSpace(text) && decimal.TryParse(text.Trim(), System.Globalization.NumberStyles.AllowDecimalPoint, System.Globalization.CultureInfo.InvariantCulture, out var zero) && zero == 0)
+        {
+            return true;
+        }
+
+        return MoneyFormat.TryParseEgp(text, out piastres);
+    }
+
+    private async Task SaveDeliveryAsync()
+    {
+        var problems = new Dictionary<string, string[]>(StringComparer.Ordinal);
+        if (!TryAmount(_flatFee, out var flatFee))
+        {
+            problems["flatFee"] = [AmountRangeError];
+        }
+
+        if (!TryAmount(_freeThreshold, out var freeThreshold))
+        {
+            problems["freeThreshold"] = [AmountRangeError];
+        }
+
+        if (!TryAmount(_minOrder, out var minOrder))
+        {
+            problems["minOrder"] = [AmountRangeError];
+        }
+
+        if (problems.Count > 0)
+        {
+            _deliveryErrors = new FieldErrors(problems);
+            return;
+        }
+
+        var request = new DeliverySettingsRequest { FlatFee = flatFee, FreeThreshold = freeThreshold, MinOrder = minOrder };
+        await SaveAsync(
+            (api, ct) => api.AdminUpdateDeliverySettingsAsync(IfMatch(_settings!.Delivery.Version), request, ct),
+            saved => { _settings!.Delivery = saved; ShowDelivery(saved); },
+            errors => _deliveryErrors = errors);
+    }
+
+    private async Task SaveCapAsync()
+    {
+        if (!PercentFormat.TryParse(_maxPercent, out var bp))
+        {
+            _capErrors = FieldErrors.Single("maxPercentBp", PercentRangeError);
+            return;
+        }
+
+        var request = new DiscountCapSettingsRequest { MaxPercentBp = bp };
+        await SaveAsync(
+            (api, ct) => api.AdminUpdateDiscountCapSettingsAsync(IfMatch(_settings!.DiscountCap.Version), request, ct),
+            saved => { _settings!.DiscountCap = saved; ShowCap(saved); },
+            errors => _capErrors = errors);
+    }
+
+    private Task SaveOtpAsync() =>
+        SaveAsync(
+            (api, ct) => api.AdminUpdateOtpSettingsAsync(IfMatch(_settings!.Otp.Version), _otp, ct),
+            saved => { _settings!.Otp = saved; ShowOtp(saved); },
+            errors => _otpErrors = errors);
+
+    private async Task SaveAsync<T>(Func<IZebdaApiClient, CancellationToken, Task<SwaggerResponse<T>>> call, Action<T> show, Action<FieldErrors> setErrors)
+    {
+        _saving = true;
+        try
+        {
+            var result = await Caller.CallAsync(call);
+            if (result.Value is { } saved)
+            {
+                setErrors(FieldErrors.None);
+                show(saved.Result);
+                Caller.Success("تم حفظ الإعدادات");
+                return;
+            }
+
+            setErrors(FieldErrors.From(result.Problem));
+            if (result.Problem?.Status == 412)
+            {
+                await LoadAsync();
+            }
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+}

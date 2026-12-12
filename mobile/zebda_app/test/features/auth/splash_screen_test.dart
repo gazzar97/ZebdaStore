@@ -7,7 +7,7 @@ import 'package:zebda_app/core/network/api_failure.dart';
 import 'package:zebda_app/core/network/session_refresher.dart';
 import 'package:zebda_app/features/auth/presentation/phone_entry_screen.dart';
 import 'package:zebda_app/features/auth/presentation/splash_screen.dart';
-import 'package:zebda_app/features/catalog/presentation/home_placeholder_screen.dart';
+import 'package:zebda_app/features/catalog/presentation/home_screen.dart';
 import 'package:zebda_app/features/profile/domain/profile.dart';
 import 'package:zebda_app/features/profile/presentation/complete_profile_screen.dart';
 
@@ -37,7 +37,7 @@ void main() {
     await tester.pump();
 
     expect(find.byType(SplashScreen), findsOneWidget);
-    expect(find.text('زبدة'), findsOneWidget);
+    expect(find.text('أصل الزبدة'), findsOneWidget);
     expect(find.byKey(const Key('splash-loading')), findsOneWidget);
     expect(find.bySemanticsLabel('جارٍ التحميل…'), findsOneWidget);
     expect(
@@ -68,9 +68,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byType(HomePlaceholderScreen), findsOneWidget);
+    expect(find.byType(HomeScreen), findsOneWidget);
     expect(currentLocation(container), '/home');
-    expect(find.text('مرحباً، أحمد علي'), findsOneWidget);
+    expect(signedInName(tester), 'أحمد علي');
   });
 
   testWidgets('tokens + incomplete profile -> /complete-profile', (
@@ -145,6 +145,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(calls, 2);
-    expect(find.byType(HomePlaceholderScreen), findsOneWidget);
+    expect(find.byType(HomeScreen), findsOneWidget);
   });
 }

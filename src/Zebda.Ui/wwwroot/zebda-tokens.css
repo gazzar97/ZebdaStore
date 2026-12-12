@@ -188,4 +188,9 @@
   --z-size-border-width: 1px;
   --z-size-progress-stroke-width: 2px;
   --z-size-linear-progress-height: 4px;
+  --z-size-thumbnail: 56px;
+  --z-size-image-preview: 120px;
+  --z-size-product-card-width: 160px;
+  --z-size-category-avatar: 64px;
+  --z-size-brand-logo: 40px;
 }

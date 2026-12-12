@@ -21,6 +21,11 @@ public static class AdminLabels
         ["admin_role_permission"] = "صلاحية دور",
         ["admin_user_role"] = "دور مستخدم",
         ["customer"] = "عميل",
+        ["category"] = "قسم",
+        ["product"] = "منتج",
+        ["product_variant"] = "عبوة",
+        ["product_image"] = "صورة منتج",
+        ["catalog_image"] = "صورة",
     };
 
     public static readonly IReadOnlyDictionary<string, string> Verbs = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -51,6 +56,27 @@ public static class AdminLabels
         ["status"] = "الحالة",
         ["phoneE164"] = "رقم الهاتف",
         ["blockedReason"] = "سبب الإيقاف",
+        ["parentId"] = "القسم الأب",
+        ["slug"] = "المعرّف النصي",
+        ["imageId"] = "الصورة",
+        ["sortOrder"] = "الترتيب",
+        ["categoryId"] = "القسم",
+        ["nameNormalized"] = "الاسم للبحث",
+        ["productId"] = "المنتج",
+        ["sku"] = "رمز العبوة",
+        ["price"] = "السعر",
+        ["salePrice"] = "سعر العرض",
+        ["saleStartsAt"] = "بداية العرض",
+        ["saleEndsAt"] = "نهاية العرض",
+        ["lowStockThreshold"] = "حد المخزون المنخفض",
+        ["maxPerOrder"] = "الحد الأقصى للطلب",
+        ["version"] = "الإصدار",
+        ["sourceContentType"] = "نوع الملف",
+        ["sourceByteLength"] = "حجم الملف",
+        ["sha256"] = "بصمة الملف",
+        ["originalWidth"] = "العرض",
+        ["originalHeight"] = "الارتفاع",
+        ["createdByAdminId"] = "رفعها",
     };
 
     public static string Role(string name) => SystemRoles.TryGetValue(name, out var label) ? label : name;

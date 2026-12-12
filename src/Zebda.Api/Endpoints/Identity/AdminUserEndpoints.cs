@@ -97,12 +97,4 @@ public static class AdminUserEndpoints
 
         return api;
     }
-
-    /// <summary>200 with the value and its <c>ETag</c>.</summary>
-    internal static IResult ToVersionedResult<T>(this Result<Versioned<T>> result, HttpContext http) =>
-        result.ToHttpResult(versioned =>
-        {
-            http.Response.SetETag(versioned.Version);
-            return TypedResults.Ok(versioned.Value);
-        });
 }

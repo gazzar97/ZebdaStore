@@ -1,0 +1,95 @@
+@page "/promotions"
+@attribute [Authorize(Policy = AdminPermissions.MarketingReadPolicy)]
+@inject ApiCaller Caller
+@inject NavigationManager Navigation
+
+@* A10 — promotions list: filters and page live in the URL; server paging. *@
+<PageTitle>العروض — زبدة</PageTitle>
+
+<MudText Typo="Typo.h4" HtmlTag="h1" GutterBottom="true">العروض</MudText>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mb-4">
+    <MudTextField @bind-Value="_search" Label="بحث بالاسم" Variant="Variant.Outlined" Margin="Margin.Dense" Class="search-box" />
+    <MarketingStatusFilter @bind-Value="_status" />
+    <MudButton OnClick="SearchAsync" Variant="Variant.Outlined" Class="search-button">بحث</MudButton>
+    <MudSpacer />
+    <AuthorizeView Policy="@AdminPermissions.MarketingWritePolicy">
+        <MudButton Href="/promotions/new" Variant="Variant.Filled" Color="Color.Primary" Class="create-promotion">عرض جديد</MudButton>
+    </AuthorizeView>
+</MudStack>
+
+<MudTable Items="_items" Loading="_loading" Hover="true" Dense="true" Class="promotions-table" LoadingProgressColor="Color.Primary">
+    <HeaderContent>
+        <MudTh>الاسم</MudTh>
+        <MudTh>النطاق</MudTh>
+        <MudTh>الخصم</MudTh>
+        <MudTh>المدة (بتوقيت القاهرة)</MudTh>
+        <MudTh>الأولوية</MudTh>
+        <MudTh>قابل للدمج</MudTh>
+        <MudTh>الحالة</MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd DataLabel="الاسم" Class="promotion-name">
+            <MudLink Href="@($"/promotions/{context.Id}")">@context.Name</MudLink>
+        </MudTd>
+        <MudTd DataLabel="النطاق">@MarketingLabels.Scope(context.Scope)</MudTd>
+        <MudTd DataLabel="الخصم"><span class="money">@MarketingLabels.Value(context.DiscountType, context.Value)</span></MudTd>
+        <MudTd DataLabel="المدة">@MarketingLabels.Window(context.StartsAt, context.EndsAt)</MudTd>
+        <MudTd DataLabel="الأولوية">@context.Priority</MudTd>
+        <MudTd DataLabel="قابل للدمج">@MarketingLabels.YesNo(context.IsStackable)</MudTd>
+        <MudTd DataLabel="الحالة"><MarketingStatusChip Status="context.Status" IsLive="context.IsLive" /></MudTd>
+    </RowTemplate>
+    <NoRecordsContent>
+        <MudText>لا توجد عروض</MudText>
+    </NoRecordsContent>
+</MudTable>
+
+@if (PageCount > 1)
+{
+    <MudPagination Count="PageCount" Selected="Page" SelectedChanged="GoToPage" Class="mt-4" />
+}
+
+@code {
+    private const int PageSize = 20;
+
+    [SupplyParameterFromQuery(Name = "q")]
+    private string? Query { get; set; }
+
+    [SupplyParameterFromQuery(Name = "status")]
+    private string? StatusParameter { get; set; }
+
+    [SupplyParameterFromQuery(Name = "page")]
+    private int? PageParameter { get; set; }
+
+    private int Page => Math.Max(PageParameter ?? 1, 1);
+
+    private string? _search;
+    private MarketingStatus? _status;
+    private bool _loading = true;
+    private List<PromotionResponse> _items = [];
+    private int _total;
+
+    private int PageCount => (int)Math.Ceiling(_total / (double)PageSize);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _search = Query;
+        _status = MarketingStatusFilter.Parse(StatusParameter);
+        _loading = true;
+        var result = await Caller.CallAsync((api, ct) => api.AdminListPromotionsAsync(
+            string.IsNullOrWhiteSpace(Query) ? null : Query, _status, Page, PageSize, ct));
+        _items = result.Value?.Items.ToList() ?? [];
+        _total = result.Value?.TotalCount ?? 0;
+        _loading = false;
+    }
+
+    private void SearchAsync() =>
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameters(new Dictionary<string, object?>
+        {
+            ["q"] = string.IsNullOrWhiteSpace(_search) ? null : _search.Trim(),
+            ["status"] = _status?.ToString(),
+            ["page"] = null,
+        }));
+
+    private void GoToPage(int page) => Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("page", page));
+}

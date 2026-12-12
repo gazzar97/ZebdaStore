@@ -7,7 +7,7 @@ import 'package:zebda_app/features/auth/domain/auth_state.dart';
 import 'package:zebda_app/features/auth/presentation/auth_controller.dart';
 import 'package:zebda_app/features/auth/presentation/phone_entry_screen.dart';
 import 'package:zebda_app/features/auth/presentation/splash_screen.dart';
-import 'package:zebda_app/features/catalog/presentation/home_placeholder_screen.dart';
+import 'package:zebda_app/features/catalog/presentation/home_screen.dart';
 
 import '../../support/fakes.dart';
 import '../../support/pump_app.dart';
@@ -127,7 +127,7 @@ void main() {
     await tester.tap(find.byKey(const Key('error-retry')));
     await tester.pumpAndSettle();
 
-    expect(find.byType(HomePlaceholderScreen), findsOneWidget);
+    expect(find.byType(HomeScreen), findsOneWidget);
     expect(currentLocation(container), '/home');
     expect(tokens.accessToken, 'new');
     expect(tokens.refreshToken, 'r-new');

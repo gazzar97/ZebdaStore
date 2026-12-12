@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.OpenApi;
 using Zebda.Api.Http.Auth;
+using Zebda.Api.Http.Idempotency;
 
 namespace Zebda.Api.Http.OpenApi;
 
@@ -26,6 +27,9 @@ public static class OpenApiSetup
             });
             options.AddOperationTransformer(AddSecurityRequirement);
             options.AddOperationTransformer(AddConcurrencyHeaders);
+            options.AddOperationTransformer(AddIdempotencyHeader);
+            options.AddOperationTransformer(CatalogOpenApi.TransformAsync);
+            options.AddOperationTransformer(PricingOpenApi.TransformAsync);
             options.AddSchemaTransformer(DescribeEnumsAndProblems);
         });
 
@@ -46,6 +50,24 @@ public static class OpenApiSetup
             operation.Security.Add(new OpenApiSecurityRequirement
             {
                 [new OpenApiSecuritySchemeReference(scheme.Scheme, context.Document)] = [],
+            });
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private static Task AddIdempotencyHeader(OpenApiOperation operation, OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
+    {
+        if (context.Description.ActionDescriptor.EndpointMetadata.OfType<IdempotencyMetadata>().Any())
+        {
+            operation.Parameters ??= [];
+            operation.Parameters.Add(new OpenApiParameter
+            {
+                Name = IdempotencyFilter.HeaderName,
+                In = ParameterLocation.Header,
+                Required = true,
+                Description = "A new UUID per user action; a retry with the same key replays the stored response (docs/06 §1).",
+                Schema = new OpenApiSchema { Type = JsonSchemaType.String, Format = "uuid" },
             });
         }
 

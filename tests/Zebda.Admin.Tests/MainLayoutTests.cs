@@ -74,3 +74,35 @@ public sealed class MainLayoutTests : ComponentTestBase
         WebUtility.HtmlDecode(brand.Markup).ShouldContain("زبدة");
     }
 }
+
+/// <summary>AC 25: catalogue navigation needs <c>catalog.read</c>.</summary>
+public sealed class CatalogNavigationTests : ComponentTestBase
+{
+    private string RenderLayout(params string[] policies)
+    {
+        var auth = AddAuthorization();
+        auth.SetAuthorized("مدير التجربة");
+        auth.SetPolicies(policies);
+        return WebUtility.HtmlDecode(Render<MainLayout>(p => p.Add(l => l.Body, (RenderFragment)(b => b.AddContent(0, "content")))).Markup);
+    }
+
+    [Fact]
+    public void CatalogRead_ShowsProductsAndCategories()
+    {
+        var markup = RenderLayout(AdminPermissions.CatalogReadPolicy);
+
+        markup.ShouldContain("المنتجات");
+        markup.ShouldContain("الأقسام");
+        markup.ShouldContain("nav-products");
+        markup.ShouldContain("nav-categories");
+    }
+
+    [Fact]
+    public void WithoutCatalogRead_HidesThem()
+    {
+        var markup = RenderLayout(AdminPermissions.AuditReadPolicy);
+
+        markup.ShouldNotContain("nav-products");
+        markup.ShouldNotContain("nav-categories");
+    }
+}

@@ -43,4 +43,7 @@ public sealed record Error(string Code, string Title, ErrorType Type, string? De
 
     public static Error PreconditionFailed(string code, string title) =>
         new(code, title, ErrorType.PreconditionFailed);
+
+    public static Error PayloadTooLarge(string code, string title) =>
+        new(code, title, ErrorType.PayloadTooLarge);
 }

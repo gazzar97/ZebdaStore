@@ -1,0 +1,249 @@
+{
+  "categories": [
+    {
+      "key": "dairy", "name": "ألبان وبيض", "slug": "dairy-eggs", "hue": 45,
+      "children": [
+        { "key": "milk", "name": "لبن", "slug": "milk" },
+        {
+          "key": "cheese", "name": "جبن", "slug": "cheese",
+          "children": [
+            { "key": "white-cheese", "name": "جبن أبيض", "slug": "white-cheese" },
+            { "key": "roumy-cheese", "name": "جبن رومي", "slug": "roumy-cheese" }
+          ]
+        },
+        { "key": "yogurt", "name": "زبادي", "slug": "yogurt" },
+        { "key": "eggs", "name": "بيض", "slug": "eggs" }
+      ]
+    },
+    {
+      "key": "produce", "name": "خضار وفاكهة", "slug": "produce", "hue": 110,
+      "children": [
+        { "key": "vegetables", "name": "خضار", "slug": "vegetables" },
+        { "key": "fruits", "name": "فاكهة", "slug": "fruits" }
+      ]
+    },
+    {
+      "key": "bakery", "name": "مخبوزات", "slug": "bakery", "hue": 30,
+      "children": [
+        { "key": "bread", "name": "خبز", "slug": "bread" },
+        { "key": "pastries", "name": "معجنات وحلويات", "slug": "pastries" }
+      ]
+    },
+    {
+      "key": "pantry", "name": "بقالة", "slug": "pantry", "hue": 20,
+      "children": [
+        {
+          "key": "rice-pasta", "name": "أرز ومكرونة", "slug": "rice-pasta",
+          "children": [
+            { "key": "rice", "name": "أرز", "slug": "rice" },
+            { "key": "pasta", "name": "مكرونة", "slug": "pasta" }
+          ]
+        },
+        { "key": "oils", "name": "زيوت وسمن", "slug": "oils" },
+        { "key": "legumes", "name": "بقوليات", "slug": "legumes" },
+        { "key": "spices", "name": "توابل", "slug": "spices" }
+      ]
+    },
+    {
+      "key": "beverages", "name": "مشروبات", "slug": "beverages", "hue": 200,
+      "children": [
+        { "key": "tea-coffee", "name": "شاي وقهوة", "slug": "tea-coffee" },
+        { "key": "juices", "name": "عصائر", "slug": "juices" },
+        { "key": "water", "name": "مياه", "slug": "water" }
+      ]
+    },
+    {
+      "key": "meat", "name": "لحوم ودواجن", "slug": "meat-poultry", "hue": 0,
+      "children": [
+        { "key": "red-meat", "name": "لحوم", "slug": "red-meat" },
+        { "key": "poultry", "name": "دواجن", "slug": "poultry" }
+      ]
+    },
+    {
+      "key": "frozen", "name": "مجمدات", "slug": "frozen", "hue": 190,
+      "children": [
+        { "key": "ice-cream", "name": "آيس كريم", "slug": "ice-cream" },
+        { "key": "frozen-veg", "name": "خضار مجمدة", "slug": "frozen-vegetables" }
+      ]
+    },
+    {
+      "key": "cleaning", "name": "منظفات", "slug": "cleaning", "hue": 260,
+      "children": [
+        { "key": "laundry", "name": "غسيل الملابس", "slug": "laundry" },
+        { "key": "dishes", "name": "غسيل الأطباق", "slug": "dishes" }
+      ]
+    },
+    { "key": "ramadan", "name": "عروض رمضان", "slug": "ramadan", "hue": 300, "inactive": true }
+  ],
+  "products": [
+    { "name": "لبن كامل الدسم", "cat": "milk", "desc": "لبن بقري طازج مبستر كامل الدسم.", "variants": [
+      { "n": "١ لتر", "sku": "MILK-FULL-1L", "p": 3500, "q": 40 },
+      { "n": "½ لتر", "sku": "MILK-FULL-500", "p": 1900, "q": 30 },
+      { "n": "٢ لتر", "sku": "MILK-FULL-2L", "p": 6800, "q": 10, "off": true } ] },
+    { "name": "لبن خالي الدسم", "cat": "milk", "variants": [
+      { "n": "١ لتر", "sku": "MILK-SKIM-1L", "p": 3600, "s": 3200, "ed": 14, "q": 25 } ] },
+    { "name": "لَبَن رائب", "cat": "milk", "desc": "لبن رائب بلدي.", "variants": [
+      { "n": "٥٠٠ مل", "sku": "RAYEB-500", "p": 2200, "q": 3 } ] },
+    { "name": "جبنة بيضاء", "cat": "white-cheese", "desc": "جبنة بيضاء طرية من لبن جاموسي.", "images": 2, "variants": [
+      { "n": "٢٥٠ جم", "sku": "CHE-WHITE-250", "p": 4500, "s": 3900, "ed": 10, "q": 7, "max": 5 },
+      { "n": "٥٠٠ جم", "sku": "CHE-WHITE-500", "p": 8200, "q": 30 } ] },
+    { "name": "جبنة بيضاء قليلة الملح", "cat": "white-cheese", "variants": [
+      { "n": "٢٥٠ جم", "sku": "CHE-LOWSALT-250", "p": 4800, "q": 20 },
+      { "n": "٥٠٠ جم", "sku": "CHE-LOWSALT-500", "p": 9000, "q": 12 } ] },
+    { "name": "جبنة فيتا", "cat": "white-cheese", "variants": [
+      { "n": "٢٠٠ جم", "sku": "FETA-200", "p": 5200, "q": 0 } ] },
+    { "name": "جبنة قريش", "cat": "white-cheese", "inactive": true, "variants": [
+      { "n": "٥٠٠ جم", "sku": "QAREESH-500", "p": 3500, "q": 10 } ] },
+    { "name": "جبنة رومي", "cat": "roumy-cheese", "desc": "جبنة رومي معتقة.", "variants": [
+      { "n": "٢٥٠ جم", "sku": "ROUMY-250", "p": 7500, "q": 12 },
+      { "n": "١ كجم", "sku": "ROUMY-1KG", "p": 28000, "s": 26000, "q": 8 } ] },
+    { "name": "جبنة رومي مدخنة", "cat": "roumy-cheese", "variants": [
+      { "n": "٢٥٠ جم", "sku": "ROUMY-SMK-250", "p": 8000, "q": 4 } ] },
+    { "name": "جبنة شيدر", "cat": "cheese", "variants": [
+      { "n": "٢٠٠ جم", "sku": "CHEDDAR-200", "p": 6500, "q": 15 },
+      { "n": "٤٠٠ جم", "sku": "CHEDDAR-400", "p": 12000, "q": 9 } ] },
+    { "name": "جبنة موتزاريلا", "cat": "cheese", "variants": [
+      { "n": "٢٠٠ جم", "sku": "MOZZ-200", "p": 6000, "s": 5400, "q": 22 } ] },
+    { "name": "زبادي", "cat": "yogurt", "desc": "زبادي طبيعي كامل الدسم.", "variants": [
+      { "n": "١٠٥ جم", "sku": "YOG-105", "p": 700, "q": 100 },
+      { "n": "عبوة ٤ قطع", "sku": "YOG-4PK", "p": 2600, "s": 2300, "q": 40 } ] },
+    { "name": "زبادي يوناني", "cat": "yogurt", "variants": [
+      { "n": "١٧٠ جم", "sku": "GREEK-170", "p": 1800, "q": 0 } ] },
+    { "name": "بيض أبيض", "cat": "eggs", "variants": [
+      { "n": "٦ بيضات", "sku": "EGG-W-6", "p": 1800, "q": 50 },
+      { "n": "٣٠ بيضة", "sku": "EGG-W-30", "p": 8500, "q": 20 } ] },
+    { "name": "بيض بلدي", "cat": "eggs", "variants": [
+      { "n": "١٢ بيضة", "sku": "EGG-BALADI-12", "p": 4200, "q": 2 } ] },
+    { "name": "طماطم", "cat": "vegetables", "variants": [
+      { "n": "١ كجم", "sku": "TOM-1KG", "p": 1500, "q": 80 },
+      { "n": "٥ كجم", "sku": "TOM-5KG", "p": 6500, "q": 20 } ] },
+    { "name": "خيار", "cat": "vegetables", "variants": [
+      { "n": "١ كجم", "sku": "CUC-1KG", "p": 1800, "q": 60 },
+      { "n": "٥٠٠ جم", "sku": "CUC-500", "p": 1000, "q": 40 } ] },
+    { "name": "بطاطس", "cat": "vegetables", "variants": [
+      { "n": "١ كجم", "sku": "POT-1KG", "p": 1200, "q": 90 },
+      { "n": "٥ كجم", "sku": "POT-5KG", "p": 5500, "s": 5000, "q": 30 } ] },
+    { "name": "بصل", "cat": "vegetables", "variants": [
+      { "n": "١ كجم", "sku": "ONI-1KG", "p": 1300, "q": 70 },
+      { "n": "٥ كجم", "sku": "ONI-5KG", "p": 6000, "q": 15 } ] },
+    { "name": "موز", "cat": "fruits", "variants": [
+      { "n": "١ كجم", "sku": "BAN-1KG", "p": 2500, "q": 40 },
+      { "n": "٢ كجم", "sku": "BAN-2KG", "p": 4800, "q": 20 } ] },
+    { "name": "برتقال", "cat": "fruits", "variants": [
+      { "n": "١ كجم", "sku": "ORA-1KG", "p": 2000, "s": 1700, "ed": 7, "q": 50 } ] },
+    { "name": "تفاح أحمر", "cat": "fruits", "variants": [
+      { "n": "١ كجم", "sku": "APL-RED-1KG", "p": 6000, "q": 0 } ] },
+    { "name": "مانجو عويسي", "cat": "fruits", "variants": [
+      { "n": "١ كجم", "sku": "MANGO-1KG", "p": 9000, "q": 5 } ] },
+    { "name": "عيش بلدي", "cat": "bread", "variants": [
+      { "n": "٥ أرغفة", "sku": "BREAD-BALADI-5", "p": 500, "q": 100 },
+      { "n": "١٠ أرغفة", "sku": "BREAD-BALADI-10", "p": 1000, "q": 60 } ] },
+    { "name": "عيش فينو", "cat": "bread", "variants": [
+      { "n": "٦ قطع", "sku": "FINO-6", "p": 1500, "q": 60 },
+      { "n": "١٢ قطعة", "sku": "FINO-12", "p": 2800, "q": 30 } ] },
+    { "name": "خبز توست", "cat": "bread", "variants": [
+      { "n": "أبيض ٦٠٠ جم", "sku": "TOAST-600", "p": 3500, "q": 30 },
+      { "n": "أسمر ٦٠٠ جم", "sku": "TOAST-BRN-600", "p": 3800, "q": 20 } ] },
+    { "name": "كرواسون بالزبدة", "cat": "pastries", "images": 2, "variants": [
+      { "n": "قطعة", "sku": "CROIS-1", "p": 1500, "q": 25 },
+      { "n": "علبة ٦ قطع", "sku": "CROIS-6", "p": 8000, "s": 7000, "q": 10 } ] },
+    { "name": "بسكويت بالشوكولاتة", "cat": "pastries", "variants": [
+      { "n": "علبة", "sku": "BISC-CHOC", "p": 2500, "q": 40 } ] },
+    { "name": "أرز مصري", "cat": "rice", "desc": "أرز مصري حبة عريضة.", "variants": [
+      { "n": "١ كجم", "sku": "RICE-EG-1KG", "p": 3200, "q": 100 },
+      { "n": "٥ كجم", "sku": "RICE-EG-5KG", "p": 15000, "s": 14000, "q": 20 } ] },
+    { "name": "أرز بسمتي", "cat": "rice", "variants": [
+      { "n": "١ كجم", "sku": "RICE-BAS-1KG", "p": 9500, "q": 15 },
+      { "n": "٥ كجم", "sku": "RICE-BAS-5KG", "p": 45000, "q": 6 } ] },
+    { "name": "مكرونة اسباجتي", "cat": "pasta", "variants": [
+      { "n": "٤٠٠ جم", "sku": "PASTA-SPAG-400", "p": 1500, "q": 60 },
+      { "n": "١ كجم", "sku": "PASTA-SPAG-1KG", "p": 3400, "q": 25 } ] },
+    { "name": "مكرونة قلم", "cat": "pasta", "variants": [
+      { "n": "٤٠٠ جم", "sku": "PASTA-PENNE-400", "p": 1500, "q": 50 },
+      { "n": "١ كجم", "sku": "PASTA-PENNE-1KG", "p": 3400, "q": 25 } ] },
+    { "name": "شعرية", "cat": "pasta", "variants": [
+      { "n": "٣٥٠ جم", "sku": "VERMI-350", "p": 1200, "q": 0 } ] },
+    { "name": "مكرونة إسكندراني", "cat": "rice-pasta", "variants": [
+      { "n": "٥٠٠ جم", "sku": "PASTA-ALEX-500", "p": 1900, "q": 30 } ] },
+    { "name": "زيت عباد الشمس", "cat": "oils", "variants": [
+      { "n": "١ لتر", "sku": "OIL-SUN-1L", "p": 8500, "q": 40 },
+      { "n": "٢٫٢ لتر", "sku": "OIL-SUN-2L", "p": 17500, "s": 16500, "q": 20 } ] },
+    { "name": "زيت زيتون بكر", "cat": "oils", "variants": [
+      { "n": "٥٠٠ مل", "sku": "OIL-OLIVE-500", "p": 25000, "q": 10 },
+      { "n": "١ لتر", "sku": "OIL-OLIVE-1L", "p": 47000, "q": 6 } ] },
+    { "name": "سمن بلدي", "cat": "oils", "variants": [
+      { "n": "٨٠٠ جم", "sku": "GHEE-800", "p": 30000, "q": 3 } ] },
+    { "name": "فُول مُدَمَّس", "cat": "legumes", "desc": "فول مدمس معلب جاهز للأكل.", "variants": [
+      { "n": "٤٠٠ جم", "sku": "FOUL-400", "p": 1600, "q": 70 },
+      { "n": "عبوة ٣ علب", "sku": "FOUL-3PK", "p": 4500, "q": 20 } ] },
+    { "name": "عدس أصفر", "cat": "legumes", "variants": [
+      { "n": "١ كجم", "sku": "LENT-Y-1KG", "p": 4500, "q": 35 },
+      { "n": "٥٠٠ جم", "sku": "LENT-Y-500", "p": 2400, "q": 30 } ] },
+    { "name": "حمص الشام", "cat": "legumes", "variants": [
+      { "n": "٥٠٠ جم", "sku": "CHICK-500", "p": 3000, "q": 25 } ] },
+    { "name": "ملح طعام", "cat": "spices", "variants": [
+      { "n": "٧٠٠ جم", "sku": "SALT-700", "p": 600, "q": 80 },
+      { "n": "١ كجم", "sku": "SALT-1KG", "p": 900, "q": 50 } ] },
+    { "name": "كمون مطحون", "cat": "spices", "variants": [
+      { "n": "١٠٠ جم", "sku": "CUMIN-100", "p": 1800, "q": 30 } ] },
+    { "name": "فلفل أسود", "cat": "spices", "variants": [
+      { "n": "١٠٠ جم", "sku": "PEPPER-100", "p": 2500, "q": 20 } ] },
+    { "name": "عسل نحل", "cat": "pantry", "desc": "عسل نحل طبيعي من زهور البرسيم.", "variants": [
+      { "n": "٥٠٠ جم", "sku": "HONEY-500", "p": 12000, "s": 9900, "ed": 20, "q": 15 } ] },
+    { "name": "حلاوة طحينية", "cat": "pantry", "variants": [
+      { "n": "٤٥٠ جم", "sku": "HALAWA-450", "p": 5500, "q": 40 },
+      { "n": "٩٠٠ جم", "sku": "HALAWA-900", "p": 10500, "q": 18 } ] },
+    { "name": "سكر أبيض", "cat": "pantry", "variants": [
+      { "n": "١ كجم", "sku": "SUGAR-1KG", "p": 3000, "q": 100 },
+      { "n": "٥ كجم", "sku": "SUGAR-5KG", "p": 14500, "q": 25 } ] },
+    { "name": "شاي", "cat": "tea-coffee", "desc": "شاي أسود ناعم.", "variants": [
+      { "n": "٢٥٠ جم", "sku": "TEA-250", "p": 4500, "q": 60 },
+      { "n": "١٠٠ فتلة", "sku": "TEA-BAGS-100", "p": 7500, "s": 6500, "q": 30 } ] },
+    { "name": "قهوة تركي محوج", "cat": "tea-coffee", "variants": [
+      { "n": "٢٠٠ جم", "sku": "COFFEE-TR-200", "p": 9000, "q": 20 },
+      { "n": "١٠٠ جم", "sku": "COFFEE-TR-100", "p": 4800, "q": 25 } ] },
+    { "name": "Nescafe Gold", "cat": "tea-coffee", "variants": [
+      { "n": "١٩٠ جم", "sku": "NESCAFE-GOLD-190", "p": 32000, "q": 8 } ] },
+    { "name": "عصير مانجو", "cat": "juices", "variants": [
+      { "n": "١ لتر", "sku": "JUICE-MANGO-1L", "p": 3500, "q": 40 },
+      { "n": "٢٠٠ مل", "sku": "JUICE-MANGO-200", "p": 900, "q": 100 } ] },
+    { "name": "عصير برتقال طبيعي", "cat": "juices", "variants": [
+      { "n": "١ لتر", "sku": "JUICE-ORA-1L", "p": 4500, "q": 1 } ] },
+    { "name": "عصير جوافة", "cat": "juices", "inactive": true, "variants": [
+      { "n": "١ لتر", "sku": "JUICE-GUAVA-1L", "p": 3800, "q": 10 } ] },
+    { "name": "مشروب الشعير", "cat": "juices", "variants": [
+      { "n": "٣٣٠ مل", "sku": "MALT-330", "p": 1300, "q": 0 } ] },
+    { "name": "مياه معدنية", "cat": "water", "variants": [
+      { "n": "٦٠٠ مل", "sku": "WATER-600", "p": 600, "q": 200 },
+      { "n": "١٫٥ لتر", "sku": "WATER-1500", "p": 1000, "q": 150 },
+      { "n": "كرتونة ١٢ × ١٫٥ لتر", "sku": "WATER-12PK", "p": 11000, "s": 9500, "q": 30, "max": 3 } ] },
+    { "name": "لحم بقري مفروم", "cat": "red-meat", "variants": [
+      { "n": "٥٠٠ جم", "sku": "BEEF-MINCE-500", "p": 22000, "q": 15 },
+      { "n": "١ كجم", "sku": "BEEF-MINCE-1KG", "p": 43000, "q": 8 } ] },
+    { "name": "كفتة", "cat": "red-meat", "desc": "عرض قادم خلال أيام.", "variants": [
+      { "n": "٥٠٠ جم", "sku": "KOFTA-500", "p": 20000, "s": 17500, "sd": 3, "ed": 10, "q": 20 } ] },
+    { "name": "فراخ بيضاء", "cat": "poultry", "variants": [
+      { "n": "١ كجم", "sku": "CHICKEN-1KG", "p": 11000, "q": 20 },
+      { "n": "صدور ١ كجم", "sku": "CHICKEN-BREAST-1KG", "p": 18000, "s": 16000, "q": 10 } ] },
+    { "name": "أجنحة دجاج", "cat": "poultry", "variants": [
+      { "n": "١ كجم", "sku": "WINGS-1KG", "p": 9500, "q": 0 } ] },
+    { "name": "آيس كريم فانيليا", "cat": "ice-cream", "variants": [
+      { "n": "١ لتر", "sku": "ICE-VAN-1L", "p": 9000, "s": 7500, "q": 15 },
+      { "n": "كوب ١٢٠ مل", "sku": "ICE-VAN-CUP", "p": 1500, "q": 50 } ] },
+    { "name": "آيس كريم شوكولاتة", "cat": "ice-cream", "variants": [
+      { "n": "١ لتر", "sku": "ICE-CHOC-1L", "p": 9000, "q": 12 },
+      { "n": "كوب ١٢٠ مل", "sku": "ICE-CHOC-CUP", "p": 1500, "q": 40 } ] },
+    { "name": "بسلة مجمدة", "cat": "frozen-veg", "variants": [
+      { "n": "٤٠٠ جم", "sku": "PEAS-400", "p": 2500, "q": 30 },
+      { "n": "١ كجم", "sku": "PEAS-1KG", "p": 5800, "q": 12 } ] },
+    { "name": "ملوخية مجمدة", "cat": "frozen-veg", "variants": [
+      { "n": "٤٠٠ جم", "sku": "MOLOK-400", "p": 2200, "q": 40 } ] },
+    { "name": "مسحوق غسيل أوتوماتيك", "cat": "laundry", "variants": [
+      { "n": "٢٫٥ كجم", "sku": "DET-AUTO-2500", "p": 18000, "s": 15500, "q": 20 } ] },
+    { "name": "سائل غسيل أطباق", "cat": "dishes", "variants": [
+      { "n": "١ لتر", "sku": "DISH-1L", "p": 4500, "q": 30 },
+      { "n": "٢ لتر", "sku": "DISH-2L", "p": 8500, "q": 14 } ] },
+    { "name": "ياميش رمضان", "cat": "ramadan", "variants": [
+      { "n": "٥٠٠ جم", "sku": "YAMISH-500", "p": 15000, "q": 20 } ] }
+  ]
+}

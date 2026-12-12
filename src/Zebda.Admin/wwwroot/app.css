@@ -34,6 +34,11 @@ body {
   border-radius: var(--z-radius-md);
 }
 
+/* Menus, selects and autocomplete lists sit on the extra-small radius (docs/13 §5.3). */
+.mud-popover {
+  border-radius: var(--z-radius-xs);
+}
+
 .mud-appbar,
 .mud-drawer {
   border-radius: 0;
@@ -90,6 +95,14 @@ body {
   min-block-size: var(--z-size-min-touch-target);
 }
 
+/* Row actions use Size.Small for density but keep the 48 px touch target (docs/13 §9, §14): products, variants,
+   categories, image tiles and the P1 users / roles / audit tables. */
+.mud-table .mud-button-root,
+.image-tile .mud-button-root,
+.category-row .mud-button-root {
+  min-block-size: var(--z-size-min-touch-target);
+}
+
 .field-error {
   color: var(--z-color-error);
   font-size: var(--z-type-body-small-size);
@@ -115,4 +128,69 @@ body {
   letter-spacing: 0;
   direction: ltr;
   unicode-bidi: isolate;
+}
+
+/* Catalogue (docs/09 A02–A04): thumbnails, image tiles and the indented category tree. */
+.product-thumbnail,
+.category-thumbnail {
+  inline-size: var(--z-size-thumbnail);
+  block-size: var(--z-size-thumbnail);
+  object-fit: cover;
+  border-radius: var(--z-radius-sm);
+  background: var(--z-color-surface-container);
+}
+
+.product-thumbnail-empty {
+  inline-size: var(--z-size-thumbnail);
+  block-size: var(--z-size-thumbnail);
+}
+
+.image-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--z-space-3);
+  margin-block-end: var(--z-space-3);
+}
+
+.image-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--z-space-2);
+}
+
+.image-preview {
+  inline-size: var(--z-size-image-preview);
+  block-size: var(--z-size-image-preview);
+  object-fit: cover;
+  border-radius: var(--z-radius-sm);
+  background: var(--z-color-surface-container);
+}
+
+.category-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--z-space-2);
+  border-block-end: var(--z-size-border-width) solid var(--z-color-outline-variant);
+}
+
+.category-depth-2 {
+  padding-inline-start: var(--z-space-8);
+}
+
+.category-depth-3 {
+  padding-inline-start: var(--z-space-16);
+}
+
+.money {
+  direction: ltr;
+  unicode-bidi: isolate;
+  white-space: nowrap;
+}
+
+/* Promo codes are Latin: the input is an LTR island inside the RTL form (docs/13 §8). */
+.ltr-input input {
+  direction: ltr;
+  text-align: start;
 }

@@ -7,13 +7,19 @@ import '../features/auth/presentation/auth_controller.dart';
 import '../features/auth/presentation/otp_screen.dart';
 import '../features/auth/presentation/phone_entry_screen.dart';
 import '../features/auth/presentation/splash_screen.dart';
-import '../features/catalog/presentation/home_placeholder_screen.dart';
+import '../features/cart/presentation/cart_screen.dart';
+import '../features/catalog/presentation/categories_screen.dart';
+import '../features/catalog/presentation/home_screen.dart';
+import '../features/catalog/presentation/product_details_screen.dart';
+import '../features/catalog/presentation/product_listing_screen.dart';
+import '../features/catalog/presentation/search_screen.dart';
 import '../features/group_order/presentation/join_placeholder_screen.dart';
 import '../features/profile/presentation/address_form_screen.dart';
 import '../features/profile/presentation/addresses_screen.dart';
 import '../features/profile/presentation/complete_profile_screen.dart';
 import '../features/profile/presentation/profile_screen.dart';
 import '../features/server_status/presentation/server_status_screen.dart';
+import 'app_shell.dart';
 import 'auth_redirect.dart';
 import 'not_found_screen.dart';
 import 'routes.dart';
@@ -55,31 +61,95 @@ GoRouter router(Ref ref) {
         path: AppRoutes.completeProfile,
         builder: (context, state) => const CompleteProfileScreen(),
       ),
-      GoRoute(
-        path: AppRoutes.home,
-        builder: (context, state) => const HomePlaceholderScreen(),
-      ),
-      GoRoute(
-        path: AppRoutes.account,
-        builder: (context, state) => const ProfileScreen(),
-        routes: [
-          GoRoute(
-            path: 'addresses',
-            builder: (context, state) => const AddressesScreen(),
+      // Bottom-bar tabs (07 §1), RTL order: Home, Categories, Cart, Account.
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) =>
+            AppShell(navigationShell: navigationShell),
+        branches: [
+          StatefulShellBranch(
             routes: [
               GoRoute(
-                path: 'new',
-                builder: (context, state) => const AddressFormScreen(),
+                path: AppRoutes.home,
+                builder: (context, state) => const HomeScreen(),
               ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
               GoRoute(
-                path: ':${AppRoutes.addressIdParam}',
-                builder: (context, state) => AddressFormScreen(
-                  addressId: state.pathParameters[AppRoutes.addressIdParam],
-                ),
+                path: AppRoutes.categories,
+                builder: (context, state) => const CategoriesScreen(),
+                routes: [
+                  GoRoute(
+                    path: ':${AppRoutes.categoryIdParam}',
+                    builder: (context, state) => ProductListingScreen(
+                      key: state.pageKey,
+                      categoryId:
+                          state.pathParameters[AppRoutes.categoryIdParam],
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.cart,
+                builder: (context, state) => const CartScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.account,
+                builder: (context, state) => const ProfileScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'addresses',
+                    builder: (context, state) => const AddressesScreen(),
+                    routes: [
+                      GoRoute(
+                        path: 'new',
+                        builder: (context, state) => const AddressFormScreen(),
+                      ),
+                      GoRoute(
+                        path: ':${AppRoutes.addressIdParam}',
+                        builder: (context, state) => AddressFormScreen(
+                          addressId:
+                              state.pathParameters[AppRoutes.addressIdParam],
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ],
           ),
         ],
+      ),
+      // Full-screen catalog routes above the tabs (back button).
+      GoRoute(
+        path: AppRoutes.search,
+        builder: (context, state) => const SearchScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.products,
+        builder: (context, state) {
+          final query = state.uri.queryParameters;
+          return ProductListingScreen(
+            key: state.pageKey,
+            onSale: query[AppRoutes.onSaleParam]?.toLowerCase() == 'true',
+            sort: AppRoutes.parseSort(query[AppRoutes.sortParam]),
+          );
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.product,
+        builder: (context, state) => ProductDetailsScreen(
+          productId: state.pathParameters[AppRoutes.productIdParam] ?? '',
+        ),
       ),
       GoRoute(
         path: AppRoutes.serverStatus,

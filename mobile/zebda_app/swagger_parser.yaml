@@ -17,3 +17,5 @@ swagger_parser:
     operation_filters:
       exclude_paths:
         - '/api/v1/admin/**'
+        # Images are loaded by URL (cached_network_image), never via the client.
+        - '/api/v1/images/**'

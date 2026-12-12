@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:zebda_app/core/network/api_failure.dart';
-import 'package:zebda_app/features/catalog/presentation/home_placeholder_screen.dart';
+import 'package:zebda_app/features/catalog/presentation/home_screen.dart';
 import 'package:zebda_app/features/profile/domain/profile.dart';
 import 'package:zebda_app/features/profile/presentation/complete_profile_screen.dart';
 
@@ -77,8 +77,8 @@ void main() {
     pending.complete(testMe(fullName: 'منى أحمد', email: 'm@x.eg'));
     await tester.pumpAndSettle();
 
-    expect(find.byType(HomePlaceholderScreen), findsOneWidget);
-    expect(find.text('مرحباً، منى أحمد'), findsOneWidget);
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(signedInName(tester), 'منى أحمد');
   });
 
   testWidgets('server field errors appear under the fields', (tester) async {

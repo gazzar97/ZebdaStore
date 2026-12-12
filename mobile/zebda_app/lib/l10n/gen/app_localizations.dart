@@ -94,7 +94,7 @@ abstract class AppLocalizations {
   /// App name, used as the window/task title.
   ///
   /// In ar, this message translates to:
-  /// **'زبدة'**
+  /// **'أصل الزبدة'**
   String get appTitle;
 
   /// App bar title of the server status shell screen.
@@ -301,19 +301,7 @@ abstract class AppLocalizations {
   /// **'متابعة'**
   String get continueAction;
 
-  /// Home placeholder greeting with the customer's name.
-  ///
-  /// In ar, this message translates to:
-  /// **'مرحباً، {name}'**
-  String homeGreeting(String name);
-
-  /// Home placeholder greeting when no name is known.
-  ///
-  /// In ar, this message translates to:
-  /// **'مرحباً'**
-  String get homeGreetingNoName;
-
-  /// Home button and app bar title of the account screen (M22).
+  /// Account tab label (bottom bar) and app bar title of the account screen (M22).
   ///
   /// In ar, this message translates to:
   /// **'حسابي'**
@@ -492,6 +480,372 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'العنوان غير موجود'**
   String get addressNotFound;
+
+  /// Money display (docs/13 §10): formatted amount with two decimals, then the currency.
+  ///
+  /// In ar, this message translates to:
+  /// **'{amount} ج.م'**
+  String moneyAmount(String amount);
+
+  /// Bottom bar: Home tab (M05).
+  ///
+  /// In ar, this message translates to:
+  /// **'الرئيسية'**
+  String get navHome;
+
+  /// Bottom bar: Categories tab (M08a) and its app bar title.
+  ///
+  /// In ar, this message translates to:
+  /// **'الأقسام'**
+  String get navCategories;
+
+  /// Hint of the search field on Home (M05) and Search (M07).
+  ///
+  /// In ar, this message translates to:
+  /// **'ابحث عن منتج'**
+  String get searchHint;
+
+  /// Home section and listing title for products on sale.
+  ///
+  /// In ar, this message translates to:
+  /// **'العروض'**
+  String get homeOnSale;
+
+  /// Home section and listing title for the newest products.
+  ///
+  /// In ar, this message translates to:
+  /// **'وصل حديثاً'**
+  String get homeNewest;
+
+  /// Link at the end of a home section header that opens the full listing.
+  ///
+  /// In ar, this message translates to:
+  /// **'عرض الكل'**
+  String get seeAll;
+
+  /// Semantic label of the «see all» link of a home section.
+  ///
+  /// In ar, this message translates to:
+  /// **'عرض كل {section}'**
+  String seeAllSemantics(String section);
+
+  /// Home empty state when the catalog has no categories and no products.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا توجد منتجات حالياً'**
+  String get homeEmpty;
+
+  /// Categories tab (M08a) empty state.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا توجد أقسام حالياً'**
+  String get categoriesEmpty;
+
+  /// Generic product listing title (M06).
+  ///
+  /// In ar, this message translates to:
+  /// **'المنتجات'**
+  String get productsTitle;
+
+  /// First sub-category chip on a category listing: all products of the category.
+  ///
+  /// In ar, this message translates to:
+  /// **'الكل'**
+  String get allChip;
+
+  /// Tooltip/semantic label of the sort menu button on M06.
+  ///
+  /// In ar, this message translates to:
+  /// **'ترتيب المنتجات'**
+  String get sortTooltip;
+
+  /// Sort option: newest first.
+  ///
+  /// In ar, this message translates to:
+  /// **'الأحدث'**
+  String get sortNewest;
+
+  /// Sort option: price ascending.
+  ///
+  /// In ar, this message translates to:
+  /// **'السعر من الأقل'**
+  String get sortPriceAsc;
+
+  /// Sort option: price descending.
+  ///
+  /// In ar, this message translates to:
+  /// **'السعر من الأعلى'**
+  String get sortPriceDesc;
+
+  /// Empty state of a product listing (M06).
+  ///
+  /// In ar, this message translates to:
+  /// **'لا توجد منتجات هنا حالياً'**
+  String get listingEmpty;
+
+  /// Footer message when loading the next page of a listing failed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر تحميل المزيد من المنتجات'**
+  String get loadMoreFailed;
+
+  /// Search (M07) empty state for a query without results.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا توجد نتائج لـ \"{query}\"'**
+  String searchNoResults(String query);
+
+  /// Search (M07) hint when the query is shorter than 2 characters and there is no history.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتب حرفين على الأقل للبحث'**
+  String get searchMinLength;
+
+  /// Search (M07) recent searches header.
+  ///
+  /// In ar, this message translates to:
+  /// **'عمليات البحث الأخيرة'**
+  String get recentSearches;
+
+  /// Button that clears all recent searches.
+  ///
+  /// In ar, this message translates to:
+  /// **'مسح الكل'**
+  String get clearAll;
+
+  /// Semantic label of the remove button of one recent search.
+  ///
+  /// In ar, this message translates to:
+  /// **'حذف \"{query}\" من عمليات البحث الأخيرة'**
+  String removeRecentSearch(String query);
+
+  /// Semantic label of the clear button in the search field.
+  ///
+  /// In ar, this message translates to:
+  /// **'مسح نص البحث'**
+  String get clearSearch;
+
+  /// Product card note when the product has more than one variant.
+  ///
+  /// In ar, this message translates to:
+  /// **'أحجام متعددة'**
+  String get multipleSizes;
+
+  /// Stock status Available.
+  ///
+  /// In ar, this message translates to:
+  /// **'متوفر'**
+  String get stockAvailable;
+
+  /// Stock status LowStock.
+  ///
+  /// In ar, this message translates to:
+  /// **'كمية محدودة'**
+  String get stockLow;
+
+  /// Stock status OutOfStock.
+  ///
+  /// In ar, this message translates to:
+  /// **'غير متوفر'**
+  String get stockOut;
+
+  /// Product details (M08) state when the product is unknown or no longer visible (404).
+  ///
+  /// In ar, this message translates to:
+  /// **'المنتج غير متاح'**
+  String get productUnavailable;
+
+  /// Semantic label of the image placeholder when a product or category has no image.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا توجد صورة'**
+  String get noImage;
+
+  /// Semantic label of the product image carousel page indicator.
+  ///
+  /// In ar, this message translates to:
+  /// **'صورة {index} من {count}'**
+  String productImageOf(int index, int count);
+
+  /// Start of a product card semantic label: name and displayed price (then semanticsAppend adds multiple sizes and a non-Available stock status).
+  ///
+  /// In ar, this message translates to:
+  /// **'{name}، {price}'**
+  String productCardSemantics(String name, String price);
+
+  /// Semantic label of the struck-through list price next to a sale price.
+  ///
+  /// In ar, this message translates to:
+  /// **'بدلاً من {price}'**
+  String priceBefore(String price);
+
+  /// Product details (M08) label above the variant chips.
+  ///
+  /// In ar, this message translates to:
+  /// **'الحجم'**
+  String get variantsLabel;
+
+  /// Product details (M08) description header.
+  ///
+  /// In ar, this message translates to:
+  /// **'الوصف'**
+  String get descriptionTitle;
+
+  /// Sort option: relevance (search results only).
+  ///
+  /// In ar, this message translates to:
+  /// **'الأكثر صلة'**
+  String get sortRelevance;
+
+  /// Appends one more part to a semantic label with the Arabic comma, e.g. «جبنة بيضاء، 39.00 ج.م، غير متوفر».
+  ///
+  /// In ar, this message translates to:
+  /// **'{text}، {extra}'**
+  String semanticsAppend(String text, String extra);
+
+  /// Bottom bar tab label and the cart screen (M09) app-bar title.
+  ///
+  /// In ar, this message translates to:
+  /// **'السلة'**
+  String get navCart;
+
+  /// Semantic label of the cart tab badge: only the number of cart lines (not units); the tab label «السلة» is read with it.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count, plural, =1{منتج واحد} =2{منتجان} few{{count} منتجات} many{{count} منتجاً} other{{count} منتج}}'**
+  String cartBadgeSemantics(int count);
+
+  /// Product details (M08) button: adds the selected variant (quantity 1) to the cart.
+  ///
+  /// In ar, this message translates to:
+  /// **'أضف للسلة'**
+  String get addToCart;
+
+  /// Product details (M08): disabled add-to-cart button label when the selected variant is out of stock.
+  ///
+  /// In ar, this message translates to:
+  /// **'غير متوفر'**
+  String get addToCartOutOfStock;
+
+  /// Snackbar after adding a product to the cart from M08.
+  ///
+  /// In ar, this message translates to:
+  /// **'تمت الإضافة للسلة'**
+  String get addedToCart;
+
+  /// Snackbar action after adding to the cart: opens the cart tab.
+  ///
+  /// In ar, this message translates to:
+  /// **'عرض السلة'**
+  String get viewCart;
+
+  /// Tooltip/semantic label of the quantity stepper plus button.
+  ///
+  /// In ar, this message translates to:
+  /// **'زيادة الكمية'**
+  String get increaseQuantity;
+
+  /// Tooltip/semantic label of the quantity stepper minus button.
+  ///
+  /// In ar, this message translates to:
+  /// **'تقليل الكمية'**
+  String get decreaseQuantity;
+
+  /// Tooltip/semantic label of the stepper delete button (shown instead of minus at quantity 1): removes the line.
+  ///
+  /// In ar, this message translates to:
+  /// **'حذف'**
+  String get removeFromCart;
+
+  /// Semantic label of the quantity shown in the stepper.
+  ///
+  /// In ar, this message translates to:
+  /// **'الكمية {count}'**
+  String quantityValue(int count);
+
+  /// Semantic label of a cart line subtotal.
+  ///
+  /// In ar, this message translates to:
+  /// **'إجمالي المنتج {amount}'**
+  String lineSubtotalSemantics(String amount);
+
+  /// Cart (M09) promo-code field label.
+  ///
+  /// In ar, this message translates to:
+  /// **'كود الخصم'**
+  String get promoCodeLabel;
+
+  /// Cart (M09) button: applies the entered promo code.
+  ///
+  /// In ar, this message translates to:
+  /// **'تطبيق'**
+  String get applyPromoCode;
+
+  /// Cart (M09) button: removes the applied/entered promo code.
+  ///
+  /// In ar, this message translates to:
+  /// **'إزالة'**
+  String get removePromoCode;
+
+  /// Semantic label of the entered promo code row: the code and the API message.
+  ///
+  /// In ar, this message translates to:
+  /// **'كود الخصم {code}، {message}'**
+  String promoCodeSemantics(String code, String message);
+
+  /// Cart totals: subtotal row label.
+  ///
+  /// In ar, this message translates to:
+  /// **'المجموع'**
+  String get cartSubtotal;
+
+  /// Cart totals: delivery fee row label.
+  ///
+  /// In ar, this message translates to:
+  /// **'التوصيل'**
+  String get cartDelivery;
+
+  /// Cart totals: delivery fee value when the fee is 0.
+  ///
+  /// In ar, this message translates to:
+  /// **'مجاني'**
+  String get deliveryFree;
+
+  /// Cart totals: total row label.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإجمالي'**
+  String get cartTotal;
+
+  /// Cart free-delivery progress text: the amount still missing for free delivery (from the quote).
+  ///
+  /// In ar, this message translates to:
+  /// **'أضف {amount} للتوصيل المجاني'**
+  String freeDeliveryRemaining(String amount);
+
+  /// Cart free-delivery block when delivery is already free.
+  ///
+  /// In ar, this message translates to:
+  /// **'التوصيل مجاني'**
+  String get freeDeliveryReached;
+
+  /// Cart notice when the minimum order is not met (amount from the quote).
+  ///
+  /// In ar, this message translates to:
+  /// **'الحد الأدنى للطلب {amount}'**
+  String minimumOrderNotice(String amount);
+
+  /// Empty cart state (M09).
+  ///
+  /// In ar, this message translates to:
+  /// **'سلتك فاضية'**
+  String get cartEmpty;
+
+  /// Empty cart button: back to the home tab.
+  ///
+  /// In ar, this message translates to:
+  /// **'تصفح المنتجات'**
+  String get browseProducts;
 }
 
 class _AppLocalizationsDelegate

@@ -63,6 +63,12 @@ public sealed class TestEndpoints : IApiEndpointsContributor
 
         // Renders an IdentityErrors / CommonErrors member through the real Problem Details pipeline.
         test.MapGet("/identity-errors/{name}", (string name) => IdentityErrorsByName(name).ToProblem());
+        test.MapGet("/catalog-errors/{name}", (string name) =>
+            ((Error)typeof(Zebda.Domain.Catalog.CatalogErrors).GetField(name, BindingFlags.Public | BindingFlags.Static)!.GetValue(null)!).ToProblem());
+        test.MapGet("/cart-errors/{name}", (string name) =>
+            ((Error)typeof(Zebda.Domain.Cart.CartErrors).GetField(name, BindingFlags.Public | BindingFlags.Static)!.GetValue(null)!).ToProblem());
+        test.MapGet("/pricing-errors/{name}", (string name) =>
+            ((Error)typeof(Zebda.Domain.Pricing.PricingErrors).GetField(name, BindingFlags.Public | BindingFlags.Static)!.GetValue(null)!).ToProblem());
         test.MapGet("/common-errors/{name}", (string name) =>
             ((CommonError)typeof(CommonErrors).GetField(name, BindingFlags.Public | BindingFlags.Static)!.GetValue(null)!).ToProblem());
     }

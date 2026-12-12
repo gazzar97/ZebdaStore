@@ -1,0 +1,145 @@
+@inject ApiCaller Caller
+
+@* «إضافة عبوة» (catalog.write + catalog.pricing: name, SKU, prices, sale, limits) or edit (catalog.write: name, SKU,
+   limits, order) with If-Match from the variant's own GET. *@
+<MudDialog Class="variant-dialog">
+    <TitleContent>
+        <MudText Typo="Typo.h6">@(IsNew ? "إضافة عبوة" : "تعديل عبوة")</MudText>
+    </TitleContent>
+    <DialogContent>
+        @if (_loading)
+        {
+            <MudProgressLinear Indeterminate="true" />
+        }
+        else
+        {
+            <MudTextField @bind-Value="_name" Label="اسم العبوة (مثال: ٥٠٠ جم)" Class="field-name" Error="@_errors.Has("name")" ErrorText="@_errors.Of("name")" />
+            <MudTextField @bind-Value="_sku" Label="رمز العبوة" Class="field-sku" Error="@_errors.Has("sku")" ErrorText="@_errors.Of("sku")" />
+            @if (IsNew)
+            {
+                <MudTextField @bind-Value="_price.Price" Label="السعر (ج.م)" Class="field-price" Error="@_errors.Has("price")" ErrorText="@_errors.Of("price")" />
+                <MudTextField @bind-Value="_price.SalePrice" Label="سعر العرض (ج.م، اختياري)" Class="field-sale-price" Error="@_errors.Has("salePrice")" ErrorText="@_errors.Of("salePrice")" />
+                <MudTextField @bind-Value="_price.SaleStartsAt" Label="بداية العرض (بتوقيت القاهرة)" InputType="InputType.DateTimeLocal" Class="field-sale-starts"
+                              Error="@_errors.Has("saleStartsAt")" ErrorText="@_errors.Of("saleStartsAt")" />
+                <MudTextField @bind-Value="_price.SaleEndsAt" Label="نهاية العرض (بتوقيت القاهرة)" InputType="InputType.DateTimeLocal" Class="field-sale-ends"
+                              Error="@_errors.Has("saleEndsAt")" ErrorText="@_errors.Of("saleEndsAt")" />
+            }
+            <MudNumericField T="int" @bind-Value="_lowStockThreshold" Label="حد المخزون المنخفض" Min="0" Class="field-low-stock"
+                             Error="@_errors.Has("lowStockThreshold")" ErrorText="@_errors.Of("lowStockThreshold")" />
+            <MudNumericField T="int?" @bind-Value="_maxPerOrder" Label="الحد الأقصى للطلب (اختياري)" Min="1" Max="999" Class="field-max-per-order"
+                             Error="@_errors.Has("maxPerOrder")" ErrorText="@_errors.Of("maxPerOrder")" />
+            @if (!IsNew)
+            {
+                <MudNumericField T="int" @bind-Value="_sortOrder" Label="الترتيب" Min="0" Class="field-sort-order"
+                                 Error="@_errors.Has("sortOrder")" ErrorText="@_errors.Of("sortOrder")" />
+            }
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">إلغاء</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="SaveAsync" Disabled="_loading || _saving" Class="save-variant">حفظ</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter]
+    public Guid ProductId { get; set; }
+
+    [Parameter]
+    public Guid? VariantId { get; set; }
+
+    private bool IsNew => VariantId is null;
+
+    private bool _loading;
+    private bool _saving;
+    private string _etag = string.Empty;
+    private string _name = string.Empty;
+    private string _sku = string.Empty;
+    private PriceForm _price = new();
+    private int _lowStockThreshold = 5;
+    private int? _maxPerOrder;
+    private int _sortOrder;
+    private FieldErrors _errors = FieldErrors.None;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (VariantId is { } id)
+        {
+            _loading = true;
+            await LoadAsync(id);
+            _loading = false;
+        }
+    }
+
+    private async Task LoadAsync(Guid id)
+    {
+        var loaded = await Caller.CallAsync((api, ct) => api.AdminGetVariantAsync(id, ct));
+        if (loaded.Value is { } response)
+        {
+            _etag = AdminFormat.ETagOf(response);
+            var variant = response.Result;
+            _name = variant.Name;
+            _sku = variant.Sku;
+            _lowStockThreshold = variant.LowStockThreshold;
+            _maxPerOrder = variant.MaxPerOrder;
+            _sortOrder = variant.SortOrder;
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        _saving = true;
+        try
+        {
+            ApiCall<SwaggerResponse<AdminVariantResponse>> result;
+            if (VariantId is { } id)
+            {
+                var request = new UpdateVariantRequest { Name = _name, Sku = _sku, LowStockThreshold = _lowStockThreshold, MaxPerOrder = _maxPerOrder, SortOrder = _sortOrder };
+                result = await Caller.CallAsync((api, ct) => api.AdminUpdateVariantAsync(id, _etag, request, ct));
+            }
+            else
+            {
+                if (!_price.TryBuild(out var price, out var errors))
+                {
+                    _errors = errors;
+                    return;
+                }
+
+                var request = new CreateVariantRequest
+                {
+                    Name = _name,
+                    Sku = _sku,
+                    Price = price.Price,
+                    SalePrice = price.SalePrice,
+                    SaleStartsAt = price.SaleStartsAt,
+                    SaleEndsAt = price.SaleEndsAt,
+                    LowStockThreshold = _lowStockThreshold,
+                    MaxPerOrder = _maxPerOrder,
+                };
+                result = await Caller.CallAsync((api, ct) => api.AdminCreateVariantAsync(ProductId, request, ct));
+            }
+
+            if (result.Ok)
+            {
+                Caller.Success("تم حفظ العبوة");
+                MudDialog.Close(DialogResult.Ok(true));
+                return;
+            }
+
+            _errors = FieldErrors.From(result.Problem);
+            if (result.Problem?.Status == 412 && VariantId is { } reloadId)
+            {
+                await LoadAsync(reloadId);
+            }
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+}

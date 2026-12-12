@@ -37,6 +37,7 @@ public static class AdminAuthSetup
         services.AddTransient<IAdminTokenRefresher, AdminTokenRefresher>();
         services.AddTransient<AdminAuthHandler>();
         services.AddScoped<Components.Shared.ApiCaller>();
+        services.AddSingleton<Components.Shared.ApiImageUrls>();
 
         services.AddZebdaApiClient(configuration).AddHttpMessageHandler<AdminAuthHandler>();
         services.AddHttpClient(AdminTokenRefresher.HttpClientName, ServiceCollectionExtensions.ConfigureHttpClient);
