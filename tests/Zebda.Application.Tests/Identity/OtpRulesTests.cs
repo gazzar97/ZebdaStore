@@ -1,5 +1,6 @@
 using Zebda.Application.Identity;
 using Zebda.Application.Identity.Auth;
+using Zebda.Application.Platform.Contracts;
 using Zebda.Domain.Common;
 
 namespace Zebda.Application.Tests.Identity;
@@ -8,7 +9,8 @@ namespace Zebda.Application.Tests.Identity;
 public class OtpRulesTests
 {
     private static readonly DateTimeOffset Now = new(2026, 12, 10, 10, 0, 0, TimeSpan.Zero);
-    private static readonly OtpOptions Settings = new();
+    private static readonly OtpOptions Options = new();
+    private static readonly OtpSettings Settings = new(Options.TtlSeconds, Options.MaxAttempts, Options.ResendSeconds, Options.MaxPerHour);
 
     [Fact]
     public void Defaults_MatchTheContract()

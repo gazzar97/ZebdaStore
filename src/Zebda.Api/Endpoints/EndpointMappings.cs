@@ -2,9 +2,11 @@ using Hangfire;
 using Hangfire.Dashboard;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Scalar.AspNetCore;
+using Zebda.Api.Endpoints.Cart;
 using Zebda.Api.Endpoints.Catalog;
 using Zebda.Api.Endpoints.Identity;
 using Zebda.Api.Endpoints.Platform;
+using Zebda.Api.Endpoints.Pricing;
 
 namespace Zebda.Api.Endpoints;
 
@@ -52,6 +54,9 @@ public static class EndpointMappings
         api.MapAdminProductEndpoints();
         api.MapAdminVariantEndpoints();
         api.MapAdminImageEndpoints();
+        api.MapCartEndpoints();
+        api.MapAdminPricingEndpoints();
+        api.MapAdminSettingsEndpoints();
 
         foreach (var contributor in app.Services.GetServices<IApiEndpointsContributor>())
         {

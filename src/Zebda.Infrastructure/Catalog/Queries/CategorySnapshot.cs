@@ -42,6 +42,18 @@ internal sealed class CategorySnapshot
         }).Select(id => ById[id]).ToList();
 
     /// <summary>Visible ids of the subtree of <paramref name="categoryId"/>; empty when unknown or invisible.</summary>
+    /// <summary>The category id first, then its ancestors up to the root (promotion targeting, 08 §7).</summary>
+    public IReadOnlyList<Guid> PathOf(Guid categoryId)
+    {
+        var path = new List<Guid>();
+        for (Guid? current = categoryId; current is { } id && Tree.Contains(id); current = Tree.ParentOf(id))
+        {
+            path.Add(id);
+        }
+
+        return path;
+    }
+
     public Guid[] VisibleSubtree(Guid categoryId) =>
         Visible.Contains(categoryId) ? Tree.SubtreeOf(categoryId).Where(Visible.Contains).ToArray() : [];
 }

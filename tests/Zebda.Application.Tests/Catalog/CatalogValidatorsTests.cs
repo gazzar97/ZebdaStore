@@ -116,6 +116,8 @@ public class CatalogValidatorsTests
         new AdminListProductsQuery().StockFilter.ShouldBeNull();
         Keys(validator, new AdminListProductsQuery(Stock: "2")).ShouldBe(["stock"]);
         Keys(validator, new AdminListProductsQuery(Stock: "Available")).ShouldBe(["stock"]);
+        validator.Validate(new AdminListProductsQuery(Stock: "2")).Errors.Single().ErrorMessage
+            .ShouldBe("حالة المخزون يجب أن تكون \"منخفض\" أو \"نفد\"");
         Keys(validator, new AdminListProductsQuery(Q: new string('a', 101), PageSize: 0)).ShouldBe(["q", "pageSize"], ignoreOrder: true);
         Keys(new ListStockMovementsQueryValidator(), new ListStockMovementsQuery(Guid.NewGuid(), 0, 20)).ShouldBe(["page"]);
     }

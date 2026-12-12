@@ -9,6 +9,11 @@ public static class AdminPermissions
     public const string CatalogWrite = "catalog.write";
     public const string CatalogPricing = "catalog.pricing";
     public const string CatalogStock = "catalog.stock";
+    public const string MarketingRead = "marketing.read";
+    public const string MarketingWrite = "marketing.write";
+    public const string MarketingPublish = "marketing.publish";
+    public const string SettingsRead = "settings.read";
+    public const string SettingsWrite = "settings.write";
 
     public const string AdminsManagePolicy = "perm:" + AdminsManage;
     public const string AuditReadPolicy = "perm:" + AuditRead;
@@ -16,4 +21,7 @@ public static class AdminPermissions
     public const string CatalogWritePolicy = "perm:" + CatalogWrite;
     public const string CatalogPricingPolicy = "perm:" + CatalogPricing;
     public const string CatalogStockPolicy = "perm:" + CatalogStock;
+    public const string MarketingReadPolicy = "perm:" + MarketingRead;
+    public const string MarketingWritePolicy = "perm:" + MarketingWrite;
+    public const string SettingsReadPolicy = "perm:" + SettingsRead;
 }

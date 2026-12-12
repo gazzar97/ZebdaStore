@@ -15,4 +15,8 @@ public sealed class OutboxOptions
 
     [Range(1, 1000)]
     public int MaxAttempts { get; set; } = 10;
+
+    /// <summary>Processed rows older than this are deleted by <c>platform.purge-outbox-messages</c> (D-047).</summary>
+    [Range(1, 365)]
+    public int ProcessedRetentionDays { get; set; } = 30;
 }

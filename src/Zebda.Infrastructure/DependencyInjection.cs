@@ -5,11 +5,20 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Zebda.Application.Abstractions;
+using Zebda.Application.Cart;
+using Zebda.Application.Ordering.Contracts;
+using Zebda.Application.Platform.Settings;
+using Zebda.Application.Rewards.Contracts;
+using Zebda.Infrastructure.Cart.Persistence;
 using Zebda.Infrastructure.Catalog;
 using Zebda.Infrastructure.Identity;
 using Zebda.Infrastructure.Jobs;
+using Zebda.Infrastructure.Ordering;
 using Zebda.Infrastructure.Persistence;
 using Zebda.Infrastructure.Platform;
+using Zebda.Infrastructure.Platform.Settings;
+using Zebda.Infrastructure.Pricing;
+using Zebda.Infrastructure.Rewards;
 
 namespace Zebda.Infrastructure;
 
@@ -33,12 +42,14 @@ public static class DependencyInjection
                 options.ConnectionString = config.GetConnectionString(DatabaseOptions.ConnectionStringName) ?? string.Empty;
             });
         var outbox = services.AddOptions<OutboxOptions>().BindConfiguration(OutboxOptions.SectionName);
+        var idempotency = services.AddOptions<IdempotencyOptions>().BindConfiguration(IdempotencyOptions.SectionName);
         services.AddOptions<HangfireOptions>().BindConfiguration(HangfireOptions.SectionName);
 
         if (runtimeServices)
         {
             database.ValidateDataAnnotations().ValidateOnStart();
             outbox.ValidateDataAnnotations().ValidateOnStart();
+            idempotency.ValidateDataAnnotations().ValidateOnStart();
         }
 
         services.AddScoped<AuditSaveChangesInterceptor>();
@@ -53,8 +64,16 @@ public static class DependencyInjection
         services.AddScoped<OutboxProcessor>();
         services.AddSingleton<DomainEventTypeRegistry>();
         services.AddScoped<PurgeIdempotencyKeysJob>();
+        services.AddScoped<PurgeOutboxMessagesJob>();
         services.AddIdentityInfrastructure(runtimeServices);
         services.AddCatalogInfrastructure(configuration, runtimeServices);
+        services.AddPricingInfrastructure();
+        services.AddScoped<ICartRepository, CartRepository>();
+        services.AddScoped<ISettingsStore, SettingsStore>();
+
+        // Stubs of later modules' contracts (P4 orders, P5 rewards).
+        services.AddScoped<ICustomerOrderHistory, NoOrderHistory>();
+        services.AddScoped<IRewardCreditReader, ZeroRewardCredit>();
 
         services.AddHangfire((sp, config) => config
             .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)

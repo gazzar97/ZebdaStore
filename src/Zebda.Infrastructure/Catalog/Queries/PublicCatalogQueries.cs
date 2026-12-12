@@ -4,6 +4,7 @@ using Zebda.Application.Abstractions;
 using Zebda.Application.Catalog;
 using Zebda.Application.Catalog.Browse;
 using Zebda.Application.Common.Paging;
+using Zebda.Application.Pricing.Contracts;
 using Zebda.Domain.Catalog;
 using Zebda.Domain.Common;
 using Zebda.Infrastructure.Persistence;
@@ -22,7 +23,11 @@ internal sealed class ListCategoriesQueryHandler(ZebdaDbContext dbContext)
 }
 
 /// <summary><c>GET /home</c>: top-level categories + on-sale and newest cards, each ≤ <c>Catalog:Home:SectionSize</c>.</summary>
-internal sealed class GetHomeQueryHandler(ZebdaDbContext dbContext, IOptions<CatalogHomeOptions> options, TimeProvider timeProvider)
+internal sealed class GetHomeQueryHandler(
+    ZebdaDbContext dbContext,
+    IOptions<CatalogHomeOptions> options,
+    IPromotionBadgeProvider badges,
+    TimeProvider timeProvider)
     : IQueryHandler<GetHomeQuery, HomeResponse>
 {
     public async Task<HomeResponse> HandleAsync(GetHomeQuery query, CancellationToken cancellationToken)
@@ -34,16 +39,16 @@ internal sealed class GetHomeQueryHandler(ZebdaDbContext dbContext, IOptions<Cat
         var size = options.Value.SectionSize;
 
         var (onSale, _) = await ProductCardQuery.QueryAsync(
-            dbContext, new ProductCardFilter(visible, [], OnSale: true, ProductSort.Newest), now, 1, size, countTotal: false, cancellationToken);
+            dbContext, new ProductCardFilter(visible, [], OnSale: true, ProductSort.Newest), snapshot, badges, now, 1, size, countTotal: false, cancellationToken);
         var (newest, _) = await ProductCardQuery.QueryAsync(
-            dbContext, new ProductCardFilter(visible, [], OnSale: false, ProductSort.Newest), now, 1, size, countTotal: false, cancellationToken);
+            dbContext, new ProductCardFilter(visible, [], OnSale: false, ProductSort.Newest), snapshot, badges, now, 1, size, countTotal: false, cancellationToken);
 
         return new HomeResponse(categories.Where(c => c.Depth == 1).ToList(), onSale, newest);
     }
 }
 
 /// <summary><c>GET /products</c>: subtree, Arabic text (every token, D-038), on-sale filter, sort and stable paging.</summary>
-internal sealed class ListProductsQueryHandler(ZebdaDbContext dbContext, TimeProvider timeProvider)
+internal sealed class ListProductsQueryHandler(ZebdaDbContext dbContext, IPromotionBadgeProvider badges, TimeProvider timeProvider)
     : IQueryHandler<ListProductsQuery, PagedResponse<ProductCard>>
 {
     public async Task<PagedResponse<ProductCard>> HandleAsync(ListProductsQuery query, CancellationToken cancellationToken)
@@ -57,6 +62,8 @@ internal sealed class ListProductsQueryHandler(ZebdaDbContext dbContext, TimePro
         var (items, total) = await ProductCardQuery.QueryAsync(
             dbContext,
             new ProductCardFilter(categoryIds, tokens, query.OnSale == true, sort),
+            snapshot,
+            badges,
             timeProvider.GetUtcNow(),
             query.Page,
             query.PageSize,
@@ -67,7 +74,7 @@ internal sealed class ListProductsQueryHandler(ZebdaDbContext dbContext, TimePro
 }
 
 /// <summary><c>GET /products/{id}</c>: visible product, active variants in order, images with three URLs; else 404.</summary>
-internal sealed class GetProductQueryHandler(ZebdaDbContext dbContext, TimeProvider timeProvider)
+internal sealed class GetProductQueryHandler(ZebdaDbContext dbContext, IPromotionBadgeProvider badges, TimeProvider timeProvider)
     : IQueryHandler<GetProductQuery, Result<ProductDetails>>
 {
     public async Task<Result<ProductDetails>> HandleAsync(GetProductQuery query, CancellationToken cancellationToken)
@@ -94,6 +101,7 @@ internal sealed class GetProductQueryHandler(ZebdaDbContext dbContext, TimeProvi
         }
 
         var now = timeProvider.GetUtcNow();
+        var productBadges = await badges.GetBadgesAsync([new ProductBadgeTarget(product.Id, snapshot.PathOf(product.CategoryId))], now, cancellationToken);
         return new ProductDetails(
             product.Id,
             product.Name,
@@ -109,7 +117,7 @@ internal sealed class GetProductQueryHandler(ZebdaDbContext dbContext, TimeProvi
                 v.IsSaleActive(now) ? v.SaleEndsAt?.UtcDateTime : null,
                 v.StockStatus,
                 v.MaxPerOrder)).ToList(),
-            []);
+            productBadges.TryGetValue(product.Id, out var names) ? names : []);
     }
 }
 

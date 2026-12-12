@@ -2,7 +2,9 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Zebda.Application.Catalog.Abstractions;
 using Zebda.Application.Catalog.Browse;
+using Zebda.Application.Catalog.Contracts;
 using Zebda.Application.Catalog.Images;
+using Zebda.Infrastructure.Catalog.Contracts;
 using Zebda.Infrastructure.Catalog.Images;
 using Zebda.Infrastructure.Catalog.Persistence;
 using Zebda.Infrastructure.Catalog.Queries;
@@ -30,6 +32,8 @@ internal static class CatalogInfrastructure
         services.AddScoped<ICategoryTreeLock, CategoryTreeLock>();
         services.AddScoped<IStockLedger, StockLedger>();
         services.AddScoped<ICatalogAdminReader, CatalogAdminReader>();
+        services.AddScoped<ICatalogVariantReader, CatalogVariantReader>();
+        services.AddScoped<ICatalogLookup, CatalogLookup>();
         services.AddScoped<IImageStore, DbImageStore>();
         services.AddSingleton<IImageProcessor, SkiaImageProcessor>();
         services.AddScoped<CatalogDemoSeeder>();

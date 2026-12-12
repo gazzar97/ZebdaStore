@@ -10,14 +10,21 @@ public static class MoneyFormat
 {
     public const string Currency = "ج.م";
 
-    /// <summary><c>125000</c> → <c>1,250.00 ج.م</c>; <c>-500</c> → <c>-5.00 ج.م</c>.</summary>
+    private const char LeftToRightIsolate = '\u2066';
+
+    private const char PopDirectionalIsolate = '\u2069';
+
+    /// <summary>
+    /// <c>125000</c> → <c>1,250.00 ج.م</c>; a negative amount's signed number is isolated left-to-right with U+2066 LRI …
+    /// U+2069 PDI so the minus stays in front of the digits in RTL text (docs/13 §10): <c>-500</c> → <c>"\u2066-5.00\u2069 ج.م"</c>.
+    /// </summary>
     public static string Format(long piastres)
     {
         var negative = piastres < 0;
         var magnitude = negative ? (ulong)(-(piastres + 1)) + 1 : (ulong)piastres;
         var pounds = (magnitude / 100).ToString("#,0", CultureInfo.InvariantCulture);
         var fraction = (magnitude % 100).ToString("00", CultureInfo.InvariantCulture);
-        return $"{(negative ? "-" : string.Empty)}{pounds}.{fraction} {Currency}";
+        return negative ? $"{LeftToRightIsolate}-{pounds}.{fraction}{PopDirectionalIsolate} {Currency}" : $"{pounds}.{fraction} {Currency}";
     }
 
     /// <summary>Formats a nullable amount; <c>null</c> → «—».</summary>

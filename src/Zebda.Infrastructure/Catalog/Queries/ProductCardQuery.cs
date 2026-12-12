@@ -4,6 +4,7 @@ using Npgsql;
 using NpgsqlTypes;
 using Zebda.Application.Catalog;
 using Zebda.Application.Catalog.Browse;
+using Zebda.Application.Pricing.Contracts;
 using Zebda.Domain.Catalog;
 using Zebda.Infrastructure.Persistence;
 
@@ -28,6 +29,8 @@ internal static class ProductCardQuery
     public static async Task<(IReadOnlyList<ProductCard> Items, int Total)> QueryAsync(
         ZebdaDbContext dbContext,
         ProductCardFilter filter,
+        CategorySnapshot snapshot,
+        IPromotionBadgeProvider badges,
         DateTimeOffset now,
         int page,
         int pageSize,
@@ -53,7 +56,7 @@ internal static class ProductCardQuery
 
         var sql = new StringBuilder()
             .Append("SELECT p.id, p.name, cv.price, cv.sale_price, agg.active_count, agg.best_rank, ")
-            .Append("(SELECT pi.image_id FROM catalog.product_images pi WHERE pi.product_id = p.id ORDER BY pi.sort_order, pi.image_id LIMIT 1) AS image_id ")
+            .Append("(SELECT pi.image_id FROM catalog.product_images pi WHERE pi.product_id = p.id ORDER BY pi.sort_order, pi.image_id LIMIT 1) AS image_id, p.category_id ")
             .Append(from)
             .Append(" ORDER BY ").Append(OrderBy(filter))
             .Append(" LIMIT @limit OFFSET @offset")
@@ -62,7 +65,8 @@ internal static class ProductCardQuery
         pageParameters.Add(new NpgsqlParameter("limit", pageSize));
         pageParameters.Add(new NpgsqlParameter("offset", (page - 1) * pageSize));
 
-        var items = await RawSql.QueryAsync(dbContext, sql, pageParameters, Map, cancellationToken);
+        var rows = await RawSql.QueryAsync(dbContext, sql, pageParameters, Map, cancellationToken);
+        var items = await CardBadges.ApplyAsync(rows, snapshot, badges, now, cancellationToken);
         return (items, countTotal ? total : items.Count);
     }
 
@@ -123,10 +127,10 @@ internal static class ProductCardQuery
 
     private static bool UsesRelevance(ProductCardFilter filter) => filter.Sort == ProductSort.Relevance && filter.Tokens.Count > 0;
 
-    private static ProductCard Map(DbDataReader reader)
+    private static (ProductCard Card, Guid CategoryId) Map(DbDataReader reader)
     {
         var rank = reader.GetInt32(5);
-        return new ProductCard(
+        var card = new ProductCard(
             reader.GetGuid(0),
             reader.GetString(1),
             CatalogImageUrls.For(reader.GetNullable<Guid>(6), ImageSize.Medium),
@@ -140,5 +144,6 @@ internal static class ProductCardQuery
                 _ => StockStatus.OutOfStock,
             },
             []);
+        return (card, reader.GetGuid(7));
     }
 }

@@ -101,7 +101,7 @@ public sealed class AdminListProductsQueryValidator : AbstractValidator<AdminLis
             .WithMessage($"نص البحث يجب ألا يزيد عن {ListProductsQueryValidator.MaxQueryLength} حرف");
         RuleFor(q => q.Stock)
             .Must(s => StockFilters.TryParse(s, out _))
-            .WithMessage("حالة المخزون يجب أن تكون LowStock أو OutOfStock");
+            .WithMessage("حالة المخزون يجب أن تكون \"منخفض\" أو \"نفد\"");
         CatalogPaging.AddRules(this, q => q.Page, q => q.PageSize);
     }
 }

@@ -24,6 +24,65 @@ namespace Zebda.Infrastructure.Persistence.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "pg_trgm");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Zebda.Domain.Cart.Cart", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("customer_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_carts");
+
+                    b.HasIndex("CustomerId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_carts_customer_id");
+
+                    b.ToTable("carts", "cart");
+                });
+
+            modelBuilder.Entity("Zebda.Domain.Cart.CartItem", b =>
+                {
+                    b.Property<Guid>("CartId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cart_id");
+
+                    b.Property<Guid>("VariantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("variant_id");
+
+                    b.Property<DateTimeOffset>("AddedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("added_at");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("integer")
+                        .HasColumnName("quantity");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("CartId", "VariantId")
+                        .HasName("pk_cart_items");
+
+                    b.ToTable("cart_items", "cart", t =>
+                        {
+                            t.HasCheckConstraint("ck_cart_items_quantity", "quantity BETWEEN 1 AND 999");
+                        });
+                });
+
             modelBuilder.Entity("Zebda.Domain.Catalog.CatalogImage", b =>
                 {
                     b.Property<Guid>("Id")
@@ -922,6 +981,278 @@ namespace Zebda.Infrastructure.Persistence.Migrations
                     b.ToTable("refresh_tokens", "identity");
                 });
 
+            modelBuilder.Entity("Zebda.Domain.Pricing.PromoCode", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("code");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedByAdminId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_admin_id");
+
+                    b.Property<string>("DiscountType")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("discount_type");
+
+                    b.Property<DateTimeOffset?>("EndsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ends_at");
+
+                    b.Property<bool>("IsStackable")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_stackable");
+
+                    b.Property<long?>("MaxDiscount")
+                        .HasColumnType("bigint")
+                        .HasColumnName("max_discount");
+
+                    b.Property<long?>("MinSubtotal")
+                        .HasColumnType("bigint")
+                        .HasColumnName("min_subtotal");
+
+                    b.Property<bool>("NewCustomersOnly")
+                        .HasColumnType("boolean")
+                        .HasColumnName("new_customers_only");
+
+                    b.Property<DateTimeOffset>("StartsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("starts_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.Property<int>("TimesRedeemed")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("times_redeemed");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<int>("UsageLimitPerCustomer")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
+                        .HasColumnName("usage_limit_per_customer");
+
+                    b.Property<int?>("UsageLimitTotal")
+                        .HasColumnType("integer")
+                        .HasColumnName("usage_limit_total");
+
+                    b.Property<long>("Value")
+                        .HasColumnType("bigint")
+                        .HasColumnName("value");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_promo_codes");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("ux_promo_codes_code");
+
+                    b.HasIndex("Status")
+                        .HasDatabaseName("ix_promo_codes_status");
+
+                    b.ToTable("promo_codes", "pricing", t =>
+                        {
+                            t.HasCheckConstraint("ck_promo_codes_code", "code ~ '^[A-Z0-9]{3,20}$'");
+
+                            t.HasCheckConstraint("ck_promo_codes_discount_type", "discount_type IN ('Percent', 'Fixed')");
+
+                            t.HasCheckConstraint("ck_promo_codes_max_discount", "max_discount IS NULL OR (max_discount > 0 AND discount_type = 'Percent')");
+
+                            t.HasCheckConstraint("ck_promo_codes_min_subtotal", "min_subtotal IS NULL OR min_subtotal > 0");
+
+                            t.HasCheckConstraint("ck_promo_codes_status", "status IN ('Draft', 'Active', 'Paused', 'Ended')");
+
+                            t.HasCheckConstraint("ck_promo_codes_times_redeemed", "times_redeemed >= 0");
+
+                            t.HasCheckConstraint("ck_promo_codes_usage_limit_per_customer", "usage_limit_per_customer BETWEEN 1 AND 100");
+
+                            t.HasCheckConstraint("ck_promo_codes_usage_limit_total", "usage_limit_total IS NULL OR usage_limit_total BETWEEN 1 AND 1000000");
+
+                            t.HasCheckConstraint("ck_promo_codes_value", "value > 0");
+
+                            t.HasCheckConstraint("ck_promo_codes_window", "ends_at IS NULL OR starts_at < ends_at");
+                        });
+                });
+
+            modelBuilder.Entity("Zebda.Domain.Pricing.PromoCodeRedemption", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<long>("Amount")
+                        .HasColumnType("bigint")
+                        .HasColumnName("amount");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("customer_id");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("order_id");
+
+                    b.Property<Guid>("PromoCodeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("promo_code_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id")
+                        .HasName("pk_promo_code_redemptions");
+
+                    b.HasIndex("PromoCodeId", "CustomerId")
+                        .HasDatabaseName("ix_promo_code_redemptions_applied")
+                        .HasFilter("status = 'Applied'");
+
+                    b.HasIndex("PromoCodeId", "OrderId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_promo_code_redemptions_promo_code_id_order_id");
+
+                    b.ToTable("promo_code_redemptions", "pricing", t =>
+                        {
+                            t.HasCheckConstraint("ck_promo_code_redemptions_amount", "amount > 0");
+
+                            t.HasCheckConstraint("ck_promo_code_redemptions_status", "status IN ('Applied', 'Reversed')");
+                        });
+                });
+
+            modelBuilder.Entity("Zebda.Domain.Pricing.Promotion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedByAdminId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_admin_id");
+
+                    b.Property<string>("DiscountType")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("discount_type");
+
+                    b.Property<DateTimeOffset?>("EndsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ends_at");
+
+                    b.Property<bool>("IsStackable")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_stackable");
+
+                    b.Property<long?>("MaxDiscount")
+                        .HasColumnType("bigint")
+                        .HasColumnName("max_discount");
+
+                    b.Property<long?>("MinSubtotal")
+                        .HasColumnType("bigint")
+                        .HasColumnName("min_subtotal");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.Property<int>("Priority")
+                        .HasColumnType("integer")
+                        .HasColumnName("priority");
+
+                    b.Property<string>("Scope")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("scope");
+
+                    b.Property<DateTimeOffset>("StartsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("starts_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.PrimitiveCollection<Guid[]>("TargetIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("target_ids");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<long>("Value")
+                        .HasColumnType("bigint")
+                        .HasColumnName("value");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_promotions");
+
+                    b.HasIndex("Status")
+                        .HasDatabaseName("ix_promotions_status");
+
+                    b.ToTable("promotions", "pricing", t =>
+                        {
+                            t.HasCheckConstraint("ck_promotions_discount_type", "discount_type IN ('Percent', 'Fixed')");
+
+                            t.HasCheckConstraint("ck_promotions_max_discount", "max_discount IS NULL OR (max_discount > 0 AND discount_type = 'Percent')");
+
+                            t.HasCheckConstraint("ck_promotions_min_subtotal", "min_subtotal IS NULL OR min_subtotal > 0");
+
+                            t.HasCheckConstraint("ck_promotions_priority", "priority BETWEEN 0 AND 1000");
+
+                            t.HasCheckConstraint("ck_promotions_scope", "scope IN ('Cart', 'Category', 'Product')");
+
+                            t.HasCheckConstraint("ck_promotions_status", "status IN ('Draft', 'Active', 'Paused', 'Ended')");
+
+                            t.HasCheckConstraint("ck_promotions_targets", "(scope = 'Cart') = (cardinality(target_ids) = 0)");
+
+                            t.HasCheckConstraint("ck_promotions_value", "value > 0");
+
+                            t.HasCheckConstraint("ck_promotions_window", "ends_at IS NULL OR starts_at < ends_at");
+                        });
+                });
+
             modelBuilder.Entity("Zebda.Infrastructure.Platform.AuditLog", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1064,6 +1395,50 @@ namespace Zebda.Infrastructure.Persistence.Migrations
                     b.ToTable("outbox_messages", "platform");
                 });
 
+            modelBuilder.Entity("Zebda.Infrastructure.Platform.Settings.AppSetting", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasColumnType("text")
+                        .HasColumnName("key");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UpdatedByAdminId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by_admin_id");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("value");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Key")
+                        .HasName("pk_app_settings");
+
+                    b.ToTable("app_settings", "platform", t =>
+                        {
+                            t.HasCheckConstraint("ck_app_settings_key", "key IN ('delivery', 'discountCap', 'otp')");
+                        });
+                });
+
+            modelBuilder.Entity("Zebda.Domain.Cart.CartItem", b =>
+                {
+                    b.HasOne("Zebda.Domain.Cart.Cart", null)
+                        .WithMany("Items")
+                        .HasForeignKey("CartId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_cart_items_carts_cart_id");
+                });
+
             modelBuilder.Entity("Zebda.Domain.Catalog.CatalogImageRendition", b =>
                 {
                     b.HasOne("Zebda.Domain.Catalog.CatalogImage", null)
@@ -1201,6 +1576,21 @@ namespace Zebda.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_refresh_tokens_customers_customer_id");
+                });
+
+            modelBuilder.Entity("Zebda.Domain.Pricing.PromoCodeRedemption", b =>
+                {
+                    b.HasOne("Zebda.Domain.Pricing.PromoCode", null)
+                        .WithMany()
+                        .HasForeignKey("PromoCodeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_promo_code_redemptions_promo_codes_promo_code_id");
+                });
+
+            modelBuilder.Entity("Zebda.Domain.Cart.Cart", b =>
+                {
+                    b.Navigation("Items");
                 });
 
             modelBuilder.Entity("Zebda.Domain.Catalog.Product", b =>

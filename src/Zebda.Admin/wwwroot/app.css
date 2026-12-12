@@ -188,3 +188,9 @@ body {
   unicode-bidi: isolate;
   white-space: nowrap;
 }
+
+/* Promo codes are Latin: the input is an LTR island inside the RTL form (docs/13 §8). */
+.ltr-input input {
+  direction: ltr;
+  text-align: start;
+}

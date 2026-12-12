@@ -1,7 +1,10 @@
 using Microsoft.EntityFrameworkCore;
+using Zebda.Domain.Cart;
 using Zebda.Domain.Catalog;
 using Zebda.Domain.Identity;
+using Zebda.Domain.Pricing;
 using Zebda.Infrastructure.Platform;
+using Zebda.Infrastructure.Platform.Settings;
 
 namespace Zebda.Infrastructure.Persistence;
 
@@ -58,6 +61,18 @@ public class ZebdaDbContext : DbContext
     public DbSet<CatalogImageRendition> ImageRenditions => Set<CatalogImageRendition>();
 
     public DbSet<StockMovement> StockMovements => Set<StockMovement>();
+
+    public DbSet<Domain.Cart.Cart> Carts => Set<Domain.Cart.Cart>();
+
+    public DbSet<CartItem> CartItems => Set<CartItem>();
+
+    public DbSet<Promotion> Promotions => Set<Promotion>();
+
+    public DbSet<PromoCode> PromoCodes => Set<PromoCode>();
+
+    public DbSet<PromoCodeRedemption> PromoCodeRedemptions => Set<PromoCodeRedemption>();
+
+    public DbSet<AppSetting> AppSettings => Set<AppSetting>();
 
     /// <summary>Npgsql settings shared by the application, design-time tooling and tests.</summary>
     public static DbContextOptionsBuilder ConfigureNpgsql(DbContextOptionsBuilder builder, string connectionString)

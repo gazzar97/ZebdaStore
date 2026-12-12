@@ -1,11 +1,17 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Zebda.Application.Abstractions;
 using Zebda.Infrastructure.Persistence;
 
 namespace Zebda.Infrastructure.Platform;
 
 /// <summary>EF Core implementation of <see cref="IIdempotencyStore"/> over <c>platform.idempotency_keys</c>.</summary>
-internal sealed class IdempotencyStore(ZebdaDbContext dbContext, TimeProvider timeProvider) : IIdempotencyStore
+/// <remarks>
+/// A stale in-progress row (the process died before completing, D-047) is taken over by a request with the same hash
+/// with one conditional <c>UPDATE</c>, so two takeovers cannot both win.
+/// </remarks>
+internal sealed class IdempotencyStore(ZebdaDbContext dbContext, TimeProvider timeProvider, IOptions<IdempotencyOptions> options)
+    : IIdempotencyStore
 {
     public async Task<IdempotencyBeginResult> TryBeginAsync(string scope, string key, string requestHash, CancellationToken cancellationToken)
     {
@@ -43,6 +49,22 @@ internal sealed class IdempotencyStore(ZebdaDbContext dbContext, TimeProvider ti
         if (!string.Equals(existing.RequestHash, requestHash, StringComparison.Ordinal))
         {
             return new IdempotencyBeginResult(IdempotencyBeginStatus.RequestMismatch);
+        }
+
+        if (existing.ResponseStatus is null)
+        {
+            var staleBefore = now.AddSeconds(-options.Value.InProgressTimeoutSeconds);
+            var takenOver = await dbContext.Database.ExecuteSqlAsync(
+                $"""
+                UPDATE platform.idempotency_keys SET created_at = {now}, expires_at = {expiresAt}
+                WHERE scope = {scope} AND key = {key} AND response_status IS NULL
+                  AND created_at < {staleBefore} AND request_hash = {requestHash}
+                """,
+                cancellationToken);
+            if (takenOver == 1)
+            {
+                return new IdempotencyBeginResult(IdempotencyBeginStatus.Started);
+            }
         }
 
         return existing.ResponseStatus is { } status

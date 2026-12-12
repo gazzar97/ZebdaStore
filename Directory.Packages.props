@@ -63,5 +63,7 @@
     <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
     <PackageVersion Include="NetArchTest.Rules" Version="1.3.2" />
     <PackageVersion Include="bunit" Version="2.15.2" />
+    <!-- Property-based tests of the pricing engine (P3.6, D-044); test projects only. -->
+    <PackageVersion Include="CsCheck" Version="5.0.2" />
   </ItemGroup>
 </Project>

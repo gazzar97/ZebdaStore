@@ -70,7 +70,16 @@
         "ZebdaApiClient.AdminCreateVariant",
         "ZebdaApiClient.AdminGetVariant",
         "ZebdaApiClient.AdminUpdateVariant",
-        "ZebdaApiClient.AdminSetVariantPrice"
+        "ZebdaApiClient.AdminSetVariantPrice",
+        "ZebdaApiClient.AdminGetPromotion",
+        "ZebdaApiClient.AdminCreatePromotion",
+        "ZebdaApiClient.AdminUpdatePromotion",
+        "ZebdaApiClient.AdminGetPromoCode",
+        "ZebdaApiClient.AdminCreatePromoCode",
+        "ZebdaApiClient.AdminUpdatePromoCode",
+        "ZebdaApiClient.AdminUpdateDeliverySettings",
+        "ZebdaApiClient.AdminUpdateDiscountCapSettings",
+        "ZebdaApiClient.AdminUpdateOtpSettings"
       ],
       "generateResponseClasses": true,
       "responseClass": "SwaggerResponse",

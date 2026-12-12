@@ -53,6 +53,11 @@ public sealed partial class RecurringJobsRegistrar(
             job => job.RunAsync(CancellationToken.None),
             Cron.Daily());
 
+        manager.AddOrUpdate<PurgeOutboxMessagesJob>(
+            PurgeOutboxMessagesJob.JobId,
+            job => job.RunAsync(CancellationToken.None),
+            Cron.Daily());
+
         manager.AddOrUpdate<AnonymiseCustomersJob>(
             AnonymiseCustomersJob.JobId,
             job => job.RunAsync(CancellationToken.None),

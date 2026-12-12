@@ -1,0 +1,100 @@
+@inject ApiCaller Caller
+
+@* Promotion targets (docs/09 A10): categories as the indented tree (multi-select), products searched through
+   GET /admin/products?q= and added as chips; Cart scope has no targets. The API checks that every id exists. *@
+@if (Scope == PromotionScope.Category)
+{
+    <MudSelect T="Guid" Label="الأقسام المستهدفة" MultiSelection="true" SelectedValues="SelectedIds" SelectedValuesChanged="CategoriesChangedAsync"
+               ReadOnly="ReadOnly" Error="Error is not null" ErrorText="@Error" Class="target-categories"
+               MultiSelectionTextFunc="@(_ => string.Join("، ", Selected.Select(t => t.Name ?? MissingName)))">
+        @foreach (var category in Categories)
+        {
+            <MudSelectItem T="Guid" Value="@category.Id">@CategoryTreeView.Indented(category)</MudSelectItem>
+        }
+    </MudSelect>
+}
+else if (Scope == PromotionScope.Product)
+{
+    @if (!ReadOnly)
+    {
+        <MudAutocomplete T="AdminProductListItem" Label="ابحث عن منتج لإضافته" SearchFunc="SearchProductsAsync" ToStringFunc="@(p => p?.Name ?? string.Empty)"
+                         ValueChanged="AddProductAsync" ResetValueOnEmptyText="true" CoerceText="false" MinCharacters="1" DebounceInterval="300"
+                         Class="target-product-search" Error="Error is not null" ErrorText="@Error" />
+    }
+    else if (Error is not null)
+    {
+        <MudText Color="Color.Error" Typo="Typo.body2">@Error</MudText>
+    }
+}
+
+@if (Scope != PromotionScope.Cart && Selected.Count > 0)
+{
+    <MudChipSet T="Guid" Class="mt-2 target-chips">
+        @foreach (var target in Selected)
+        {
+            @if (ReadOnly)
+            {
+                <MudChip T="Guid" Value="@target.Id" Class="target-chip">@(target.Name ?? MissingName)</MudChip>
+            }
+            else
+            {
+                <MudChip T="Guid" Value="@target.Id" Class="target-chip" OnClose="@(_ => RemoveAsync(target.Id))">@(target.Name ?? MissingName)</MudChip>
+            }
+        }
+    </MudChipSet>
+}
+
+@code {
+    public const string MissingName = "عنصر محذوف";
+
+    [Parameter]
+    public PromotionScope Scope { get; set; }
+
+    [Parameter]
+    public IReadOnlyList<PromotionTarget> Selected { get; set; } = [];
+
+    [Parameter]
+    public EventCallback<IReadOnlyList<PromotionTarget>> SelectedChanged { get; set; }
+
+    [Parameter]
+    public IReadOnlyList<AdminCategoryResponse> Categories { get; set; } = [];
+
+    [Parameter]
+    public bool ReadOnly { get; set; }
+
+    [Parameter]
+    public string? Error { get; set; }
+
+    private IReadOnlyCollection<Guid> SelectedIds => Selected.Select(t => t.Id).ToList();
+
+    private Task CategoriesChangedAsync(IReadOnlyCollection<Guid> ids)
+    {
+        var names = Categories.ToDictionary(c => c.Id, c => c.Name);
+        var targets = ids.Select(id => new PromotionTarget { Id = id, Name = names.TryGetValue(id, out var name) ? name : null }).ToList();
+        return SelectedChanged.InvokeAsync(targets);
+    }
+
+    private async Task<IEnumerable<AdminProductListItem>> SearchProductsAsync(string? text, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return [];
+        }
+
+        var result = await Caller.CallAsync((api, ct) => api.AdminListProductsAsync(text.Trim(), null, null, null, null, 1, 20, ct), showError: false, cancellationToken);
+        var selected = Selected.Select(t => t.Id).ToHashSet();
+        return result.Value?.Items.Where(p => !selected.Contains(p.Id)).ToList() ?? [];
+    }
+
+    private Task AddProductAsync(AdminProductListItem? product)
+    {
+        if (product is null || Selected.Any(t => t.Id == product.Id))
+        {
+            return Task.CompletedTask;
+        }
+
+        return SelectedChanged.InvokeAsync([.. Selected, new PromotionTarget { Id = product.Id, Name = product.Name }]);
+    }
+
+    private Task RemoveAsync(Guid id) => SelectedChanged.InvokeAsync(Selected.Where(t => t.Id != id).ToList());
+}

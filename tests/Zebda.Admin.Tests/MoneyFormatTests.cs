@@ -8,10 +8,10 @@ public sealed class MoneyFormatTests
     [Theory]
     [InlineData(125000L, "1,250.00 ج.م")]
     [InlineData(4500L, "45.00 ج.م")]
-    [InlineData(-500L, "-5.00 ج.م")]
+    [InlineData(-500L, "\u2066-5.00\u2069 ج.م")]
     [InlineData(0L, "0.00 ج.م")]
     [InlineData(5L, "0.05 ج.م")]
-    [InlineData(long.MinValue, "-92,233,720,368,547,758.08 ج.م")]
+    [InlineData(long.MinValue, "\u2066-92,233,720,368,547,758.08\u2069 ج.م")]
     public void Format_UsesTwoDecimalsAndTheCurrency(long piastres, string expected) => MoneyFormat.Format(piastres).ShouldBe(expected);
 
     [Fact]

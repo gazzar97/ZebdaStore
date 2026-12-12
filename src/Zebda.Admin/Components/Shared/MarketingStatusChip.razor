@@ -1,0 +1,14 @@
+@* Status chip (icon + text) and the «يعمل الآن» chip when the item is live (docs/09 A10, A11). *@
+<MudChip T="string" Size="Size.Small" Color="@MarketingLabels.StatusColor(Status)" Icon="@MarketingLabels.StatusIcon(Status)" Class="status-chip">@MarketingLabels.Status(Status)</MudChip>
+@if (IsLive)
+{
+    <MudChip T="string" Size="Size.Small" Color="Color.Primary" Icon="@Icons.Material.Outlined.Bolt" Class="live-chip">@MarketingLabels.Live</MudChip>
+}
+
+@code {
+    [Parameter]
+    public MarketingStatus Status { get; set; }
+
+    [Parameter]
+    public bool IsLive { get; set; }
+}
