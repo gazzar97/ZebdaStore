@@ -1,0 +1,260 @@
+@page "/products"
+@attribute [Authorize(Policy = AdminPermissions.CatalogReadPolicy)]
+@using Zebda.Admin.Components.Dialogs
+@inject ApiCaller Caller
+@inject ApiImageUrls Images
+@inject IDialogService Dialogs
+@inject NavigationManager Navigation
+
+@* A02 — products list: filters live in the URL; bulk activation calls the single-product endpoints one by one. *@
+<PageTitle>المنتجات — زبدة</PageTitle>
+
+<MudText Typo="Typo.h4" HtmlTag="h1" GutterBottom="true">المنتجات</MudText>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mb-4">
+    <MudTextField @bind-Value="_search" Label="بحث بالاسم أو رمز العبوة" Variant="Variant.Outlined" Margin="Margin.Dense" Class="search-box" />
+    <MudSelect T="Guid?" @bind-Value="_categoryId" Label="القسم" Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true" Class="filter-category">
+        @foreach (var category in _categories)
+        {
+            <MudSelectItem T="Guid?" Value="@category.Id">@CategoryTreeView.Indented(category)</MudSelectItem>
+        }
+    </MudSelect>
+    <MudSelect T="string" @bind-Value="_activeFilter" Label="الحالة" Variant="Variant.Outlined" Margin="Margin.Dense" Class="filter-active">
+        <MudSelectItem T="string" Value="@AllValue">الكل</MudSelectItem>
+        <MudSelectItem T="string" Value="@("true")">نشط</MudSelectItem>
+        <MudSelectItem T="string" Value="@("false")">موقوف</MudSelectItem>
+    </MudSelect>
+    <MudSelect T="string" @bind-Value="_stockFilter" Label="المخزون" Variant="Variant.Outlined" Margin="Margin.Dense" Class="filter-stock">
+        <MudSelectItem T="string" Value="@AllValue">الكل</MudSelectItem>
+        <MudSelectItem T="string" Value="@nameof(StockStatus.LowStock)">مخزون منخفض</MudSelectItem>
+        <MudSelectItem T="string" Value="@nameof(StockStatus.OutOfStock)">غير متوفر</MudSelectItem>
+    </MudSelect>
+    <MudCheckBox T="bool" @bind-Value="_onSale" Label="عليه عرض" Class="filter-on-sale" />
+    <MudButton OnClick="SearchAsync" Variant="Variant.Outlined" Class="search-button">بحث</MudButton>
+    <MudSpacer />
+    <AuthorizeView Policy="@AdminPermissions.CatalogWritePolicy">
+        <MudButton OnClick="@(() => BulkAsync(true))" Variant="Variant.Outlined" Disabled="_selected.Count == 0 || _bulkRunning" Class="bulk-activate">تفعيل المحدد</MudButton>
+        <MudButton OnClick="@(() => BulkAsync(false))" Variant="Variant.Outlined" Disabled="_selected.Count == 0 || _bulkRunning" Class="bulk-deactivate">إيقاف المحدد</MudButton>
+        <MudButton OnClick="CreateAsync" Variant="Variant.Filled" Color="Color.Primary" Class="create-product">منتج جديد</MudButton>
+    </AuthorizeView>
+</MudStack>
+
+@if (_bulkSummary is not null)
+{
+    <MudAlert Severity="@(_bulkFailures.Count == 0 ? Severity.Success : Severity.Warning)" Class="mb-4 bulk-summary" ShowCloseIcon="true" CloseIconClicked="@(() => _bulkSummary = null)">
+        <MudText>@_bulkSummary</MudText>
+        @foreach (var failure in _bulkFailures)
+        {
+            <MudText Typo="Typo.body2">@failure</MudText>
+        }
+    </MudAlert>
+}
+
+<MudTable Items="_products" Loading="_loading" Hover="true" Dense="true" Class="products-table" LoadingProgressColor="Color.Primary">
+    <HeaderContent>
+        <MudTh></MudTh>
+        <MudTh>الصورة</MudTh>
+        <MudTh>المنتج</MudTh>
+        <MudTh>القسم</MudTh>
+        <MudTh>العبوات</MudTh>
+        <MudTh>السعر</MudTh>
+        <MudTh>المخزون</MudTh>
+        <MudTh>حالة المخزون</MudTh>
+        <MudTh>الحالة</MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd>
+            <MudCheckBox T="bool" Value="_selected.Contains(context.Id)" ValueChanged="@(v => Toggle(context.Id, v))" aria-label="@($"تحديد {context.Name}")" Class="row-select" />
+        </MudTd>
+        <MudTd DataLabel="الصورة">
+            @if (Images.Resolve(context.ThumbUrl) is { } thumb)
+            {
+                <img src="@thumb" alt="@context.Name" class="product-thumbnail" loading="lazy" />
+            }
+            else
+            {
+                <MudIcon Icon="@Icons.Material.Outlined.Image" Color="Color.Default" Class="product-thumbnail-empty" />
+            }
+        </MudTd>
+        <MudTd DataLabel="المنتج" Class="product-name">
+            <MudLink Href="@($"/products/{context.Id}")">@context.Name</MudLink>
+        </MudTd>
+        <MudTd DataLabel="القسم">@context.CategoryName</MudTd>
+        <MudTd DataLabel="العبوات">@context.VariantCount</MudTd>
+        <MudTd DataLabel="السعر"><span class="money">@MoneyFormat.Range(context.MinPrice, context.MaxPrice)</span></MudTd>
+        <MudTd DataLabel="المخزون">@context.TotalStock</MudTd>
+        <MudTd DataLabel="حالة المخزون">
+            <MudChip T="string" Size="Size.Small" Color="@CatalogLabels.StockColor(context.StockStatus)" Icon="@CatalogLabels.StockIcon(context.StockStatus)">@CatalogLabels.Stock(context.StockStatus)</MudChip>
+        </MudTd>
+        <MudTd DataLabel="الحالة">
+            @if (context.IsActive)
+            {
+                <MudChip T="string" Size="Size.Small" Color="Color.Success" Icon="@Icons.Material.Outlined.CheckCircle">نشط</MudChip>
+            }
+            else
+            {
+                <MudChip T="string" Size="Size.Small" Color="Color.Default" Icon="@Icons.Material.Outlined.Block">موقوف</MudChip>
+            }
+            @if (context.HasActiveSale)
+            {
+                <MudChip T="string" Size="Size.Small" Color="Color.Secondary" Icon="@Icons.Material.Outlined.LocalOffer">عرض نشط</MudChip>
+            }
+        </MudTd>
+    </RowTemplate>
+    <NoRecordsContent>
+        <MudText>لا توجد منتجات</MudText>
+    </NoRecordsContent>
+</MudTable>
+
+@if (PageCount > 1)
+{
+    <MudPagination Count="PageCount" Selected="Page" SelectedChanged="GoToPageAsync" Class="mt-4" />
+}
+
+@code {
+    private const int PageSize = 20;
+    private const string AllValue = "";
+
+    [SupplyParameterFromQuery(Name = "q")]
+    private string? Query { get; set; }
+
+    [SupplyParameterFromQuery(Name = "categoryId")]
+    private Guid? CategoryIdParameter { get; set; }
+
+    [SupplyParameterFromQuery(Name = "isActive")]
+    private bool? IsActiveParameter { get; set; }
+
+    [SupplyParameterFromQuery(Name = "onSale")]
+    private bool? OnSaleParameter { get; set; }
+
+    [SupplyParameterFromQuery(Name = "stock")]
+    private string? StockParameter { get; set; }
+
+    [SupplyParameterFromQuery(Name = "page")]
+    private int? PageParameter { get; set; }
+
+    private int Page => Math.Max(PageParameter ?? 1, 1);
+
+    private string? _search;
+    private Guid? _categoryId;
+    private string _activeFilter = AllValue;
+    private string _stockFilter = AllValue;
+    private bool _onSale;
+    private bool _loading = true;
+    private bool _bulkRunning;
+    private string? _bulkSummary;
+    private List<string> _bulkFailures = [];
+    private List<AdminCategoryResponse> _categories = [];
+    private List<AdminProductListItem> _products = [];
+    private readonly HashSet<Guid> _selected = [];
+    private int _total;
+
+    private int PageCount => (int)Math.Ceiling(_total / (double)PageSize);
+
+    private StockStatus? StockFilter =>
+        Enum.TryParse<StockStatus>(StockParameter, ignoreCase: false, out var stock) && stock != StockStatus.Available ? stock : null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var categories = await Caller.CallAsync((api, ct) => api.AdminListCategoriesAsync(ct), showError: false);
+        _categories = categories.Value?.ToList() ?? [];
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _search = Query;
+        _categoryId = CategoryIdParameter;
+        _activeFilter = IsActiveParameter is { } active ? (active ? "true" : "false") : AllValue;
+        _stockFilter = StockFilter?.ToString() ?? AllValue;
+        _onSale = OnSaleParameter == true;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        var result = await Caller.CallAsync((api, ct) => api.AdminListProductsAsync(
+            string.IsNullOrWhiteSpace(Query) ? null : Query,
+            CategoryIdParameter,
+            IsActiveParameter,
+            OnSaleParameter == true ? true : null,
+            StockFilter,
+            Page,
+            PageSize,
+            ct));
+        _products = result.Value?.Items.ToList() ?? [];
+        _total = result.Value?.TotalCount ?? 0;
+        _selected.IntersectWith(_products.Select(p => p.Id));
+        _loading = false;
+    }
+
+    // Filter state lives in the URL (docs/09 §5).
+    private Task SearchAsync()
+    {
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameters(new Dictionary<string, object?>
+        {
+            ["q"] = string.IsNullOrWhiteSpace(_search) ? null : _search.Trim(),
+            ["categoryId"] = _categoryId,
+            ["isActive"] = _activeFilter == AllValue ? null : _activeFilter,
+            ["onSale"] = _onSale ? "true" : null,
+            ["stock"] = _stockFilter == AllValue ? null : _stockFilter,
+            ["page"] = null,
+        }));
+        return Task.CompletedTask;
+    }
+
+    private Task GoToPageAsync(int page)
+    {
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("page", page));
+        return Task.CompletedTask;
+    }
+
+    private void Toggle(Guid id, bool selected)
+    {
+        if (selected)
+        {
+            _selected.Add(id);
+        }
+        else
+        {
+            _selected.Remove(id);
+        }
+    }
+
+    private async Task BulkAsync(bool activate)
+    {
+        _bulkRunning = true;
+        _bulkFailures = [];
+        var targets = _products.Where(p => _selected.Contains(p.Id)).ToList();
+        var succeeded = 0;
+        foreach (var product in targets)
+        {
+            var result = await Caller.CallAsync(
+                (api, ct) => activate ? api.AdminActivateProductAsync(product.Id, ct) : api.AdminDeactivateProductAsync(product.Id, ct),
+                showError: false);
+            if (result.Ok)
+            {
+                succeeded++;
+            }
+            else
+            {
+                _bulkFailures.Add($"{product.Name}: {result.Problem?.Title ?? ApiCaller.GenericError}");
+            }
+        }
+
+        _bulkSummary = activate ? $"تم تفعيل {succeeded} من {targets.Count}" : $"تم إيقاف {succeeded} من {targets.Count}";
+        _selected.Clear();
+        _bulkRunning = false;
+        await LoadAsync();
+    }
+
+    private async Task CreateAsync()
+    {
+        var parameters = new DialogParameters<ProductCreateDialog> { { d => d.Categories, _categories } };
+        var dialog = await Dialogs.ShowAsync<ProductCreateDialog>("منتج جديد", parameters, new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
+        if (await dialog.Result is { Canceled: false, Data: Guid id })
+        {
+            Navigation.NavigateTo($"/products/{id}");
+        }
+    }
+}

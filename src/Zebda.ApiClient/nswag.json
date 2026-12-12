@@ -60,7 +60,17 @@
         "ZebdaApiClient.UpdateAdminUser",
         "ZebdaApiClient.GetRole",
         "ZebdaApiClient.CreateRole",
-        "ZebdaApiClient.UpdateRole"
+        "ZebdaApiClient.UpdateRole",
+        "ZebdaApiClient.AdminGetCategory",
+        "ZebdaApiClient.AdminCreateCategory",
+        "ZebdaApiClient.AdminUpdateCategory",
+        "ZebdaApiClient.AdminGetProduct",
+        "ZebdaApiClient.AdminCreateProduct",
+        "ZebdaApiClient.AdminUpdateProduct",
+        "ZebdaApiClient.AdminCreateVariant",
+        "ZebdaApiClient.AdminGetVariant",
+        "ZebdaApiClient.AdminUpdateVariant",
+        "ZebdaApiClient.AdminSetVariantPrice"
       ],
       "generateResponseClasses": true,
       "responseClass": "SwaggerResponse",

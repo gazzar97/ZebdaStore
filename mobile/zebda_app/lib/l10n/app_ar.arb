@@ -158,23 +158,9 @@
   "@continueAction": {
     "description": "M04 button that saves the profile (PUT /me)."
   },
-  "homeGreeting": "مرحباً، {name}",
-  "@homeGreeting": {
-    "description": "Home placeholder greeting with the customer's name.",
-    "placeholders": {
-      "name": {
-        "type": "String",
-        "example": "أحمد علي"
-      }
-    }
-  },
-  "homeGreetingNoName": "مرحباً",
-  "@homeGreetingNoName": {
-    "description": "Home placeholder greeting when no name is known."
-  },
   "myAccount": "حسابي",
   "@myAccount": {
-    "description": "Home button and app bar title of the account screen (M22)."
+    "description": "Account tab label (bottom bar) and app bar title of the account screen (M22)."
   },
   "profileSaved": "تم حفظ بياناتك",
   "@profileSaved": {
@@ -311,5 +297,213 @@
   "addressNotFound": "العنوان غير موجود",
   "@addressNotFound": {
     "description": "Address form opened for an id that is not in the customer's list."
+  },
+  "moneyAmount": "{amount} ج.م",
+  "@moneyAmount": {
+    "description": "Money display (docs/13 §10): formatted amount with two decimals, then the currency.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "1,250.00"
+      }
+    }
+  },
+  "navHome": "الرئيسية",
+  "@navHome": {
+    "description": "Bottom bar: Home tab (M05)."
+  },
+  "navCategories": "الأقسام",
+  "@navCategories": {
+    "description": "Bottom bar: Categories tab (M08a) and its app bar title."
+  },
+  "searchHint": "ابحث عن منتج",
+  "@searchHint": {
+    "description": "Hint of the search field on Home (M05) and Search (M07)."
+  },
+  "homeOnSale": "العروض",
+  "@homeOnSale": {
+    "description": "Home section and listing title for products on sale."
+  },
+  "homeNewest": "وصل حديثاً",
+  "@homeNewest": {
+    "description": "Home section and listing title for the newest products."
+  },
+  "seeAll": "عرض الكل",
+  "@seeAll": {
+    "description": "Link at the end of a home section header that opens the full listing."
+  },
+  "seeAllSemantics": "عرض كل {section}",
+  "@seeAllSemantics": {
+    "description": "Semantic label of the «see all» link of a home section.",
+    "placeholders": {
+      "section": {
+        "type": "String",
+        "example": "العروض"
+      }
+    }
+  },
+  "homeEmpty": "لا توجد منتجات حالياً",
+  "@homeEmpty": {
+    "description": "Home empty state when the catalog has no categories and no products."
+  },
+  "categoriesEmpty": "لا توجد أقسام حالياً",
+  "@categoriesEmpty": {
+    "description": "Categories tab (M08a) empty state."
+  },
+  "productsTitle": "المنتجات",
+  "@productsTitle": {
+    "description": "Generic product listing title (M06)."
+  },
+  "allChip": "الكل",
+  "@allChip": {
+    "description": "First sub-category chip on a category listing: all products of the category."
+  },
+  "sortTooltip": "ترتيب المنتجات",
+  "@sortTooltip": {
+    "description": "Tooltip/semantic label of the sort menu button on M06."
+  },
+  "sortNewest": "الأحدث",
+  "@sortNewest": {
+    "description": "Sort option: newest first."
+  },
+  "sortPriceAsc": "السعر من الأقل",
+  "@sortPriceAsc": {
+    "description": "Sort option: price ascending."
+  },
+  "sortPriceDesc": "السعر من الأعلى",
+  "@sortPriceDesc": {
+    "description": "Sort option: price descending."
+  },
+  "listingEmpty": "لا توجد منتجات هنا حالياً",
+  "@listingEmpty": {
+    "description": "Empty state of a product listing (M06)."
+  },
+  "loadMoreFailed": "تعذّر تحميل المزيد من المنتجات",
+  "@loadMoreFailed": {
+    "description": "Footer message when loading the next page of a listing failed."
+  },
+  "searchNoResults": "لا توجد نتائج لـ \"{query}\"",
+  "@searchNoResults": {
+    "description": "Search (M07) empty state for a query without results.",
+    "placeholders": {
+      "query": {
+        "type": "String",
+        "example": "جبنة"
+      }
+    }
+  },
+  "searchMinLength": "اكتب حرفين على الأقل للبحث",
+  "@searchMinLength": {
+    "description": "Search (M07) hint when the query is shorter than 2 characters and there is no history."
+  },
+  "recentSearches": "عمليات البحث الأخيرة",
+  "@recentSearches": {
+    "description": "Search (M07) recent searches header."
+  },
+  "clearAll": "مسح الكل",
+  "@clearAll": {
+    "description": "Button that clears all recent searches."
+  },
+  "removeRecentSearch": "حذف \"{query}\" من عمليات البحث الأخيرة",
+  "@removeRecentSearch": {
+    "description": "Semantic label of the remove button of one recent search.",
+    "placeholders": {
+      "query": {
+        "type": "String",
+        "example": "جبنة"
+      }
+    }
+  },
+  "clearSearch": "مسح نص البحث",
+  "@clearSearch": {
+    "description": "Semantic label of the clear button in the search field."
+  },
+  "multipleSizes": "أحجام متعددة",
+  "@multipleSizes": {
+    "description": "Product card note when the product has more than one variant."
+  },
+  "stockAvailable": "متوفر",
+  "@stockAvailable": {
+    "description": "Stock status Available."
+  },
+  "stockLow": "كمية محدودة",
+  "@stockLow": {
+    "description": "Stock status LowStock."
+  },
+  "stockOut": "غير متوفر",
+  "@stockOut": {
+    "description": "Stock status OutOfStock."
+  },
+  "productUnavailable": "المنتج غير متاح",
+  "@productUnavailable": {
+    "description": "Product details (M08) state when the product is unknown or no longer visible (404)."
+  },
+  "noImage": "لا توجد صورة",
+  "@noImage": {
+    "description": "Semantic label of the image placeholder when a product or category has no image."
+  },
+  "productImageOf": "صورة {index} من {count}",
+  "@productImageOf": {
+    "description": "Semantic label of the product image carousel page indicator.",
+    "placeholders": {
+      "index": {
+        "type": "int",
+        "example": "1"
+      },
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "productCardSemantics": "{name}، {price}",
+  "@productCardSemantics": {
+    "description": "Start of a product card semantic label: name and displayed price (then semanticsAppend adds multiple sizes and a non-Available stock status).",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "جبنة بيضاء"
+      },
+      "price": {
+        "type": "String",
+        "example": "39.00 ج.م"
+      }
+    }
+  },
+  "priceBefore": "بدلاً من {price}",
+  "@priceBefore": {
+    "description": "Semantic label of the struck-through list price next to a sale price.",
+    "placeholders": {
+      "price": {
+        "type": "String",
+        "example": "45.00 ج.م"
+      }
+    }
+  },
+  "variantsLabel": "الحجم",
+  "@variantsLabel": {
+    "description": "Product details (M08) label above the variant chips."
+  },
+  "descriptionTitle": "الوصف",
+  "@descriptionTitle": {
+    "description": "Product details (M08) description header."
+  },
+  "sortRelevance": "الأكثر صلة",
+  "@sortRelevance": {
+    "description": "Sort option: relevance (search results only)."
+  },
+  "semanticsAppend": "{text}، {extra}",
+  "@semanticsAppend": {
+    "description": "Appends one more part to a semantic label with the Arabic comma, e.g. «جبنة بيضاء، 39.00 ج.م، غير متوفر».",
+    "placeholders": {
+      "text": {
+        "type": "String",
+        "example": "جبنة بيضاء، 39.00 ج.م"
+      },
+      "extra": {
+        "type": "String",
+        "example": "غير متوفر"
+      }
+    }
   }
 }

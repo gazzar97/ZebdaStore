@@ -7,11 +7,13 @@ import 'package:zebda_app/core/platform/app_platform.dart';
 import 'package:zebda_app/features/auth/data/token_refresher.dart';
 import 'package:zebda_app/features/auth/presentation/otp_screen.dart';
 import 'package:zebda_app/features/auth/presentation/phone_entry_screen.dart';
-import 'package:zebda_app/features/catalog/presentation/home_placeholder_screen.dart';
+import 'package:zebda_app/features/catalog/presentation/home_screen.dart';
+import 'package:zebda_app/features/catalog/presentation/product_details_screen.dart';
 import 'package:zebda_app/features/group_order/presentation/join_placeholder_screen.dart';
 import 'package:zebda_app/features/profile/presentation/complete_profile_screen.dart';
 import 'package:zebda_app/features/profile/presentation/profile_screen.dart';
 
+import '../support/catalog_fakes.dart';
 import '../support/fakes.dart';
 import '../support/mocks.dart';
 import '../support/pump_app.dart';
@@ -74,11 +76,11 @@ void main() {
     await tester.pump();
     await tester.tap(find.byKey(const Key('profile-submit')));
     await tester.pumpAndSettle();
-    expect(find.byType(HomePlaceholderScreen), findsOneWidget);
+    expect(find.byType(HomeScreen), findsOneWidget);
     expect(currentLocation(container), '/home');
-    expect(find.text('مرحباً، أحمد علي'), findsOneWidget);
+    expect(signedInName(tester), 'أحمد علي');
 
-    await tester.tap(find.byKey(const Key('home-account')));
+    await tester.tap(find.byKey(const Key('nav-account')));
     await tester.pumpAndSettle();
     expect(find.byType(ProfileScreen), findsOneWidget);
   });
@@ -146,7 +148,7 @@ void main() {
     expect(find.text('الصفحة غير موجودة'), findsOneWidget);
     await tester.tap(find.text('العودة إلى الرئيسية'));
     await tester.pumpAndSettle();
-    expect(find.byType(HomePlaceholderScreen), findsOneWidget);
+    expect(find.byType(HomeScreen), findsOneWidget);
   });
 
   testWidgets('server revoking the session (refresh_invalid) lands on /login '
@@ -168,7 +170,7 @@ void main() {
       tokenStore: tokens,
     );
     await tester.pumpAndSettle();
-    expect(find.byType(HomePlaceholderScreen), findsOneWidget);
+    expect(find.byType(HomeScreen), findsOneWidget);
 
     await container.read(tokenRefresherProvider).refresh();
     await tester.pumpAndSettle();
@@ -178,17 +180,39 @@ void main() {
     expect(tokens.refreshToken, isNull);
   });
 
-  testWidgets('home placeholder without a name greets generically', (
-    tester,
-  ) async {
-    stubSignedIn(profile, me: testMe(fullName: '', profileComplete: true));
-    await pumpZebdaApp(
+  testWidgets('deep link /products/<id> (authenticated) opens details; back '
+      'goes home (P2 AC 10)', (tester) async {
+    final catalog = MockCatalogRepository();
+    stubCatalog(catalog);
+    when(() => catalog.getProduct('p-1'))
+        .thenAnswer((_) async => testDetails());
+    stubSignedIn(profile);
+
+    final container = await pumpZebdaApp(
       tester,
       profileRepository: profile,
       tokenStore: InMemoryTokenStore(accessToken: 'a', refreshToken: 'r'),
+      catalogRepository: catalog,
+      location: AppRoutes.productPath('p-1'),
     );
     await tester.pumpAndSettle();
+    expect(find.byType(ProductDetailsScreen), findsOneWidget);
+    expect(currentLocation(container), '/products/p-1');
+    expect(find.byType(NavigationBar), findsNothing, reason: 'full screen');
 
-    expect(find.text('مرحباً'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(currentLocation(container), '/home');
+  });
+
+  testWidgets('deep link to a product while signed out returns to it after '
+      'sign-in', (tester) async {
+    final container = await pumpZebdaApp(
+      tester,
+      location: AppRoutes.productPath('p-1'),
+    );
+    await tester.pumpAndSettle();
+    expect(currentLocation(container), '/login?from=%2Fproducts%2Fp-1');
   });
 }

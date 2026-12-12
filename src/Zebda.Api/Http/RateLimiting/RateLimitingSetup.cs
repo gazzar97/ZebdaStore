@@ -8,7 +8,7 @@ namespace Zebda.Api.Http.RateLimiting;
 
 /// <summary>
 /// Global fixed-window limiter per user (or client IP) plus per-IP named policies (docs/06 §5);
-/// <c>/health/*</c> is never limited.
+/// <c>/health/*</c> and the image endpoint (own <c>images</c> policy; image widgets send no token, carrier NAT) skip the global limiter.
 /// </summary>
 public static class RateLimitingSetup
 {
@@ -40,6 +40,13 @@ public static class RateLimitingSetup
                 if (context.Request.Path.StartsWithSegments("/health", StringComparison.OrdinalIgnoreCase))
                 {
                     return RateLimitPartition.GetNoLimiter("health");
+                }
+
+                // Only the matched image endpoint (its own per-IP "images" policy) skips the global limiter; unmatched paths
+                // under /api/v1/images stay limited.
+                if (context.GetEndpoint()?.Metadata.GetMetadata<EnableRateLimitingAttribute>()?.PolicyName == RateLimitPolicies.Images)
+                {
+                    return RateLimitPartition.GetNoLimiter("images");
                 }
 
                 var settings = context.RequestServices.GetRequiredService<IOptions<RateLimitingOptions>>().Value;

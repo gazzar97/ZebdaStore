@@ -123,6 +123,18 @@ abstract final class AppSizes {
   static const double borderWidth = 1;
   static const double progressStrokeWidth = 2;
   static const double linearProgressHeight = 4;
+
+  /// Square product/category thumbnail in lists.
+  static const double thumbnail = 56;
+
+  /// Square image preview tile (editors).
+  static const double imagePreview = 120;
+
+  /// Width of a product card in horizontal strips (home sections).
+  static const double productCardWidth = 160;
+
+  /// Circular category image (home strip, categories grid).
+  static const double categoryAvatar = 64;
 }
 
 /// `typography` scalars. The type scale itself is the rendered Material 3

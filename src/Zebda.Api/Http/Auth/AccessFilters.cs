@@ -44,6 +44,23 @@ public static class AccessEndpointExtensions
         return builder;
     }
 
+    /// <summary>Admin token required plus <b>every</b> permission in <paramref name="permissions"/> (e.g. write + pricing).</summary>
+    public static TBuilder RequireAdmin<TBuilder>(this TBuilder builder, params string[] permissions)
+        where TBuilder : IEndpointConventionBuilder
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        ArgumentNullException.ThrowIfNull(permissions);
+        if (permissions.Length == 0)
+        {
+            return builder.RequireAdmin(permission: null);
+        }
+
+        builder.RequireAuthorization(permissions.Select(AuthPolicies.ForPermission).ToArray());
+        builder.WithMetadata(new BearerSchemeMetadata(AuthSchemes.Admin));
+        builder.AddEndpointFilter(new AdminAccessFilter(allowPendingPasswordChange: false));
+        return builder;
+    }
+
     /// <summary>The <c>sub</c> claim as a GUID.</summary>
     public static Guid? GetSubjectId(this ClaimsPrincipal user) =>
         Guid.TryParse(user?.FindFirstValue(IdentityClaims.Subject), out var id) ? id : null;

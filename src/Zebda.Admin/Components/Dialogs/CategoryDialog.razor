@@ -1,0 +1,127 @@
+@inject ApiCaller Caller
+
+@* Add (ParentId preset) or edit a category: name, slug, parent (valid parents only), image; edit uses If-Match. *@
+<MudDialog Class="category-dialog">
+    <TitleContent>
+        <MudText Typo="Typo.h6">@(Id is null ? "إضافة قسم" : "تعديل قسم")</MudText>
+    </TitleContent>
+    <DialogContent>
+        @if (_loading)
+        {
+            <MudProgressLinear Indeterminate="true" />
+        }
+        else
+        {
+            <MudTextField @bind-Value="_name" Label="اسم القسم" Class="field-name" Error="@_errors.Has("name")" ErrorText="@_errors.Of("name")" />
+            <MudTextField @bind-Value="_slug" Label="المعرّف النصي (اختياري، حروف إنجليزية صغيرة وأرقام وشرطات)" Class="field-slug" Error="@_errors.Has("slug")" ErrorText="@_errors.Of("slug")" />
+            <MudSelect T="Guid?" @bind-Value="_parentId" Label="القسم الأب" Clearable="true" Class="field-parent" Error="@_errors.Has("parentId")" ErrorText="@_errors.Of("parentId")">
+                <MudSelectItem T="Guid?" Value="@((Guid?)null)">بدون (قسم رئيسي)</MudSelectItem>
+                @foreach (var parent in ValidParents)
+                {
+                    <MudSelectItem T="Guid?" Value="@parent.Id">@CategoryTreeView.Indented(parent)</MudSelectItem>
+                }
+            </MudSelect>
+            <MudText Typo="Typo.subtitle2" Class="mt-4">صورة القسم</MudText>
+            <ImageUploader Images="_image" ImagesChanged="SetImage" Max="1" RemoveLabel="إزالة الصورة" />
+            @if (_errors.Has("imageId"))
+            {
+                <MudText Color="Color.Error" Typo="Typo.body2">@_errors.Of("imageId")</MudText>
+            }
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">إلغاء</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="SaveAsync" Disabled="_loading || _saving" Class="save-category">حفظ</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter]
+    public IReadOnlyList<AdminCategoryResponse> Categories { get; set; } = [];
+
+    [Parameter]
+    public Guid? Id { get; set; }
+
+    [Parameter]
+    public Guid? ParentId { get; set; }
+
+    private bool _loading;
+    private bool _saving;
+    private string _etag = string.Empty;
+    private string _name = string.Empty;
+    private string? _slug;
+    private Guid? _parentId;
+    private List<ImageUrls> _image = [];
+    private FieldErrors _errors = FieldErrors.None;
+
+    /// <summary>Only parents that keep the tree within 3 levels and never under the category itself.</summary>
+    public IReadOnlyList<AdminCategoryResponse> ValidParents => CategoryTreeView.ValidParents(Categories, Id);
+
+    protected override async Task OnInitializedAsync()
+    {
+        _parentId = ParentId;
+        if (Id is { } id)
+        {
+            _loading = true;
+            await LoadAsync(id);
+            _loading = false;
+        }
+    }
+
+    private async Task LoadAsync(Guid id)
+    {
+        var loaded = await Caller.CallAsync((api, ct) => api.AdminGetCategoryAsync(id, ct));
+        if (loaded.Value is { } response)
+        {
+            _etag = AdminFormat.ETagOf(response);
+            var category = response.Result;
+            _name = category.Name;
+            _slug = category.Slug;
+            _parentId = category.ParentId;
+            _image = category.ImageId is { } imageId && category.ImageUrl is { } thumb
+                ? [new ImageUrls { Id = imageId, ThumbUrl = thumb, MediumUrl = thumb, LargeUrl = thumb }]
+                : [];
+        }
+    }
+
+    private void SetImage(IReadOnlyList<ImageUrls> images) => _image = images.TakeLast(1).ToList();
+
+    private async Task SaveAsync()
+    {
+        _saving = true;
+        try
+        {
+            var request = new CategoryRequest
+            {
+                Name = _name,
+                Slug = string.IsNullOrWhiteSpace(_slug) ? null : _slug.Trim(),
+                ParentId = _parentId,
+                ImageId = _image.FirstOrDefault()?.Id,
+            };
+            ApiCall<SwaggerResponse<AdminCategoryResponse>> result = Id is { } id
+                ? await Caller.CallAsync((api, ct) => api.AdminUpdateCategoryAsync(id, _etag, request, ct))
+                : await Caller.CallAsync((api, ct) => api.AdminCreateCategoryAsync(request, ct));
+            if (result.Ok)
+            {
+                Caller.Success("تم حفظ القسم");
+                MudDialog.Close(DialogResult.Ok(true));
+                return;
+            }
+
+            _errors = FieldErrors.From(result.Problem);
+            if (result.Problem?.Status == 412 && Id is { } reloadId)
+            {
+                await LoadAsync(reloadId);
+            }
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+}

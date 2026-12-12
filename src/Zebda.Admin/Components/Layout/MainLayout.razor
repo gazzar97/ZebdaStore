@@ -27,6 +27,10 @@
         <MudDrawer @bind-Open="_drawerOpen" ClipMode="DrawerClipMode.Always" Elevation="0" Class="admin-drawer">
             <MudNavMenu>
                 <MudNavLink Href="/" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Dashboard">الرئيسية</MudNavLink>
+                <AuthorizeView Policy="@AdminPermissions.CatalogReadPolicy">
+                    <MudNavLink Href="/products" Icon="@Icons.Material.Filled.Inventory2" Class="nav-products">المنتجات</MudNavLink>
+                    <MudNavLink Href="/categories" Icon="@Icons.Material.Filled.Category" Class="nav-categories">الأقسام</MudNavLink>
+                </AuthorizeView>
                 <AuthorizeView Policy="@AdminPermissions.AdminsManagePolicy">
                     <MudNavGroup Title="المستخدمون والصلاحيات" Icon="@Icons.Material.Filled.ManageAccounts" Expanded="true" Class="nav-admins">
                         <MudNavLink Href="/admin-users">المستخدمون</MudNavLink>

@@ -66,7 +66,4 @@ public static class AdminAuthEndpoints
 
         return api;
     }
-
-    internal static RouteHandlerBuilder ProducesAdminProblems(this RouteHandlerBuilder builder) =>
-        builder.ProducesProblem(StatusCodes.Status401Unauthorized).ProducesProblem(StatusCodes.Status403Forbidden);
 }

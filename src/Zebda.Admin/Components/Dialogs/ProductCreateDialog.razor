@@ -1,0 +1,66 @@
+@inject ApiCaller Caller
+
+@* A02 «منتج جديد»: name, category, description → the new (inactive) product id. *@
+<MudDialog Class="product-create-dialog">
+    <TitleContent>
+        <MudText Typo="Typo.h6">منتج جديد</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudTextField @bind-Value="_name" Label="اسم المنتج" Class="field-name" Error="@Errors.Has("name")" ErrorText="@Errors.Of("name")" />
+        <MudSelect T="Guid?" @bind-Value="_categoryId" Label="القسم" Class="field-category" Error="@Errors.Has("categoryId")" ErrorText="@Errors.Of("categoryId")">
+            @foreach (var category in Categories)
+            {
+                <MudSelectItem T="Guid?" Value="@category.Id">@CategoryTreeView.Indented(category)</MudSelectItem>
+            }
+        </MudSelect>
+        <MudTextField @bind-Value="_description" Label="الوصف" Lines="3" Class="field-description" Error="@Errors.Has("description")" ErrorText="@Errors.Of("description")" />
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">إلغاء</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="SaveAsync" Disabled="_saving" Class="save-product">إضافة</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter]
+    public IReadOnlyList<AdminCategoryResponse> Categories { get; set; } = [];
+
+    private string _name = string.Empty;
+    private Guid? _categoryId;
+    private string? _description;
+    private bool _saving;
+    private FieldErrors Errors { get; set; } = FieldErrors.None;
+
+    private async Task SaveAsync()
+    {
+        _saving = true;
+        try
+        {
+            if (_categoryId is null)
+            {
+                Errors = FieldErrors.Single("categoryId", "اختر القسم");
+                return;
+            }
+
+            var request = new ProductRequest { Name = _name, CategoryId = _categoryId.Value, Description = string.IsNullOrWhiteSpace(_description) ? null : _description };
+            var result = await Caller.CallAsync((api, ct) => api.AdminCreateProductAsync(request, ct));
+            if (result.Value is { } created)
+            {
+                Caller.Success("تمت إضافة المنتج");
+                MudDialog.Close(DialogResult.Ok(created.Result.Id));
+                return;
+            }
+
+            Errors = FieldErrors.From(result.Problem);
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+}

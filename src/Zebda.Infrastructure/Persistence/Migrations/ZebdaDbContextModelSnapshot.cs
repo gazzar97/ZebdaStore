@@ -21,7 +21,400 @@ namespace Zebda.Infrastructure.Persistence.Migrations
                 .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
+            NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "pg_trgm");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+            modelBuilder.Entity("Zebda.Domain.Catalog.CatalogImage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedByAdminId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_admin_id");
+
+                    b.Property<int>("OriginalHeight")
+                        .HasColumnType("integer")
+                        .HasColumnName("original_height");
+
+                    b.Property<int>("OriginalWidth")
+                        .HasColumnType("integer")
+                        .HasColumnName("original_width");
+
+                    b.Property<byte[]>("Sha256")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("sha256");
+
+                    b.Property<int>("SourceByteLength")
+                        .HasColumnType("integer")
+                        .HasColumnName("source_byte_length");
+
+                    b.Property<string>("SourceContentType")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("source_content_type");
+
+                    b.HasKey("Id")
+                        .HasName("pk_images");
+
+                    b.HasIndex("Sha256")
+                        .IsUnique()
+                        .HasDatabaseName("ux_images_sha256");
+
+                    b.ToTable("images", "catalog", t =>
+                        {
+                            t.HasCheckConstraint("ck_images_source_content_type", "source_content_type IN ('image/jpeg', 'image/png', 'image/webp')");
+                        });
+                });
+
+            modelBuilder.Entity("Zebda.Domain.Catalog.CatalogImageRendition", b =>
+                {
+                    b.Property<Guid>("ImageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("image_id");
+
+                    b.Property<string>("Size")
+                        .HasColumnType("text")
+                        .HasColumnName("size");
+
+                    b.Property<int>("ByteLength")
+                        .HasColumnType("integer")
+                        .HasColumnName("byte_length");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("data");
+
+                    b.Property<int>("Height")
+                        .HasColumnType("integer")
+                        .HasColumnName("height");
+
+                    b.Property<int>("Width")
+                        .HasColumnType("integer")
+                        .HasColumnName("width");
+
+                    b.HasKey("ImageId", "Size")
+                        .HasName("pk_image_renditions");
+
+                    b.ToTable("image_renditions", "catalog", t =>
+                        {
+                            t.HasCheckConstraint("ck_image_renditions_size", "size IN ('thumb', 'medium', 'large')");
+                        });
+                });
+
+            modelBuilder.Entity("Zebda.Domain.Catalog.Category", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("ImageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("image_id");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.Property<Guid?>("ParentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("parent_id");
+
+                    b.Property<string>("Slug")
+                        .HasColumnType("text")
+                        .HasColumnName("slug");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_categories");
+
+                    b.HasIndex("ImageId")
+                        .HasDatabaseName("ix_categories_image_id");
+
+                    b.HasIndex("Slug")
+                        .IsUnique()
+                        .HasDatabaseName("ux_categories_slug")
+                        .HasFilter("slug IS NOT NULL");
+
+                    b.HasIndex("ParentId", "SortOrder")
+                        .HasDatabaseName("ix_categories_parent_id_sort_order");
+
+                    b.ToTable("categories", "catalog");
+                });
+
+            modelBuilder.Entity("Zebda.Domain.Catalog.Product", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CategoryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("category_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text")
+                        .HasColumnName("description");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.Property<string>("NameNormalized")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name_normalized");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_products");
+
+                    b.HasIndex("CategoryId")
+                        .HasDatabaseName("ix_products_category_id");
+
+                    b.HasIndex("NameNormalized")
+                        .HasDatabaseName("ix_products_name_normalized_trgm");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("NameNormalized"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("NameNormalized"), new[] { "gin_trgm_ops" });
+
+                    b.HasIndex("IsActive", "CreatedAt")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("ix_products_is_active_created_at");
+
+                    b.ToTable("products", "catalog");
+                });
+
+            modelBuilder.Entity("Zebda.Domain.Catalog.ProductImage", b =>
+                {
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("product_id");
+
+                    b.Property<Guid>("ImageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("image_id");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.HasKey("ProductId", "ImageId")
+                        .HasName("pk_product_images");
+
+                    b.HasIndex("ImageId")
+                        .HasDatabaseName("ix_product_images_image_id");
+
+                    b.ToTable("product_images", "catalog");
+                });
+
+            modelBuilder.Entity("Zebda.Domain.Catalog.ProductVariant", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<int>("LowStockThreshold")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(5)
+                        .HasColumnName("low_stock_threshold");
+
+                    b.Property<int?>("MaxPerOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_per_order");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.Property<long>("Price")
+                        .HasColumnType("bigint")
+                        .HasColumnName("price");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("product_id");
+
+                    b.Property<DateTimeOffset?>("SaleEndsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("sale_ends_at");
+
+                    b.Property<long?>("SalePrice")
+                        .HasColumnType("bigint")
+                        .HasColumnName("sale_price");
+
+                    b.Property<DateTimeOffset?>("SaleStartsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("sale_starts_at");
+
+                    b.Property<string>("Sku")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("sku");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.Property<int>("StockQty")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("stock_qty");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_product_variants");
+
+                    b.HasIndex("ProductId")
+                        .HasDatabaseName("ix_product_variants_product_id");
+
+                    b.HasIndex("Sku")
+                        .IsUnique()
+                        .HasDatabaseName("ux_product_variants_sku");
+
+                    b.ToTable("product_variants", "catalog", t =>
+                        {
+                            t.HasCheckConstraint("ck_product_variants_low_stock_threshold", "low_stock_threshold >= 0");
+
+                            t.HasCheckConstraint("ck_product_variants_max_per_order", "max_per_order BETWEEN 1 AND 999");
+
+                            t.HasCheckConstraint("ck_product_variants_price", "price > 0");
+
+                            t.HasCheckConstraint("ck_product_variants_sale_dates", "sale_price IS NOT NULL OR (sale_starts_at IS NULL AND sale_ends_at IS NULL)");
+
+                            t.HasCheckConstraint("ck_product_variants_sale_price", "sale_price IS NULL OR (sale_price > 0 AND sale_price < price)");
+
+                            t.HasCheckConstraint("ck_product_variants_sale_window", "sale_starts_at IS NULL OR sale_ends_at IS NULL OR sale_starts_at < sale_ends_at");
+
+                            t.HasCheckConstraint("ck_product_variants_stock_qty", "stock_qty >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Zebda.Domain.Catalog.StockMovement", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("AdminUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("admin_user_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("Delta")
+                        .HasColumnType("integer")
+                        .HasColumnName("delta");
+
+                    b.Property<string>("Note")
+                        .HasColumnType("text")
+                        .HasColumnName("note");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("reason");
+
+                    b.Property<Guid?>("ReferenceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reference_id");
+
+                    b.Property<int>("StockAfter")
+                        .HasColumnType("integer")
+                        .HasColumnName("stock_after");
+
+                    b.Property<Guid>("VariantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("variant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_stock_movements");
+
+                    b.HasIndex("VariantId", "CreatedAt")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("ix_stock_movements_variant_id_created_at");
+
+                    b.ToTable("stock_movements", "catalog", t =>
+                        {
+                            t.HasCheckConstraint("ck_stock_movements_delta", "delta <> 0");
+
+                            t.HasCheckConstraint("ck_stock_movements_reason", "reason IN ('Restock', 'Damaged', 'Correction', 'Other', 'OrderPlaced', 'OrderCancelled', 'OrderReturned')");
+                        });
+                });
 
             modelBuilder.Entity("Zebda.Domain.Identity.AdminRefreshToken", b =>
                 {
@@ -671,6 +1064,78 @@ namespace Zebda.Infrastructure.Persistence.Migrations
                     b.ToTable("outbox_messages", "platform");
                 });
 
+            modelBuilder.Entity("Zebda.Domain.Catalog.CatalogImageRendition", b =>
+                {
+                    b.HasOne("Zebda.Domain.Catalog.CatalogImage", null)
+                        .WithMany()
+                        .HasForeignKey("ImageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_image_renditions_images_image_id");
+                });
+
+            modelBuilder.Entity("Zebda.Domain.Catalog.Category", b =>
+                {
+                    b.HasOne("Zebda.Domain.Catalog.CatalogImage", null)
+                        .WithMany()
+                        .HasForeignKey("ImageId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_categories_images_image_id");
+
+                    b.HasOne("Zebda.Domain.Catalog.Category", null)
+                        .WithMany()
+                        .HasForeignKey("ParentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_categories_categories_parent_id");
+                });
+
+            modelBuilder.Entity("Zebda.Domain.Catalog.Product", b =>
+                {
+                    b.HasOne("Zebda.Domain.Catalog.Category", null)
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_products_categories_category_id");
+                });
+
+            modelBuilder.Entity("Zebda.Domain.Catalog.ProductImage", b =>
+                {
+                    b.HasOne("Zebda.Domain.Catalog.CatalogImage", null)
+                        .WithMany()
+                        .HasForeignKey("ImageId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_product_images_images_image_id");
+
+                    b.HasOne("Zebda.Domain.Catalog.Product", null)
+                        .WithMany("Images")
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_product_images_products_product_id");
+                });
+
+            modelBuilder.Entity("Zebda.Domain.Catalog.ProductVariant", b =>
+                {
+                    b.HasOne("Zebda.Domain.Catalog.Product", null)
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_product_variants_products_product_id");
+                });
+
+            modelBuilder.Entity("Zebda.Domain.Catalog.StockMovement", b =>
+                {
+                    b.HasOne("Zebda.Domain.Catalog.ProductVariant", null)
+                        .WithMany()
+                        .HasForeignKey("VariantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_stock_movements_product_variants_variant_id");
+                });
+
             modelBuilder.Entity("Zebda.Domain.Identity.AdminRefreshToken", b =>
                 {
                     b.HasOne("Zebda.Domain.Identity.AdminUser", null)
@@ -736,6 +1201,11 @@ namespace Zebda.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_refresh_tokens_customers_customer_id");
+                });
+
+            modelBuilder.Entity("Zebda.Domain.Catalog.Product", b =>
+                {
+                    b.Navigation("Images");
                 });
 
             modelBuilder.Entity("Zebda.Domain.Identity.AdminRole", b =>

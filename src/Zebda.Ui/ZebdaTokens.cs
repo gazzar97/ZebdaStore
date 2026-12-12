@@ -142,6 +142,10 @@ public static class ZebdaTokens
         public const string BorderWidth = "1px";
         public const string ProgressStrokeWidth = "2px";
         public const string LinearProgressHeight = "4px";
+        public const string Thumbnail = "56px";
+        public const string ImagePreview = "120px";
+        public const string ProductCardWidth = "160px";
+        public const string CategoryAvatar = "64px";
     }
 }
 

@@ -2,7 +2,7 @@ namespace Zebda.Api.Http.RateLimiting;
 
 /// <summary>
 /// Named rate-limit policies (docs/06 §5). P1 implements the per-IP policies <see cref="OtpRequest"/>,
-/// <see cref="OtpVerify"/> and <see cref="AdminLogin"/>; the others are reserved for later phases.
+/// <see cref="OtpVerify"/> and <see cref="AdminLogin"/>, P2 adds <see cref="Images"/>; the others are reserved for later phases.
 /// </summary>
 public static class RateLimitPolicies
 {
@@ -14,6 +14,9 @@ public static class RateLimitPolicies
     public const string CartAndQuote = "cart-quote";
     public const string Checkout = "checkout";
 
+    /// <summary><c>GET /images/{id}/{size}</c>; its path is exempt from the global limiter.</summary>
+    public const string Images = "images";
+
     /// <summary>Per-IP fixed-window policies with their default limits (configurable under <c>RateLimiting:Policies:&lt;name&gt;</c>).</summary>
     public static IReadOnlyDictionary<string, (int PermitLimit, int WindowSeconds)> PerIpDefaults { get; } =
         new Dictionary<string, (int, int)>(StringComparer.Ordinal)
@@ -21,5 +24,6 @@ public static class RateLimitPolicies
             [OtpRequest] = (20, 3600),
             [OtpVerify] = (30, 3600),
             [AdminLogin] = (10, 900),
+            [Images] = (1200, 60),
         };
 }

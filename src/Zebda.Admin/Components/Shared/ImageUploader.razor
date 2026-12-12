@@ -1,0 +1,141 @@
+@using Microsoft.AspNetCore.Components.Forms
+@inject ApiCaller Caller
+@inject ApiImageUrls ImageUrls
+
+@* A03 images: upload (JPEG/PNG/WebP ≤ 5 MB, checked here for UX; the API enforces it), ordered tiles, move/remove.
+   Every change raises ImagesChanged with the new ordered list; the page saves it. *@
+<div class="image-uploader">
+    <div class="image-tiles">
+        @for (var i = 0; i < Images.Count; i++)
+        {
+            var index = i;
+            var image = Images[index];
+            <MudPaper Outlined="true" Class="image-tile pa-2">
+                <img src="@ImageUrls.Resolve(image.ThumbUrl)" alt="@($"صورة {index + 1}")" class="image-preview" loading="lazy" />
+                @if (index == 0 && Max > 1)
+                {
+                    <MudChip T="string" Size="Size.Small" Color="Color.Primary" Icon="@Icons.Material.Outlined.Star" Class="main-image">الصورة الرئيسية</MudChip>
+                }
+                @if (!ReadOnly)
+                {
+                    <MudStack Row="true" Spacing="1" Wrap="Wrap.Wrap">
+                        @if (Max > 1)
+                        {
+                            <MudButton Size="Size.Small" Disabled="@(index == 0 || _busy)" OnClick="@(() => MoveAsync(index, -1))" Class="move-earlier">تقديم</MudButton>
+                            <MudButton Size="Size.Small" Disabled="@(index == Images.Count - 1 || _busy)" OnClick="@(() => MoveAsync(index, 1))" Class="move-later">تأخير</MudButton>
+                        }
+                        <MudButton Size="Size.Small" Color="Color.Error" Disabled="_busy" OnClick="@(() => RemoveAsync(index))" Class="remove-image">@RemoveLabel</MudButton>
+                    </MudStack>
+                }
+            </MudPaper>
+        }
+    </div>
+
+    @if (!ReadOnly && Images.Count < Max)
+    {
+        <MudFileUpload T="IBrowserFile" FilesChanged="UploadAsync" Accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" Disabled="_busy" Class="image-upload">
+            <CustomContent Context="upload">
+                <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.Upload" Disabled="_busy" OnClick="@upload.OpenFilePickerAsync" Class="upload-button">
+                    @(_busy ? "جارٍ الرفع…" : "رفع صورة")
+                </MudButton>
+            </CustomContent>
+        </MudFileUpload>
+        <MudText Typo="Typo.caption">JPEG أو PNG أو WebP، بحد أقصى 5 ميجابايت</MudText>
+    }
+
+    @if (_error is not null)
+    {
+        <MudText Color="Color.Error" Typo="Typo.body2" Class="upload-error">@_error</MudText>
+    }
+</div>
+
+@code {
+    public const long MaxFileBytes = 5 * 1024 * 1024;
+    public const string TooLargeMessage = "حجم الصورة أكبر من 5 ميجابايت";
+
+    [Parameter]
+    public IReadOnlyList<ImageUrls> Images { get; set; } = [];
+
+    [Parameter]
+    public EventCallback<IReadOnlyList<ImageUrls>> ImagesChanged { get; set; }
+
+    /// <summary>10 for products (docs/05), 1 for a category image.</summary>
+    [Parameter]
+    public int Max { get; set; } = 10;
+
+    [Parameter]
+    public bool ReadOnly { get; set; }
+
+    [Parameter]
+    public string RemoveLabel { get; set; } = "حذف من المنتج";
+
+    private bool _busy;
+    private string? _error;
+
+    private async Task UploadAsync(IBrowserFile? file)
+    {
+        _error = null;
+        if (file is null)
+        {
+            return;
+        }
+
+        if (file.Size > MaxFileBytes)
+        {
+            _error = TooLargeMessage;
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            using var buffer = new MemoryStream();
+            await using (var stream = file.OpenReadStream(MaxFileBytes))
+            {
+                await stream.CopyToAsync(buffer);
+            }
+
+            buffer.Position = 0;
+            var parameter = new FileParameter(buffer, file.Name, string.IsNullOrEmpty(file.ContentType) ? "application/octet-stream" : file.ContentType);
+            var result = await Caller.CallAsync((api, ct) => api.AdminUploadImageAsync(parameter, ct), showError: false);
+            if (result.Value is { } uploaded)
+            {
+                var image = new ImageUrls { Id = uploaded.ImageId, ThumbUrl = uploaded.ThumbUrl, MediumUrl = uploaded.MediumUrl, LargeUrl = uploaded.LargeUrl };
+                var next = Images.Where(i => i.Id != image.Id).Append(image).ToList();
+                await ImagesChanged.InvokeAsync(next);
+            }
+            else
+            {
+                _error = result.Problem?.Title ?? ApiCaller.GenericError;
+            }
+        }
+        catch (IOException)
+        {
+            _error = TooLargeMessage;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private Task MoveAsync(int index, int offset)
+    {
+        var target = index + offset;
+        if (target < 0 || target >= Images.Count)
+        {
+            return Task.CompletedTask;
+        }
+
+        var next = Images.ToList();
+        (next[index], next[target]) = (next[target], next[index]);
+        return ImagesChanged.InvokeAsync(next);
+    }
+
+    private Task RemoveAsync(int index)
+    {
+        var next = Images.ToList();
+        next.RemoveAt(index);
+        return ImagesChanged.InvokeAsync(next);
+    }
+}

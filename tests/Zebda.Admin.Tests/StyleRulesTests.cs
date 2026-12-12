@@ -156,3 +156,55 @@ public sealed class StyleRulesSelfTests
     [InlineData("#region Theme", 0)]
     public void CSharp_HexLiterals_AreReported(string code, int count) => StyleRules.CSharpViolations(code).Count.ShouldBe(count);
 }
+
+/// <summary>AC 24: the popover radius follow-up and the catalog image sizes come from tokens.</summary>
+public sealed class CatalogStyleRulesTests
+{
+    private static readonly string Css = File.ReadAllText(Path.Combine(RepositoryRoot.File("src", "Zebda.Admin"), "wwwroot", "app.css"));
+
+    private static string Rule(string selector)
+    {
+        var start = Css.IndexOf(selector + " {", StringComparison.Ordinal);
+        start = start >= 0 ? start : Css.IndexOf(selector + ",", StringComparison.Ordinal);
+        start.ShouldBeGreaterThanOrEqualTo(0, selector);
+        var rule = Css[start..];
+        return rule[..rule.IndexOf('}', StringComparison.Ordinal)];
+    }
+
+    [Fact]
+    public void MudPopover_UsesTheSmallRadius_AfterThePaperRule()
+    {
+        var paper = Css.IndexOf(".mud-paper", StringComparison.Ordinal);
+        var popover = Css.IndexOf(".mud-popover {", StringComparison.Ordinal);
+
+        paper.ShouldBeGreaterThanOrEqualTo(0);
+        popover.ShouldBeGreaterThan(paper);
+        Rule(".mud-popover").ShouldContain("border-radius: var(--z-radius-xs);");
+    }
+
+    [Fact]
+    public void SmallRowButtons_KeepThe48pxTouchTarget()
+    {
+        var rule = Rule(".category-row .mud-button-root");
+        rule.ShouldContain("min-block-size: var(--z-size-min-touch-target);");
+        foreach (var selector in new[] { ".mud-table .mud-button-root,", ".image-tile .mud-button-root,", ".category-row .mud-button-root {" })
+        {
+            Css.ShouldContain(selector);
+        }
+
+        // Every Razor file with a small MudButton renders it inside one of the covered containers.
+        var files = StyleRules.SourceFiles(RepositoryRoot.File("src", "Zebda.Admin"), ".razor")
+            .Where(f => System.Text.RegularExpressions.Regex.IsMatch(File.ReadAllText(f), "<MudButton[^>]*Size=\"Size.Small\""))
+            .ToList();
+        files.Select(Path.GetFileName).ShouldBe(
+            ["AdminUsers.razor", "AuditLogs.razor", "Categories.razor", "ProductEditor.razor", "Roles.razor", "ImageUploader.razor"],
+            ignoreOrder: true);
+        files.ShouldAllBe(f => File.ReadAllText(f).Contains("<MudTable") || File.ReadAllText(f).Contains("category-row") || File.ReadAllText(f).Contains("image-tile"));
+    }
+
+    [Theory]
+    [InlineData(".product-thumbnail", "--z-size-thumbnail")]
+    [InlineData(".category-thumbnail", "--z-size-thumbnail")]
+    [InlineData(".image-preview", "--z-size-image-preview")]
+    public void CatalogImages_UseTheSizeTokens(string selector, string token) => Rule(selector).ShouldContain($"var({token})");
+}

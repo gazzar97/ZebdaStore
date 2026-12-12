@@ -210,6 +210,10 @@ All ports are bound to `127.0.0.1` only.
   Then call `POST /api/v1/auth/otp/verify` with the returned `challengeId`, the code, a `deviceId` and `platform`.
 - Without `Jwt__SigningKeyPem` / `Identity__Otp__Pepper` the Development API uses ephemeral keys, so tokens become invalid after an API restart. Production refuses to start without them.
 
+#### Demo catalogue and product images
+
+Compose sets `Catalog__Demo__Seed=true`, so on first start the API fills an **empty** catalogue with demo categories, about 65 products, 100+ variants (sales, low and out-of-stock items) and generated placeholder images; the log shows `Demo catalog seeded: …`. It never runs in Production and does nothing once any category exists (run `down -v` to start again from an empty database). Outside Docker, run the API with `$env:Catalog__Demo__Seed = "true"`. Image URLs in API responses are relative (`/api/v1/images/{id}/{size}`); Admin and Web turn them into absolute URLs with `ApiClient__PublicBaseUrl` (the API origin the **browser** can reach, `http://localhost:5080` in compose; empty = `ApiClient__BaseUrl`). Image uploads are decoded one or two at a time (`Catalog__Images__MaxConcurrentProcessing`, default 2); on instances with 1 GB RAM or less set `Catalog__Images__MaxConcurrentProcessing=1`.
+
 Stop and remove everything (including the database volume):
 
 ```powershell

@@ -1,0 +1,87 @@
+@inject ApiCaller Caller
+
+@* Stock adjustment (catalog.stock): signed delta, reason, note (required for «أخرى»); one fresh Idempotency-Key per
+   dialog, reused if the same submission is retried after a connection error. *@
+<MudDialog Class="stock-adjustment-dialog">
+    <TitleContent>
+        <MudText Typo="Typo.h6">تعديل المخزون</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudText Typo="Typo.subtitle1">@Variant.Name — المخزون الحالي: <span class="current-stock">@Variant.StockQty</span></MudText>
+        <MudNumericField T="int" @bind-Value="_delta" Label="الكمية (+ إضافة، − خصم)" Class="field-delta" Error="@_errors.Has("delta")" ErrorText="@_errors.Of("delta")" />
+        <MudSelect T="StockMovementReason" @bind-Value="_reason" Label="السبب" Class="field-reason" Error="@_errors.Has("reason")" ErrorText="@_errors.Of("reason")">
+            @foreach (var reason in CatalogLabels.AdminReasons)
+            {
+                <MudSelectItem T="StockMovementReason" Value="@reason">@CatalogLabels.Reason(reason)</MudSelectItem>
+            }
+        </MudSelect>
+        <MudTextField @bind-Value="_note" Label="@(_reason == StockMovementReason.Other ? "ملاحظة (مطلوبة)" : "ملاحظة (اختيارية)")" Class="field-note"
+                      Error="@_errors.Has("note")" ErrorText="@_errors.Of("note")" />
+        @if (_problemTitle is not null)
+        {
+            <MudAlert Severity="Severity.Error" Dense="true" Class="mt-2 adjustment-error">@_problemTitle</MudAlert>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">إلغاء</MudButton>
+        <MudButton Color="Color.Primary" Variant="MudBlazor.Variant.Filled" OnClick="SaveAsync" Disabled="_saving" Class="save-adjustment">حفظ</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    public const string NoteRequired = "اكتب ملاحظة توضح السبب";
+    public const string DeltaRequired = "أدخل كمية لا تساوي صفراً";
+
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter]
+    [EditorRequired]
+    public AdminVariantResponse Variant { get; set; } = default!;
+
+    private readonly Guid _idempotencyKey = Guid.NewGuid();
+    private int _delta;
+    private StockMovementReason _reason = StockMovementReason.Restock;
+    private string? _note;
+    private bool _saving;
+    private string? _problemTitle;
+    private FieldErrors _errors = FieldErrors.None;
+
+    private async Task SaveAsync()
+    {
+        _problemTitle = null;
+        if (_delta == 0)
+        {
+            _errors = FieldErrors.Single("delta", DeltaRequired);
+            return;
+        }
+
+        if (_reason == StockMovementReason.Other && string.IsNullOrWhiteSpace(_note))
+        {
+            _errors = FieldErrors.Single("note", NoteRequired);
+            return;
+        }
+
+        _saving = true;
+        try
+        {
+            var request = new StockAdjustmentRequest { Delta = _delta, Reason = _reason, Note = string.IsNullOrWhiteSpace(_note) ? null : _note.Trim() };
+            var result = await Caller.CallAsync((api, ct) => api.AdminAdjustStockAsync(Variant.Id, _idempotencyKey, request, ct), showError: false);
+            if (result.Value is { } response)
+            {
+                Caller.Success($"تم تعديل المخزون، المخزون الآن {response.StockQty}");
+                MudDialog.Close(DialogResult.Ok(response.StockQty));
+                return;
+            }
+
+            _errors = FieldErrors.From(result.Problem);
+            _problemTitle = _errors.Any ? null : result.Problem?.Title ?? ApiCaller.GenericError;
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+}

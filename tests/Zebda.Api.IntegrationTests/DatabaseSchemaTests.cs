@@ -4,12 +4,12 @@ using Zebda.Infrastructure.Persistence;
 
 namespace Zebda.Api.IntegrationTests;
 
-/// <summary>P0 AC 13 / P1 AC 2: migrations create exactly the platform and identity tables of docs/05 §3.1 and §3.9.</summary>
+/// <summary>P0 AC 13 / P1 AC 2: migrations create exactly the platform, identity and catalog tables of docs/05 §3.1, §3.2 and §3.9.</summary>
 [Collection(ApiCollection.Name)]
 public class DatabaseSchemaTests(ZebdaApiFactory factory)
 {
     [Fact]
-    public async Task Database_ContainsOnlyPlatformAndIdentityTables_PlusHangfireSchema()
+    public async Task Database_ContainsOnlyPlatformIdentityAndCatalogTables_PlusHangfireSchema()
     {
         var tables = await factory.QueryAsync(
             """
@@ -24,6 +24,8 @@ public class DatabaseSchemaTests(ZebdaApiFactory factory)
                 "identity.customers", "identity.customer_addresses", "identity.otp_challenges", "identity.refresh_tokens",
                 "identity.customer_devices", "identity.admin_users", "identity.admin_roles", "identity.admin_role_permissions",
                 "identity.admin_user_roles", "identity.admin_refresh_tokens",
+                "catalog.categories", "catalog.products", "catalog.product_variants", "catalog.stock_movements", "catalog.product_images",
+                "catalog.images", "catalog.image_renditions",
             ],
             ignoreOrder: true);
 
@@ -34,7 +36,8 @@ public class DatabaseSchemaTests(ZebdaApiFactory factory)
         schemas.ShouldContain("platform");
         schemas.ShouldContain("identity");
         schemas.ShouldContain("hangfire");
-        schemas.Except(["platform", "identity", "hangfire", "public"]).ShouldBeEmpty();
+        schemas.ShouldContain("catalog");
+        schemas.Except(["platform", "identity", "catalog", "hangfire", "public"]).ShouldBeEmpty();
     }
 
     public static TheoryData<string, string[]> ExpectedColumns => new()
@@ -129,8 +132,9 @@ public class DatabaseSchemaTests(ZebdaApiFactory factory)
     {
         var migrations = await factory.QueryAsync("SELECT migration_id FROM platform.__ef_migrations_history", r => r.GetString(0));
 
-        migrations.Count.ShouldBe(2);
+        migrations.Count.ShouldBe(3);
         migrations.ShouldContain(m => m.EndsWith("_InitialPlatform", StringComparison.Ordinal));
         migrations.ShouldContain(m => m.EndsWith("_AddIdentity", StringComparison.Ordinal));
+        migrations.ShouldContain(m => m.EndsWith("_AddCatalog", StringComparison.Ordinal));
     }
 }

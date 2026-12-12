@@ -231,6 +231,10 @@ void main() {
     'borderWidth': AppSizes.borderWidth,
     'progressStrokeWidth': AppSizes.progressStrokeWidth,
     'linearProgressHeight': AppSizes.linearProgressHeight,
+    'thumbnail': AppSizes.thumbnail,
+    'imagePreview': AppSizes.imagePreview,
+    'productCardWidth': AppSizes.productCardWidth,
+    'categoryAvatar': AppSizes.categoryAvatar,
   };
 
   const typographyScalars = <String, Object>{

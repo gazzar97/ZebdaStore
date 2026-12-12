@@ -48,6 +48,23 @@ void main() {
     return container;
   }
 
+  /// The account list sits above the bottom bar: scroll the tile in first.
+  Future<void> tapTile(WidgetTester tester, String key) async {
+    final tile = find.byKey(Key(key));
+    await tester.scrollUntilVisible(
+      tile,
+      100,
+      scrollable: find
+          .descendant(
+            of: find.byType(ListView),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(tile);
+  }
+
   TextField field(WidgetTester tester, Key key) =>
       tester.widget<TextField>(find.byKey(key));
 
@@ -56,7 +73,10 @@ void main() {
   ) async {
     await pumpM22(tester);
 
-    expect(find.text('حسابي'), findsOneWidget);
+    expect(
+      find.descendant(of: find.byType(AppBar), matching: find.text('حسابي')),
+      findsOneWidget,
+    );
     expect(field(tester, _name).controller?.text, 'أحمد علي');
     expect(field(tester, _email).controller?.text, 'a@x.eg');
     final phone = tester.widget<Text>(find.text('+201001234567'));
@@ -158,7 +178,7 @@ void main() {
     when(() => profile.listAddresses()).thenAnswer((_) async => []);
     await pumpM22(tester);
 
-    await tester.tap(find.byKey(const Key('profile-addresses')));
+    await tapTile(tester, 'profile-addresses');
     await tester.pumpAndSettle();
 
     expect(find.byType(AddressesScreen), findsOneWidget);
@@ -168,7 +188,7 @@ void main() {
     testWidgets('cancel keeps the session', (tester) async {
       await pumpM22(tester);
 
-      await tester.tap(find.byKey(const Key('profile-logout')));
+      await tapTile(tester, 'profile-logout');
       await tester.pumpAndSettle();
       expect(find.text('هل تريد تسجيل الخروج من هذا الجهاز؟'), findsOneWidget);
       await tester.tap(find.byKey(const Key('confirm-dialog-cancel')));
@@ -184,7 +204,7 @@ void main() {
       when(() => auth.logout()).thenAnswer((_) async {});
       final container = await pumpM22(tester);
 
-      await tester.tap(find.byKey(const Key('profile-logout')));
+      await tapTile(tester, 'profile-logout');
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('confirm-dialog-confirm')));
       await tester.pumpAndSettle();
@@ -201,7 +221,7 @@ void main() {
       when(() => auth.logout()).thenThrow(const NetworkFailure());
       final container = await pumpM22(tester);
 
-      await tester.tap(find.byKey(const Key('profile-logout')));
+      await tapTile(tester, 'profile-logout');
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('confirm-dialog-confirm')));
       await tester.pumpAndSettle();
@@ -218,7 +238,7 @@ void main() {
       when(() => profile.deleteMe()).thenAnswer((_) async {});
       final container = await pumpM22(tester);
 
-      await tester.tap(find.byKey(const Key('profile-delete')));
+      await tapTile(tester, 'profile-delete');
       await tester.pumpAndSettle();
       expect(
         find.text(
@@ -239,7 +259,7 @@ void main() {
     testWidgets('cancel does not call DeleteMe', (tester) async {
       await pumpM22(tester);
 
-      await tester.tap(find.byKey(const Key('profile-delete')));
+      await tapTile(tester, 'profile-delete');
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('confirm-dialog-cancel')));
       await tester.pumpAndSettle();
@@ -258,7 +278,7 @@ void main() {
       );
       final container = await pumpM22(tester);
 
-      await tester.tap(find.byKey(const Key('profile-delete')));
+      await tapTile(tester, 'profile-delete');
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('confirm-dialog-confirm')));
       await tester.pumpAndSettle();
@@ -277,7 +297,7 @@ void main() {
       when(() => profile.deleteMe()).thenThrow(const NetworkFailure());
       await pumpM22(tester);
 
-      await tester.tap(find.byKey(const Key('profile-delete')));
+      await tapTile(tester, 'profile-delete');
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('confirm-dialog-confirm')));
       await tester.pumpAndSettle();

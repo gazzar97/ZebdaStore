@@ -122,14 +122,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get continueAction => 'متابعة';
 
   @override
-  String homeGreeting(String name) {
-    return 'مرحباً، $name';
-  }
-
-  @override
-  String get homeGreetingNoName => 'مرحباً';
-
-  @override
   String get myAccount => 'حسابي';
 
   @override
@@ -223,4 +215,131 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get addressNotFound => 'العنوان غير موجود';
+
+  @override
+  String moneyAmount(String amount) {
+    return '$amount ج.م';
+  }
+
+  @override
+  String get navHome => 'الرئيسية';
+
+  @override
+  String get navCategories => 'الأقسام';
+
+  @override
+  String get searchHint => 'ابحث عن منتج';
+
+  @override
+  String get homeOnSale => 'العروض';
+
+  @override
+  String get homeNewest => 'وصل حديثاً';
+
+  @override
+  String get seeAll => 'عرض الكل';
+
+  @override
+  String seeAllSemantics(String section) {
+    return 'عرض كل $section';
+  }
+
+  @override
+  String get homeEmpty => 'لا توجد منتجات حالياً';
+
+  @override
+  String get categoriesEmpty => 'لا توجد أقسام حالياً';
+
+  @override
+  String get productsTitle => 'المنتجات';
+
+  @override
+  String get allChip => 'الكل';
+
+  @override
+  String get sortTooltip => 'ترتيب المنتجات';
+
+  @override
+  String get sortNewest => 'الأحدث';
+
+  @override
+  String get sortPriceAsc => 'السعر من الأقل';
+
+  @override
+  String get sortPriceDesc => 'السعر من الأعلى';
+
+  @override
+  String get listingEmpty => 'لا توجد منتجات هنا حالياً';
+
+  @override
+  String get loadMoreFailed => 'تعذّر تحميل المزيد من المنتجات';
+
+  @override
+  String searchNoResults(String query) {
+    return 'لا توجد نتائج لـ \"$query\"';
+  }
+
+  @override
+  String get searchMinLength => 'اكتب حرفين على الأقل للبحث';
+
+  @override
+  String get recentSearches => 'عمليات البحث الأخيرة';
+
+  @override
+  String get clearAll => 'مسح الكل';
+
+  @override
+  String removeRecentSearch(String query) {
+    return 'حذف \"$query\" من عمليات البحث الأخيرة';
+  }
+
+  @override
+  String get clearSearch => 'مسح نص البحث';
+
+  @override
+  String get multipleSizes => 'أحجام متعددة';
+
+  @override
+  String get stockAvailable => 'متوفر';
+
+  @override
+  String get stockLow => 'كمية محدودة';
+
+  @override
+  String get stockOut => 'غير متوفر';
+
+  @override
+  String get productUnavailable => 'المنتج غير متاح';
+
+  @override
+  String get noImage => 'لا توجد صورة';
+
+  @override
+  String productImageOf(int index, int count) {
+    return 'صورة $index من $count';
+  }
+
+  @override
+  String productCardSemantics(String name, String price) {
+    return '$name، $price';
+  }
+
+  @override
+  String priceBefore(String price) {
+    return 'بدلاً من $price';
+  }
+
+  @override
+  String get variantsLabel => 'الحجم';
+
+  @override
+  String get descriptionTitle => 'الوصف';
+
+  @override
+  String get sortRelevance => 'الأكثر صلة';
+
+  @override
+  String semanticsAppend(String text, String extra) {
+    return '$text، $extra';
+  }
 }

@@ -12,7 +12,7 @@ import 'package:zebda_app/features/auth/domain/auth_repository.dart';
 import 'package:zebda_app/features/auth/presentation/login_flow_controller.dart';
 import 'package:zebda_app/features/auth/presentation/otp_screen.dart';
 import 'package:zebda_app/features/auth/presentation/phone_entry_screen.dart';
-import 'package:zebda_app/features/catalog/presentation/home_placeholder_screen.dart';
+import 'package:zebda_app/features/catalog/presentation/home_screen.dart';
 import 'package:zebda_app/features/profile/presentation/complete_profile_screen.dart';
 import 'package:zebda_app/features/profile/presentation/profile_screen.dart';
 
@@ -152,7 +152,7 @@ void main() {
     await tester.enterText(find.byKey(_otpField), '123456');
     await tester.pumpAndSettle();
 
-    expect(find.byType(HomePlaceholderScreen), findsOneWidget);
+    expect(find.byType(HomeScreen), findsOneWidget);
   });
 
   testWidgets('complete profile with from routes to from', (tester) async {
@@ -192,7 +192,7 @@ void main() {
 
     pending.complete(testSession(profileComplete: true));
     await tester.pumpAndSettle();
-    expect(find.byType(HomePlaceholderScreen), findsOneWidget);
+    expect(find.byType(HomeScreen), findsOneWidget);
   });
 
   testWidgets('auth.otp_invalid clears the field and shows the title', (
