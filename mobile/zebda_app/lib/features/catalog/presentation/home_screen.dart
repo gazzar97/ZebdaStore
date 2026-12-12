@@ -54,12 +54,29 @@ class HomeScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          l10n.appTitle,
-          key: const Key('home-brand'),
-          style: theme.textTheme.titleLarge?.copyWith(
-            color: theme.colorScheme.primary,
-          ),
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: AppSpacing.space3,
+          children: [
+            // Decorative: the brand name beside it carries the semantics.
+            Image.asset(
+              'assets/images/logo.png',
+              key: const Key('home-logo'),
+              width: AppSizes.brandLogo,
+              height: AppSizes.brandLogo,
+              excludeFromSemantics: true,
+            ),
+            Flexible(
+              child: Text(
+                l10n.appTitle,
+                key: const Key('home-brand'),
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleLarge?.copyWith(
+                  color: theme.colorScheme.primary,
+                ),
+              ),
+            ),
+          ],
         ),
         bottom: const PreferredSize(
           preferredSize: Size.fromHeight(

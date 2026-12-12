@@ -135,6 +135,9 @@ abstract final class AppSizes {
 
   /// Circular category image (home strip, categories grid).
   static const double categoryAvatar = 64;
+
+  /// Brand logo mark beside the brand name (home app bar).
+  static const double brandLogo = 40;
 }
 
 /// `typography` scalars. The type scale itself is the rendered Material 3

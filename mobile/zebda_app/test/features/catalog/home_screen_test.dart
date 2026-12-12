@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:zebda_app/app/routes.dart';
+import 'package:zebda_app/app/theme/app_tokens.dart';
 import 'package:zebda_app/core/network/api_failure.dart';
 import 'package:zebda_app/features/catalog/domain/catalog.dart';
 import 'package:zebda_app/features/catalog/presentation/home_screen.dart';
@@ -44,10 +45,14 @@ void main() {
     await pumpHome(tester);
 
     final brand = tester.widget<Text>(find.byKey(const Key('home-brand')));
-    expect(brand.data, 'زبدة');
+    expect(brand.data, 'أصل الزبدة');
     final context = tester.element(find.byType(HomeScreen));
     expect(brand.style?.color, Theme.of(context).colorScheme.primary);
     expect(Directionality.of(context), TextDirection.rtl);
+    final logo = tester.widget<Image>(find.byKey(const Key('home-logo')));
+    expect(logo.width, AppSizes.brandLogo);
+    expect(logo.height, AppSizes.brandLogo);
+    expect(logo.excludeFromSemantics, isTrue);
     expect(find.text('ابحث عن منتج'), findsOneWidget);
 
     expect(find.byKey(const Key('home-categories')), findsOneWidget);

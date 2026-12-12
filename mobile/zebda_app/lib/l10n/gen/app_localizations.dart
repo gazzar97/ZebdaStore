@@ -94,7 +94,7 @@ abstract class AppLocalizations {
   /// App name, used as the window/task title.
   ///
   /// In ar, this message translates to:
-  /// **'زبدة'**
+  /// **'أصل الزبدة'**
   String get appTitle;
 
   /// App bar title of the server status shell screen.
