@@ -51,7 +51,8 @@ void main() {
       profileRepository: profile,
       tokenStore: tokens,
       ticker: ticker,
-      location: from == null ? null : AppRoutes.withFrom(AppRoutes.login, from),
+      // A signed-out cold start lands on guest Home: open M02 explicitly.
+      location: AppRoutes.withFrom(AppRoutes.login, from),
     );
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('phone-field')), phone);

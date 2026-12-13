@@ -1,11 +1,18 @@
 import '../features/auth/domain/auth_state.dart';
 import 'routes.dart';
 
-/// Pure go_router redirect for the customer session (P1 design note 3).
+/// Pure go_router redirect for the customer session (P1 design note 3,
+/// guest browsing P3.7 / D-048).
 ///
 /// Returns the location to go to, or `null` to stay on [location].
 /// The intended destination travels in `?from=` through splash, login and
 /// complete-profile; it is only honoured when it is a local path.
+///
+/// Signed-out users are guests: guest-open routes (catalog, `/account`
+/// guest view, server status, join) stay; every other route is
+/// customer-only (deny by default) and goes to `/login?from=<location>`,
+/// or to `/home` once a session ended during this app run
+/// ([Unauthenticated.signedOut]).
 String? authRedirect(AuthState state, Uri location) {
   final path = location.path;
   switch (state) {
@@ -16,17 +23,24 @@ String? authRedirect(AuthState state, Uri location) {
       return AppRoutes.withFrom(AppRoutes.splash, _destination(location));
 
     case Unauthenticated(:final signedOut):
-      if (_isPublic(path)) {
+      if (path == AppRoutes.splash) {
+        final destination = safeFrom(location);
+        if (destination == null) {
+          return AppRoutes.home;
+        }
+        return _isGuestOpen(Uri.parse(destination).path)
+            ? destination
+            : AppRoutes.withFrom(AppRoutes.login, destination);
+      }
+      if (path == AppRoutes.completeProfile) {
+        return AppRoutes.home;
+      }
+      if (_isEntryPath(path) || _isGuestOpen(path)) {
         return null;
       }
-      if (signedOut) {
-        return AppRoutes.login;
-      }
-      final destination = _destination(location);
-      if (destination != null && _isPublic(Uri.parse(destination).path)) {
-        return destination;
-      }
-      return AppRoutes.withFrom(AppRoutes.login, destination);
+      return signedOut
+          ? AppRoutes.home
+          : AppRoutes.withFrom(AppRoutes.login, location.toString());
 
     case Authenticated(profileComplete: false):
       if (path == AppRoutes.completeProfile || _isJoin(path)) {
@@ -79,13 +93,36 @@ bool _isEntryPath(String path) =>
     path.startsWith('${AppRoutes.login}/') ||
     path == AppRoutes.completeProfile;
 
-bool _isPublic(String path) =>
-    path == AppRoutes.login ||
-    path == AppRoutes.otp ||
-    path == AppRoutes.serverStatus ||
-    _isJoin(path);
+/// Routes a guest may open (07 "Guest browsing"): Home, categories, one
+/// category, search, listings, one product, the account guest view (exact
+/// `/account`), server status and a join link. Query is ignored.
+bool _isGuestOpen(String path) {
+  if (path == AppRoutes.home ||
+      path == AppRoutes.categories ||
+      path == AppRoutes.search ||
+      path == AppRoutes.products ||
+      path == AppRoutes.account ||
+      path == AppRoutes.serverStatus) {
+    return true;
+  }
+  return _isJoin(path) ||
+      _isOneBelow(path, AppRoutes.categories) ||
+      _isOneBelow(path, AppRoutes.products);
+}
 
-bool _isJoin(String path) {
+bool _isJoin(String path) => _isOneBelow(path, '/g');
+
+/// [path] is `<parent>/<one non-empty segment>`.
+bool _isOneBelow(String path, String parent) {
   final segments = Uri(path: path).pathSegments;
-  return segments.length == 2 && segments[0] == 'g' && segments[1].isNotEmpty;
+  final parentSegments = Uri(path: parent).pathSegments;
+  if (segments.length != parentSegments.length + 1 || segments.last.isEmpty) {
+    return false;
+  }
+  for (var i = 0; i < parentSegments.length; i++) {
+    if (segments[i] != parentSegments[i]) {
+      return false;
+    }
+  }
+  return true;
 }

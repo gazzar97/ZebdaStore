@@ -5,10 +5,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:zebda_app/app/routes.dart';
+import 'package:zebda_app/app/theme/app_tokens.dart';
 import 'package:zebda_app/core/network/api_failure.dart';
 import 'package:zebda_app/features/auth/domain/auth_state.dart';
 import 'package:zebda_app/features/auth/presentation/auth_controller.dart';
-import 'package:zebda_app/features/auth/presentation/phone_entry_screen.dart';
+import 'package:zebda_app/features/catalog/presentation/home_screen.dart';
 import 'package:zebda_app/features/profile/domain/profile.dart';
 import 'package:zebda_app/features/profile/presentation/addresses_screen.dart';
 import 'package:zebda_app/features/profile/presentation/profile_screen.dart';
@@ -198,9 +199,8 @@ void main() {
       expect(find.byType(ProfileScreen), findsOneWidget);
     });
 
-    testWidgets('confirm -> Logout, tokens cleared, deviceId kept, /login', (
-      tester,
-    ) async {
+    testWidgets('confirm -> Logout, tokens cleared, deviceId kept, guest /home '
+        '(P3.7 AC 14)', (tester) async {
       when(() => auth.logout()).thenAnswer((_) async {});
       final container = await pumpM22(tester);
 
@@ -213,8 +213,18 @@ void main() {
       expect(tokens.accessToken, isNull);
       expect(tokens.refreshToken, isNull);
       expect(await devices.getOrCreate(), 'dev-1');
-      expect(find.byType(PhoneEntryScreen), findsOneWidget);
-      expect(currentLocation(container), '/login');
+      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(currentLocation(container), AppRoutes.home);
+      expect(container.read(authControllerProvider), isA<Unauthenticated>());
+      final badge = tester.widget<Badge>(
+        find.byKey(const Key('nav-cart-badge')).first,
+      );
+      expect(badge.isLabelVisible, isFalse);
+
+      // The cart tab now asks to log in.
+      await tester.tap(find.byKey(const Key('nav-cart')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('login-prompt')), findsOneWidget);
     });
 
     testWidgets('tokens are cleared even if Logout fails', (tester) async {
@@ -227,14 +237,13 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tokens.refreshToken, isNull);
-      expect(currentLocation(container), '/login');
+      expect(currentLocation(container), AppRoutes.home);
     });
   });
 
   group('delete account (AC 11)', () {
-    testWidgets('dialog explains the 30-day grace; 202 -> /login', (
-      tester,
-    ) async {
+    testWidgets('dialog explains the 30-day grace; 202 -> guest /home '
+        '(P3.7 AC 14)', (tester) async {
       when(() => profile.deleteMe()).thenAnswer((_) async {});
       final container = await pumpM22(tester);
 
@@ -253,7 +262,9 @@ void main() {
       verify(() => profile.deleteMe()).called(1);
       expect(tokens.accessToken, isNull);
       expect(tokens.refreshToken, isNull);
-      expect(currentLocation(container), '/login');
+      expect(currentLocation(container), AppRoutes.home);
+      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(container.read(authControllerProvider), isA<Unauthenticated>());
     });
 
     testWidgets('cancel does not call DeleteMe', (tester) async {
@@ -306,6 +317,91 @@ void main() {
         find.text('تحقق من اتصالك بالإنترنت ثم حاول مرة أخرى'),
         findsOneWidget,
       );
+    });
+  });
+
+  group('guest view (P3.7 AC 12)', () {
+    Future<ProviderContainer> pumpGuest(WidgetTester tester) async {
+      final container = await pumpZebdaApp(
+        tester,
+        authRepository: auth,
+        profileRepository: profile,
+        location: AppRoutes.account,
+      );
+      await tester.pumpAndSettle();
+      return container;
+    }
+
+    testWidgets('welcome, message and a 48 dp «تسجيل الدخول»; no GetMe, no '
+        'error view (RTL)', (tester) async {
+      final container = await pumpGuest(tester);
+
+      expect(currentLocation(container), AppRoutes.account);
+      expect(find.byType(ProfileScreen), findsOneWidget);
+      expect(find.byKey(const Key('account-guest')), findsOneWidget);
+      expect(
+        find.descendant(of: find.byType(AppBar), matching: find.text('حسابي')),
+        findsOneWidget,
+      );
+      expect(find.text('أهلاً بيك!'), findsOneWidget);
+      expect(
+        find.text(
+          'سجّل دخولك برقم موبايلك عشان تستخدم السلة وتتابع طلباتك وعناوينك.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.byIcon(Icons.account_circle_outlined), findsOneWidget);
+      final login = find.byKey(const Key('account-login'));
+      expect(
+        find.descendant(of: login, matching: find.text('تسجيل الدخول')),
+        findsOneWidget,
+      );
+      final size = tester.getSize(login);
+      expect(size.height, greaterThanOrEqualTo(AppSizes.minTouchTarget));
+      expect(size.width, greaterThanOrEqualTo(AppSizes.buttonMinWidthWide));
+      expect(find.byKey(const Key('error-message')), findsNothing);
+      expect(find.byKey(const Key('profile-logout')), findsNothing);
+      expect(
+        Directionality.of(
+          tester.element(find.byKey(const Key('account-guest'))),
+        ),
+        TextDirection.rtl,
+      );
+
+      final handle = tester.ensureSemantics();
+      expect(
+        tester.getSemantics(find.text('أهلاً بيك!')),
+        matchesSemantics(label: 'أهلاً بيك!', isHeader: true),
+      );
+      handle.dispose();
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+
+      verifyNever(() => profile.getMe());
+      verifyNever(() => profile.listAddresses());
+    });
+
+    testWidgets('«تسجيل الدخول» opens M02 with from=/account', (tester) async {
+      final container = await pumpGuest(tester);
+
+      await tester.tap(find.byKey(const Key('account-login')));
+      await tester.pumpAndSettle();
+
+      expect(currentLocation(container), '/login?from=%2Faccount');
+    });
+
+    testWidgets('no overflow at 320 dp and text scale 2.0', (tester) async {
+      tester.view
+        ..physicalSize = const Size(320, 640)
+        ..devicePixelRatio = 1.0;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+      await pumpGuest(tester);
+
+      expect(find.byKey(const Key('account-guest')), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
   });
 }

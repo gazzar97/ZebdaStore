@@ -1,9 +1,14 @@
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:zebda_app/app/theme/app_tokens.dart';
 import 'package:zebda_app/core/network/api_failure.dart';
+import 'package:zebda_app/features/auth/domain/auth_repository.dart';
+import 'package:zebda_app/features/auth/domain/auth_state.dart';
+import 'package:zebda_app/features/auth/presentation/auth_controller.dart';
 import 'package:zebda_app/features/catalog/presentation/home_screen.dart';
 import 'package:zebda_app/features/profile/domain/profile.dart';
 import 'package:zebda_app/features/profile/presentation/complete_profile_screen.dart';
@@ -24,14 +29,21 @@ void main() {
     stubSignedIn(profile, me: testMe(fullName: null));
   });
 
-  Future<void> pumpM04(WidgetTester tester) async {
-    await pumpZebdaApp(
+  Future<ProviderContainer> pumpM04(
+    WidgetTester tester, {
+    AuthRepository? auth,
+    InMemoryTokenStore? tokens,
+  }) async {
+    final container = await pumpZebdaApp(
       tester,
+      authRepository: auth,
       profileRepository: profile,
-      tokenStore: InMemoryTokenStore(accessToken: 'a', refreshToken: 'r'),
+      tokenStore:
+          tokens ?? InMemoryTokenStore(accessToken: 'a', refreshToken: 'r'),
     );
     await tester.pumpAndSettle();
     expect(find.byType(CompleteProfileScreen), findsOneWidget);
+    return container;
   }
 
   TextField field(WidgetTester tester, Key key) =>
@@ -132,5 +144,79 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.widgetWithText(SnackBar, 'عطل'), findsOneWidget);
+  });
+
+  group('logout from M04 (P3.7 AC 16)', () {
+    late MockAuthRepository auth;
+    late InMemoryTokenStore tokens;
+
+    setUp(() {
+      auth = MockAuthRepository();
+      when(() => auth.logout()).thenAnswer((_) async {});
+      tokens = InMemoryTokenStore(accessToken: 'a', refreshToken: 'r');
+    });
+
+    Future<void> tapLogout(WidgetTester tester) async {
+      final button = find.byKey(const Key('complete-profile-logout'));
+      await tester.ensureVisible(button);
+      await tester.pumpAndSettle();
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(find.text('هل تريد تسجيل الخروج من هذا الجهاز؟'), findsOneWidget);
+    }
+
+    testWidgets('a full-width 48 dp «تسجيل الخروج» under the form', (
+      tester,
+    ) async {
+      await pumpM04(tester, auth: auth, tokens: tokens);
+
+      final button = find.byKey(const Key('complete-profile-logout'));
+      expect(
+        find.descendant(of: button, matching: find.text('تسجيل الخروج')),
+        findsOneWidget,
+      );
+      expect(
+        tester.getSize(button).height,
+        greaterThanOrEqualTo(AppSizes.minTouchTarget),
+      );
+      expect(
+        tester.getTopLeft(button).dy,
+        greaterThan(tester.getBottomLeft(find.byKey(_submit)).dy),
+      );
+      expect(
+        tester.getSize(button).width,
+        tester.getSize(find.byKey(_submit)).width,
+      );
+    });
+
+    testWidgets('confirm -> Logout, tokens cleared, guest /home', (
+      tester,
+    ) async {
+      final container = await pumpM04(tester, auth: auth, tokens: tokens);
+
+      await tapLogout(tester);
+      await tester.tap(find.byKey(const Key('confirm-dialog-confirm')));
+      await tester.pumpAndSettle();
+
+      verify(() => auth.logout()).called(1);
+      expect(tokens.accessToken, isNull);
+      expect(tokens.refreshToken, isNull);
+      expect(currentLocation(container), '/home');
+      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(container.read(authControllerProvider), isA<Unauthenticated>());
+    });
+
+    testWidgets('cancel keeps M04 and the session', (tester) async {
+      final container = await pumpM04(tester, auth: auth, tokens: tokens);
+
+      await tapLogout(tester);
+      await tester.tap(find.byKey(const Key('confirm-dialog-cancel')));
+      await tester.pumpAndSettle();
+
+      verifyNever(() => auth.logout());
+      expect(tokens.refreshToken, 'r');
+      expect(find.byType(CompleteProfileScreen), findsOneWidget);
+      expect(currentLocation(container), '/complete-profile');
+    });
   });
 }

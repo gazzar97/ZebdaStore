@@ -18,6 +18,14 @@ class _ThrowingReadStore extends InMemoryTokenStore {
   Future<String?> readRefreshToken() => Future.error(StateError('keystore'));
 }
 
+/// Cold-start guest: `signedOut` stays `false` in every bootstrap branch, so
+/// a customer-only deep link still goes through login (P3.7 AC 13).
+final _coldStartGuest = isA<Unauthenticated>().having(
+  (s) => s.signedOut,
+  'signedOut',
+  isFalse,
+);
+
 void main() {
   late MockAuthRepository auth;
   late MockProfileRepository profile;
@@ -50,7 +58,7 @@ void main() {
 
       await controller().bootstrap();
 
-      expect(state(), isA<Unauthenticated>());
+      expect(state(), _coldStartGuest);
       expect(tokens.accessToken, isNull);
       verifyNever(() => profile.getMe());
     });
@@ -60,7 +68,7 @@ void main() {
 
       await controller().bootstrap();
 
-      expect(state(), isA<Unauthenticated>());
+      expect(state(), _coldStartGuest);
     });
 
     test('GetMe complete -> Authenticated(complete)', () async {
@@ -118,7 +126,7 @@ void main() {
 
         await controller().bootstrap();
 
-        expect(state(), isA<Unauthenticated>());
+        expect(state(), _coldStartGuest);
         expect(tokens.accessToken, isNull);
         expect(tokens.refreshToken, isNull);
       });
@@ -303,24 +311,27 @@ void main() {
     );
   });
 
-  test('session ended by the refresher -> Unauthenticated (AC 7)', () async {
-    build();
-    await controller().signedIn(testSession(profileComplete: true));
-    when(
-      () => auth.refresh(
-        refreshToken: any(named: 'refreshToken'),
-        deviceId: any(named: 'deviceId'),
-      ),
-    ).thenThrow(
-      const ApiProblem(status: 401, code: 'auth.refresh_invalid', title: 't'),
-    );
+  test(
+    'session ended by the refresher -> guest with signedOut (P3.7 AC 15)',
+    () async {
+      build();
+      await controller().signedIn(testSession(profileComplete: true));
+      when(
+        () => auth.refresh(
+          refreshToken: any(named: 'refreshToken'),
+          deviceId: any(named: 'deviceId'),
+        ),
+      ).thenThrow(
+        const ApiProblem(status: 401, code: 'auth.refresh_invalid', title: 't'),
+      );
 
-    await container.read(tokenRefresherProvider).refresh();
+      await container.read(tokenRefresherProvider).refresh();
 
-    expect(
-      state(),
-      isA<Unauthenticated>().having((s) => s.signedOut, 'signedOut', isFalse),
-    );
-    expect(tokens.refreshToken, isNull);
-  });
+      expect(
+        state(),
+        isA<Unauthenticated>().having((s) => s.signedOut, 'signedOut', isTrue),
+      );
+      expect(tokens.refreshToken, isNull);
+    },
+  );
 }

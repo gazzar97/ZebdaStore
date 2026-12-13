@@ -2,13 +2,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../features/auth/domain/auth_state.dart';
+import '../features/auth/presentation/auth_controller.dart';
+import '../features/auth/presentation/login_prompt.dart';
 import '../features/cart/presentation/cart_controller.dart';
 import '../l10n/gen/app_localizations.dart';
+import 'routes.dart';
 
 /// Bottom-bar shell (07 §1 navigation): tabs Home, Categories, Cart, Account
 /// in RTL order (the first destination is on the right). Each tab keeps its
 /// own navigation stack and state (`StatefulShellRoute.indexedStack`).
-/// My groups arrives in P5 (before Cart).
+/// My groups arrives in P5 (before Cart). A guest selecting Cart gets the
+/// login prompt instead (07 "Guest browsing").
 class AppShell extends ConsumerWidget {
   const AppShell({required this.navigationShell, super.key});
 
@@ -32,6 +37,12 @@ class AppShell extends ConsumerWidget {
         key: const Key('app-nav'),
         selectedIndex: navigationShell.currentIndex,
         onDestinationSelected: (index) {
+          if (index == cartIndex &&
+              !ref.read(authControllerProvider).isCustomer) {
+            // Guests have no cart (D-043): ask them to log in first.
+            showLoginPrompt(context, from: AppRoutes.cart);
+            return;
+          }
           if (index == cartIndex) {
             // The cart may have changed on another device or in the API.
             ref.read(cartControllerProvider.notifier).load();

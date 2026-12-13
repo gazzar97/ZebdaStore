@@ -14,7 +14,8 @@ abstract final class AppRoutes {
   /// M04 complete profile.
   static const completeProfile = '/complete-profile';
 
-  /// M05 home (bottom bar tab 1).
+  /// M05 home (bottom bar tab 1). Guest-open, like every catalog route
+  /// below, `/account` (guest view), server status and join (D-048).
   static const home = '/home';
 
   /// M08a categories grid (bottom bar tab 2); M06 for one category below.
@@ -34,13 +35,17 @@ abstract final class AppRoutes {
   static const product = '/products/:productId';
   static const productIdParam = 'productId';
 
+  /// M08 query parameter: variant to add after login (pending add-to-cart).
+  static const addToCartParam = 'addToCart';
+
   /// M09 cart (bottom bar tab 3; deep link, e.g. the `GroupExpired` push).
+  /// Customer-only: guests get the login prompt instead.
   static const cart = '/cart';
 
-  /// M22 profile / account (bottom bar tab 4).
+  /// M22 profile / account (bottom bar tab 4); guest view when signed out.
   static const account = '/account';
 
-  /// M23 address list and form.
+  /// M23 address list and form (customer-only).
   static const addresses = '/account/addresses';
   static const addressNew = '/account/addresses/new';
   static const addressEdit = '/account/addresses/:id';
@@ -59,8 +64,18 @@ abstract final class AppRoutes {
   static String categoryPath(String id) =>
       '$categories/${Uri.encodeComponent(id)}';
 
-  static String productPath(String id) =>
-      '$products/${Uri.encodeComponent(id)}';
+  /// M08 for product [id]; with [addToCartVariantId] the screen preselects
+  /// that variant and, for a customer, adds it once (pending add-to-cart
+  /// after login, D-048).
+  static String productPath(String id, {String? addToCartVariantId}) {
+    final path = '$products/${Uri.encodeComponent(id)}';
+    return addToCartVariantId == null
+        ? path
+        : Uri(
+            path: path,
+            queryParameters: {addToCartParam: addToCartVariantId},
+          ).toString();
+  }
 
   /// `/products` with `onSale=true` and/or `sort=<API value>`.
   static String productsPath({bool onSale = false, ProductSort? sort}) {

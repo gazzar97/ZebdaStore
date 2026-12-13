@@ -264,4 +264,67 @@ void main() {
       );
     });
   });
+
+  group('guest (P3.7 AC 4)', () {
+    testWidgets('selecting السلة opens the login prompt; tab, location and '
+        'cart unchanged; «لاحقاً» just closes it', (tester) async {
+      final cart = emptyCartRepository();
+      final container = await pumpZebdaApp(
+        tester,
+        catalogRepository: catalog,
+        profileRepository: profile,
+        cartRepository: cart,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('nav-categories')));
+      await tester.pumpAndSettle();
+      expect(currentLocation(container), AppRoutes.categories);
+
+      await tester.tap(find.byKey(const Key('nav-cart')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('login-prompt')), findsOneWidget);
+      expect(find.byType(CartScreen), findsNothing);
+      expect(
+        tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+        1,
+      );
+      expect(currentLocation(container), AppRoutes.categories);
+
+      await tester.tap(find.byKey(const Key('login-prompt-later')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('login-prompt')), findsNothing);
+      expect(find.byType(CategoriesScreen), findsOneWidget);
+      expect(currentLocation(container), AppRoutes.categories);
+      verifyNever(() => cart.getCart());
+      verifyNever(() => cart.quote(promoCode: any(named: 'promoCode')));
+      verifyNever(() => profile.getMe());
+    });
+
+    testWidgets('«تسجيل الدخول» opens M02 above the tab; back returns to it '
+        '(P3.7 AC 5)', (tester) async {
+      final container = await pumpZebdaApp(
+        tester,
+        catalogRepository: catalog,
+        profileRepository: profile,
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('nav-cart')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('login-prompt-login')));
+      await tester.pumpAndSettle();
+      expect(currentLocation(container), '/login?from=%2Fcart');
+
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(currentLocation(container), AppRoutes.home);
+      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(
+        tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+        0,
+      );
+    });
+  });
 }

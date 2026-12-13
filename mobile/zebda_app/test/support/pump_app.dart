@@ -33,7 +33,8 @@ import 'mocks.dart';
 
 /// Pumps the real [ZebdaApp] (theme, l10n, router, auth redirect) with
 /// fake repositories and storage. With no stored refresh token the app
-/// boots to `/login`; with one, `GetMe` from [profileRepository] decides.
+/// boots to guest `/home` (P3.7); with one, `GetMe` from [profileRepository]
+/// decides.
 ///
 /// With [api], the real repositories, `TokenRefresher` and interceptors run
 /// over that fake HTTP adapter (no repository mocks).
@@ -41,7 +42,9 @@ import 'mocks.dart';
 /// The catalog always uses [catalogRepository] (default: a mock with an
 /// empty home and listing), [searchHistory] (default: empty, in memory) and
 /// the in-memory test image, also with [api]. The cart always uses
-/// [cartRepository] (default: a mock with an empty cart), also with [api].
+/// [cartRepository] (default: a mock with an empty cart), also with [api],
+/// unless [realCatalogAndCart] is set: then the real catalog and cart
+/// repositories run over [api] too (P3.7 guest request checks).
 ///
 /// When [location] is given the router goes there after booting and one
 /// frame is pumped (callers settle as they need).
@@ -60,8 +63,10 @@ Future<ProviderContainer> pumpZebdaApp(
   CatalogRepository? catalogRepository,
   SearchHistory? searchHistory,
   CartRepository? cartRepository,
+  bool realCatalogAndCart = false,
   List<Override> overrides = const [],
 }) async {
+  assert(!realCatalogAndCart || api != null, 'needs a fake HTTP adapter');
   final catalog = catalogRepository ?? _emptyCatalog();
   final tokens = tokenStore ?? InMemoryTokenStore();
   final auth = authRepository ?? MockAuthRepository();
@@ -75,10 +80,12 @@ Future<ProviderContainer> pumpZebdaApp(
       deviceIdStoreProvider.overrideWithValue(devices),
       appPlatformProvider.overrideWithValue(AppPlatform.android),
       tickerProvider.overrideWithValue(ticker ?? FakeTicker()),
-      catalogRepositoryProvider.overrideWithValue(catalog),
-      cartRepositoryProvider.overrideWithValue(
-        cartRepository ?? emptyCartRepository(),
-      ),
+      if (!realCatalogAndCart) ...[
+        catalogRepositoryProvider.overrideWithValue(catalog),
+        cartRepositoryProvider.overrideWithValue(
+          cartRepository ?? emptyCartRepository(),
+        ),
+      ],
       searchHistoryProvider.overrideWithValue(
         searchHistory ?? InMemorySearchHistory(),
       ),

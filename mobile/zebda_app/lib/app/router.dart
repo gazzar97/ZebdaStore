@@ -32,14 +32,19 @@ part 'router.g.dart';
 GoRouter router(Ref ref) {
   // Re-runs the redirect whenever the session changes.
   final authState = ValueNotifier<AuthState>(ref.read(authControllerProvider));
+  late final GoRouter router;
   ref
-    ..listen<AuthState>(
-      authControllerProvider,
-      (_, next) => authState.value = next,
-    )
+    ..listen<AuthState>(authControllerProvider, (_, next) {
+      // Read before the refresh below, which may already replace the stack.
+      final pushedTop = _pushedTop(router);
+      authState.value = next;
+      if (pushedTop != null) {
+        _redirectPushedTop(router, next, pushedTop);
+      }
+    })
     ..onDispose(authState.dispose);
 
-  final router = GoRouter(
+  router = GoRouter(
     initialLocation: AppRoutes.splash,
     refreshListenable: authState,
     redirect: (context, state) => authRedirect(authState.value, state.uri),
@@ -149,6 +154,8 @@ GoRouter router(Ref ref) {
         path: AppRoutes.product,
         builder: (context, state) => ProductDetailsScreen(
           productId: state.pathParameters[AppRoutes.productIdParam] ?? '',
+          addToCartVariantId:
+              state.uri.queryParameters[AppRoutes.addToCartParam],
         ),
       ),
       GoRoute(
@@ -166,4 +173,30 @@ GoRouter router(Ref ref) {
   );
   ref.onDispose(router.dispose);
   return router;
+}
+
+/// Applies [authRedirect] to the top-most location when it was pushed.
+///
+/// go_router runs the top-level redirect on the routes below pushed ones
+/// only (`RouteMatchList.uri` ignores imperative matches). The login prompt
+/// pushes `/login?from=X` over the screen the guest was on (so back returns
+/// there), and M22 pushes the address screens; when the session changes
+/// there, the same rules must apply to what is on top: `/login/otp?from=X`
+/// leaves for `X` (or M04), a customer-only screen leaves for guest Home.
+void _redirectPushedTop(GoRouter router, AuthState state, Uri top) {
+  final target = authRedirect(state, top);
+  if (target != null) {
+    router.go(target);
+  }
+}
+
+/// The top-most location when it was pushed over other routes, else `null`
+/// (nothing pushed: the regular redirect sees it).
+Uri? _pushedTop(GoRouter router) {
+  final configuration = router.routerDelegate.currentConfiguration;
+  if (configuration.isEmpty) {
+    return null;
+  }
+  final top = router.state.uri;
+  return top == configuration.uri ? null : top;
 }

@@ -846,6 +846,42 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'تصفح المنتجات'**
   String get browseProducts;
+
+  /// Login prompt bottom sheet title, shown to a guest on a cart action (07 Guest browsing).
+  ///
+  /// In ar, this message translates to:
+  /// **'سجّل دخولك الأول'**
+  String get loginPromptTitle;
+
+  /// Login prompt bottom sheet message.
+  ///
+  /// In ar, this message translates to:
+  /// **'سجّل دخولك برقم موبايلك عشان تضيف منتجات للسلة وتطلب.'**
+  String get loginPromptMessage;
+
+  /// Button opening M02 phone entry (login prompt, M22 guest view).
+  ///
+  /// In ar, this message translates to:
+  /// **'تسجيل الدخول'**
+  String get loginAction;
+
+  /// Login prompt button: closes the sheet and keeps browsing as a guest.
+  ///
+  /// In ar, this message translates to:
+  /// **'لاحقاً'**
+  String get later;
+
+  /// M22 guest view title (signed out).
+  ///
+  /// In ar, this message translates to:
+  /// **'أهلاً بيك!'**
+  String get accountGuestTitle;
+
+  /// M22 guest view message (signed out).
+  ///
+  /// In ar, this message translates to:
+  /// **'سجّل دخولك برقم موبايلك عشان تستخدم السلة وتتابع طلباتك وعناوينك.'**
+  String get accountGuestMessage;
 }
 
 class _AppLocalizationsDelegate

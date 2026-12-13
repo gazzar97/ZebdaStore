@@ -641,5 +641,29 @@
   "browseProducts": "تصفح المنتجات",
   "@browseProducts": {
     "description": "Empty cart button: back to the home tab."
+  },
+  "loginPromptTitle": "سجّل دخولك الأول",
+  "@loginPromptTitle": {
+    "description": "Login prompt bottom sheet title, shown to a guest on a cart action (07 Guest browsing)."
+  },
+  "loginPromptMessage": "سجّل دخولك برقم موبايلك عشان تضيف منتجات للسلة وتطلب.",
+  "@loginPromptMessage": {
+    "description": "Login prompt bottom sheet message."
+  },
+  "loginAction": "تسجيل الدخول",
+  "@loginAction": {
+    "description": "Button opening M02 phone entry (login prompt, M22 guest view)."
+  },
+  "later": "لاحقاً",
+  "@later": {
+    "description": "Login prompt button: closes the sheet and keeps browsing as a guest."
+  },
+  "accountGuestTitle": "أهلاً بيك!",
+  "@accountGuestTitle": {
+    "description": "M22 guest view title (signed out)."
+  },
+  "accountGuestMessage": "سجّل دخولك برقم موبايلك عشان تستخدم السلة وتتابع طلباتك وعناوينك.",
+  "@accountGuestMessage": {
+    "description": "M22 guest view message (signed out)."
   }
 }

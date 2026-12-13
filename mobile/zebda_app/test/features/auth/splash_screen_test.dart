@@ -5,12 +5,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:zebda_app/core/network/api_failure.dart';
 import 'package:zebda_app/core/network/session_refresher.dart';
-import 'package:zebda_app/features/auth/presentation/phone_entry_screen.dart';
 import 'package:zebda_app/features/auth/presentation/splash_screen.dart';
 import 'package:zebda_app/features/catalog/presentation/home_screen.dart';
 import 'package:zebda_app/features/profile/domain/profile.dart';
 import 'package:zebda_app/features/profile/presentation/complete_profile_screen.dart';
 
+import '../../support/cart_fakes.dart';
 import '../../support/fakes.dart';
 import '../../support/mocks.dart';
 import '../../support/pump_app.dart';
@@ -49,14 +49,37 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('no refresh token -> /login', (tester) async {
-    final container = await pumpZebdaApp(tester, profileRepository: profile);
-    await tester.pumpAndSettle();
+  testWidgets(
+    'no refresh token -> guest /home, no customer calls (P3.7 AC 1)',
+    (tester) async {
+      final auth = MockAuthRepository();
+      final cart = emptyCartRepository();
+      final container = await pumpZebdaApp(
+        tester,
+        authRepository: auth,
+        profileRepository: profile,
+        cartRepository: cart,
+      );
+      await tester.pumpAndSettle();
 
-    expect(find.byType(PhoneEntryScreen), findsOneWidget);
-    expect(currentLocation(container), '/login');
-    verifyNever(() => profile.getMe());
-  });
+      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(find.byKey(const Key('app-nav')), findsOneWidget);
+      expect(find.byType(NavigationDestination), findsNWidgets(4));
+      final badge = tester.widget<Badge>(
+        find.byKey(const Key('nav-cart-badge')).first,
+      );
+      expect(badge.isLabelVisible, isFalse);
+      expect(currentLocation(container), '/home');
+      verifyNever(() => profile.getMe());
+      verifyNever(() => cart.getCart());
+      verifyNever(
+        () => auth.refresh(
+          refreshToken: any(named: 'refreshToken'),
+          deviceId: any(named: 'deviceId'),
+        ),
+      );
+    },
+  );
 
   testWidgets('tokens + complete profile -> /home', (tester) async {
     stubSignedIn(profile);
@@ -89,31 +112,32 @@ void main() {
     expect(currentLocation(container), '/complete-profile');
   });
 
-  testWidgets('GetMe 401 that survived a refresh -> tokens cleared, /login', (
-    tester,
-  ) async {
-    final tokens = signedInTokens();
-    when(() => profile.getMe()).thenThrow(
-      const ApiProblem(
-        status: 401,
-        code: 'common.unauthorized',
-        title: 't',
-        sessionRefresh: RefreshOutcome.refreshed,
-      ),
-    );
+  testWidgets(
+    'GetMe 401 that survived a refresh -> tokens cleared, guest /home',
+    (tester) async {
+      final tokens = signedInTokens();
+      when(() => profile.getMe()).thenThrow(
+        const ApiProblem(
+          status: 401,
+          code: 'common.unauthorized',
+          title: 't',
+          sessionRefresh: RefreshOutcome.refreshed,
+        ),
+      );
 
-    final container = await pumpZebdaApp(
-      tester,
-      profileRepository: profile,
-      tokenStore: tokens,
-    );
-    await tester.pumpAndSettle();
+      final container = await pumpZebdaApp(
+        tester,
+        profileRepository: profile,
+        tokenStore: tokens,
+      );
+      await tester.pumpAndSettle();
 
-    expect(find.byType(PhoneEntryScreen), findsOneWidget);
-    expect(currentLocation(container), '/login');
-    expect(tokens.accessToken, isNull);
-    expect(tokens.refreshToken, isNull);
-  });
+      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(currentLocation(container), '/home');
+      expect(tokens.accessToken, isNull);
+      expect(tokens.refreshToken, isNull);
+    },
+  );
 
   testWidgets('network failure shows retry; retry re-runs bootstrap', (
     tester,

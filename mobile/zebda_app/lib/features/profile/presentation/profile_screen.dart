@@ -6,6 +6,7 @@ import '../../../app/routes.dart';
 import '../../../app/theme/app_tokens.dart';
 import '../../../core/ui/feedback.dart';
 import '../../../l10n/gen/app_localizations.dart';
+import '../../auth/domain/auth_state.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../domain/profile.dart';
 import 'profile_form.dart';
@@ -13,6 +14,7 @@ import 'profile_providers.dart';
 
 /// M22: profile (name/email editable, phone read-only), addresses link,
 /// logout and account deletion. Rewards/orders links arrive in P4/P5.
+/// Signed out, it shows the guest view with `loginAction` (D-048).
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
 
@@ -44,8 +46,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       return;
     }
     setState(() => _leaving = true);
-    // Always ends in Unauthenticated; the router then shows /login.
+    // Always ends in Unauthenticated; /account stays open to guests, so
+    // leave for guest Home explicitly (D-048).
     await ref.read(authControllerProvider.notifier).logout();
+    _leftForHome();
   }
 
   Future<void> _deleteAccount() async {
@@ -77,11 +81,32 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       return;
     }
     await ref.read(authControllerProvider.notifier).accountDeleted();
+    _leftForHome();
+  }
+
+  /// After logout / deletion: guest Home. The account tab keeps this state
+  /// (shell branch), so re-enable it for the next sign-in.
+  void _leftForHome() {
+    if (!mounted) {
+      return;
+    }
+    setState(() => _leaving = false);
+    context.go(AppRoutes.home);
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final signedIn = ref.watch(
+      authControllerProvider.select((state) => state is Authenticated),
+    );
+    if (!signedIn) {
+      // Guest: no `GET /me` (07 M22 guest view).
+      return Scaffold(
+        appBar: AppBar(title: Text(l10n.myAccount)),
+        body: const SafeArea(child: _GuestAccountView()),
+      );
+    }
     final me = ref.watch(meControllerProvider);
 
     final value = me.value;
@@ -159,6 +184,69 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           onTap: _deleteAccount,
         ),
       ],
+    );
+  }
+}
+
+/// M22 for a guest: invitation to log in, returning to `/account`.
+class _GuestAccountView extends StatelessWidget {
+  const _GuestAccountView();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        key: const Key('account-guest'),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: constraints.maxHeight),
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.space6),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                spacing: AppSpacing.space4,
+                children: [
+                  Icon(
+                    Icons.account_circle_outlined,
+                    size: AppSizes.categoryAvatar,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      l10n.accountGuestTitle,
+                      key: const Key('account-guest-title'),
+                      style: theme.textTheme.titleMedium,
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                  Text(
+                    l10n.accountGuestMessage,
+                    key: const Key('account-guest-message'),
+                    style: theme.textTheme.bodyMedium,
+                    textAlign: TextAlign.center,
+                  ),
+                  FilledButton(
+                    key: const Key('account-login'),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(
+                        AppSizes.buttonMinWidthWide,
+                        AppSizes.minTouchTarget,
+                      ),
+                    ),
+                    onPressed: () => context.push(
+                      AppRoutes.withFrom(AppRoutes.login, AppRoutes.account),
+                    ),
+                    child: Text(l10n.loginAction),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
