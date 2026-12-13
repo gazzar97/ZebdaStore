@@ -264,3 +264,22 @@ void stubCatalog(
 
 /// Override value for `networkImageProviderFactoryProvider`.
 const NetworkImageProviderFactory testImageProviderFactory = testImageFactory;
+
+/// [testDetails] with two in-stock variants, so `v-2` is a valid
+/// non-first variant to add (P3.7 pending add-to-cart).
+ProductDetails testDetailsTwoInStock() => testDetails(
+  variants: const [
+    ProductVariant(
+      id: 'v-1',
+      name: '٢٥٠ جم',
+      price: 4500,
+      availability: StockStatus.available,
+    ),
+    ProductVariant(
+      id: 'v-2',
+      name: '٥٠٠ جم',
+      price: 8500,
+      availability: StockStatus.available,
+    ),
+  ],
+);

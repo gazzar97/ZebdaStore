@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:zebda_app/app/router.dart';
 import 'package:zebda_app/core/network/api_failure.dart';
 import 'package:zebda_app/features/auth/domain/auth_repository.dart';
 import 'package:zebda_app/features/auth/presentation/otp_screen.dart';
 import 'package:zebda_app/features/auth/presentation/phone_entry_screen.dart';
+import 'package:zebda_app/features/catalog/presentation/home_screen.dart';
 
 import '../../support/mocks.dart';
 import '../../support/pump_app.dart';
@@ -19,7 +21,8 @@ void main() {
   setUp(() => auth = MockAuthRepository());
 
   Future<void> pumpPhone(WidgetTester tester) async {
-    await pumpZebdaApp(tester, authRepository: auth);
+    // A signed-out cold start lands on guest Home: open M02 explicitly.
+    await pumpZebdaApp(tester, authRepository: auth, location: AppRoutes.login);
     await tester.pumpAndSettle();
     expect(find.byType(PhoneEntryScreen), findsOneWidget);
   }
@@ -148,5 +151,56 @@ void main() {
       find.text('تحقق من اتصالك بالإنترنت ثم حاول مرة أخرى'),
       findsOneWidget,
     );
+  });
+
+  group('back from a lone /login (P3.7 AC 17)', () {
+    testWidgets('app-bar back goes to guest Home', (tester) async {
+      final container = await pumpZebdaApp(
+        tester,
+        authRepository: auth,
+        location: AppRoutes.login,
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(PhoneEntryScreen), findsOneWidget);
+      expect(container.read(routerProvider).canPop(), isFalse);
+
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+
+      expect(currentLocation(container), AppRoutes.home);
+      expect(find.byType(HomeScreen), findsOneWidget);
+    });
+
+    testWidgets('system back goes to guest Home (the app stays open)', (
+      tester,
+    ) async {
+      final container = await pumpZebdaApp(
+        tester,
+        authRepository: auth,
+        location: AppRoutes.login,
+      );
+      await tester.pumpAndSettle();
+
+      final handled = await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      expect(handled, isTrue);
+      expect(currentLocation(container), AppRoutes.home);
+      expect(find.byType(HomeScreen), findsOneWidget);
+    });
+
+    testWidgets('pushed over a screen, back pops to it', (tester) async {
+      final container = await pumpZebdaApp(tester, authRepository: auth);
+      await tester.pumpAndSettle();
+      unawaited(container.read(routerProvider).push(AppRoutes.login));
+      await tester.pumpAndSettle();
+      expect(find.byType(PhoneEntryScreen), findsOneWidget);
+
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(PhoneEntryScreen), findsNothing);
+      expect(currentLocation(container), AppRoutes.home);
+    });
   });
 }

@@ -20,10 +20,21 @@ import 'widgets/stock_status_label.dart';
 /// name, variant chips (when > 1), price of the selected variant, its stock
 /// status, the cart control for it (add button or stepper), promotion
 /// badges and description.
+///
+/// With [addToCartVariantId] (`?addToCart=`, the return location after a
+/// guest logged in from "add to cart"), that variant is preselected and, for
+/// a customer, added once (D-048 pending add-to-cart).
 class ProductDetailsScreen extends ConsumerStatefulWidget {
-  const ProductDetailsScreen({required this.productId, super.key});
+  const ProductDetailsScreen({
+    required this.productId,
+    this.addToCartVariantId,
+    super.key,
+  });
 
   final String productId;
+
+  /// Variant to preselect and add after login; unknown IDs are ignored.
+  final String? addToCartVariantId;
 
   @override
   ConsumerState<ProductDetailsScreen> createState() =>
@@ -34,8 +45,39 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
   /// Selected variant (UI state only).
   int _selected = 0;
 
+  /// The `addToCart` value already applied by this screen instance
+  /// (preselection and pending add happen once; rebuilds never re-add).
+  String? _appliedAddToCart;
+
   static bool _isNotFound(Object? error) =>
       error is ApiProblem && error.status == 404;
+
+  /// Applies `?addToCart=` on the first data: selects the variant when it
+  /// belongs to [product], then runs the pending add after this frame.
+  void _applyAddToCart(ProductDetails product) {
+    final variantId = widget.addToCartVariantId;
+    if (variantId == null || variantId == _appliedAddToCart) {
+      return;
+    }
+    _appliedAddToCart = variantId;
+    final index = product.variants.indexWhere((v) => v.id == variantId);
+    if (index < 0) {
+      return;
+    }
+    _selected = index;
+    final outOfStock =
+        product.variants[index].availability == StockStatus.outOfStock;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        runPendingAddToCart(
+          context,
+          ref,
+          variantId: variantId,
+          outOfStock: outOfStock,
+        );
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -55,6 +97,7 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
     } else if (value == null) {
       body = const _DetailsSkeleton();
     } else {
+      _applyAddToCart(value);
       body = _content(context, l10n, value);
     }
 
@@ -140,6 +183,7 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                 StockStatusLabel(status: variant.availability, large: true),
                 AddToCartControl(
                   key: ValueKey('cart-control-${variant.id}'),
+                  productId: product.id,
                   variantId: variant.id,
                   outOfStock: variant.availability == StockStatus.outOfStock,
                 ),

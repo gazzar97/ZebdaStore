@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
@@ -434,6 +435,199 @@ void main() {
 
       expect(find.byKey(const Key('details-stepper')), findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('guest and pending add-to-cart (P3.7 AC 6-10)', () {
+    late MockCartRepository cart;
+    late CartQuote quote;
+
+    setUp(() {
+      cart = MockCartRepository();
+      quote = testQuote(lines: const [], promoCode: null);
+      when(() => cart.getCart()).thenAnswer((_) async => quote);
+      when(() => cart.quote(promoCode: any(named: 'promoCode')))
+          .thenAnswer((_) async => quote);
+      when(() => cart.setQuantity(any(), any())).thenAnswer((call) async {
+        quote = testQuote(
+          lines: [
+            testLine(
+              variantId: call.positionalArguments[0] as String,
+              quantity: call.positionalArguments[1] as int,
+              maxPerOrder: 5,
+            ),
+          ],
+        );
+      });
+    });
+
+    bool selected(WidgetTester tester, String variantId) => tester
+        .widget<ChoiceChip>(find.byKey(Key('variant-$variantId')))
+        .selected;
+
+    Future<ProviderContainer> pumpGuest(
+      WidgetTester tester,
+      String location, {
+      ProductDetails? details,
+    }) async {
+      phoneView(tester);
+      when(() => catalog.getProduct('p-1'))
+          .thenAnswer((_) async => details ?? testDetails());
+      final container = await pumpZebdaApp(
+        tester,
+        catalogRepository: catalog,
+        cartRepository: cart,
+        location: location,
+      );
+      await tester.pumpAndSettle();
+      return container;
+    }
+
+    Future<ProviderContainer> pumpCustomer(
+      WidgetTester tester,
+      String location, {
+      ProductDetails? details,
+    }) async {
+      phoneView(tester);
+      when(() => catalog.getProduct('p-1'))
+          .thenAnswer((_) async => details ?? testDetailsTwoInStock());
+      return pumpSignedInAt(tester, location, catalog: catalog, cart: cart);
+    }
+
+    String pending(String variantId) =>
+        AppRoutes.productPath('p-1', addToCartVariantId: variantId);
+
+    testWidgets('guest «أضف للسلة» opens the login prompt; no cart call; '
+        '«تسجيل الدخول» carries the variant in from (AC 6)', (tester) async {
+      final container = await pumpGuest(tester, AppRoutes.productPath('p-1'));
+
+      await tester.tap(find.byKey(const Key('details-add-to-cart')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('login-prompt')), findsOneWidget);
+      verifyNever(() => cart.setQuantity(any(), any()));
+      verifyNever(() => cart.getCart());
+
+      await tester.tap(find.byKey(const Key('login-prompt-login')));
+      await tester.pumpAndSettle();
+      expect(
+        currentLocation(container),
+        '/login?from=${Uri.encodeQueryComponent('/products/p-1?addToCart=v-1')}',
+      );
+    });
+
+    testWidgets('guest on an OutOfStock variant: disabled, no prompt (AC 6)', (
+      tester,
+    ) async {
+      await pumpGuest(tester, AppRoutes.productPath('p-1'));
+
+      await tester.tap(find.byKey(const Key('variant-v-2')));
+      await tester.pumpAndSettle();
+      final add = find.byKey(const Key('details-add-to-cart'));
+      expect(tester.widget<FilledButton>(add).onPressed, isNull);
+      expect(
+        find.descendant(of: add, matching: find.text('غير متوفر')),
+        findsOneWidget,
+      );
+      await tester.tap(add, warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('login-prompt')), findsNothing);
+    });
+
+    testWidgets('guest with ?addToCart: preselects only, no call, no prompt '
+        '(AC 9)', (tester) async {
+      await pumpGuest(tester, pending('v-2'), details: testDetailsTwoInStock());
+
+      expect(selected(tester, 'v-2'), isTrue);
+      expect(find.byKey(const Key('login-prompt')), findsNothing);
+      verifyNever(() => cart.setQuantity(any(), any()));
+      expect(find.text('تمت الإضافة للسلة'), findsNothing);
+    });
+
+    testWidgets('customer with ?addToCart=v-2: selects it, adds it once, '
+        'snackbar and stepper; a rebuild does not add again (AC 7)', (
+      tester,
+    ) async {
+      await pumpCustomer(tester, pending('v-2'));
+
+      expect(selected(tester, 'v-2'), isTrue);
+      verify(() => cart.setQuantity('v-2', 1)).called(1);
+      expect(find.text('تمت الإضافة للسلة'), findsOneWidget);
+      expect(find.byKey(const Key('details-stepper')), findsOneWidget);
+      expect(textOf(tester, 'stepper-quantity').data, '1');
+
+      // Rebuild (text-scale change) and a chip round-trip: never re-adds.
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('variant-v-1')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('variant-v-2')));
+      await tester.pumpAndSettle();
+      verifyNever(() => cart.setQuantity(any(), any()));
+    });
+
+    testWidgets('variant already in the cart: no call, no snackbar (AC 9)', (
+      tester,
+    ) async {
+      quote = testQuote(lines: [testLine(variantId: 'v-2', quantity: 3)]);
+      await pumpCustomer(tester, pending('v-2'));
+
+      expect(selected(tester, 'v-2'), isTrue);
+      verifyNever(() => cart.setQuantity(any(), any()));
+      expect(find.text('تمت الإضافة للسلة'), findsNothing);
+      expect(textOf(tester, 'stepper-quantity').data, '3');
+    });
+
+    testWidgets('OutOfStock variant: preselected, no call (AC 9)', (
+      tester,
+    ) async {
+      await pumpCustomer(tester, pending('v-2'), details: testDetails());
+
+      expect(selected(tester, 'v-2'), isTrue);
+      verifyNever(() => cart.setQuantity(any(), any()));
+      expect(find.text('تمت الإضافة للسلة'), findsNothing);
+      final add = tester.widget<FilledButton>(
+        find.byKey(const Key('details-add-to-cart')),
+      );
+      expect(add.onPressed, isNull);
+    });
+
+    testWidgets('unknown variant: first variant, no call (AC 9)', (
+      tester,
+    ) async {
+      await pumpCustomer(tester, pending('v-unknown'));
+
+      expect(selected(tester, 'v-1'), isTrue);
+      verifyNever(() => cart.setQuantity(any(), any()));
+      expect(find.text('تمت الإضافة للسلة'), findsNothing);
+    });
+
+    testWidgets('409 during the pending add: Problem title, re-quote, no '
+        'success snackbar (AC 10)', (tester) async {
+      when(() => cart.setQuantity(any(), any())).thenThrow(
+        const ApiProblem(
+          status: 409,
+          code: 'cart.item_out_of_stock',
+          title: 'الكمية المطلوبة غير متوفرة حالياً',
+        ),
+      );
+      await pumpCustomer(tester, pending('v-2'));
+
+      verify(() => cart.setQuantity('v-2', 1)).called(1);
+      expect(find.text('الكمية المطلوبة غير متوفرة حالياً'), findsOneWidget);
+      expect(find.text('تمت الإضافة للسلة'), findsNothing);
+      verify(() => cart.getCart()).called(2); // session start + re-quote
+    });
+
+    testWidgets('the cart failing to load: no call, the button stays', (
+      tester,
+    ) async {
+      when(() => cart.getCart()).thenThrow(const NetworkFailure());
+      await pumpCustomer(tester, pending('v-2'));
+
+      verifyNever(() => cart.setQuantity(any(), any()));
+      expect(find.byKey(const Key('details-add-to-cart')), findsOneWidget);
     });
   });
 }

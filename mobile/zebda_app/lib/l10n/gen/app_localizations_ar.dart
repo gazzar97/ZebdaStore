@@ -435,4 +435,24 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get browseProducts => 'تصفح المنتجات';
+
+  @override
+  String get loginPromptTitle => 'سجّل دخولك الأول';
+
+  @override
+  String get loginPromptMessage =>
+      'سجّل دخولك برقم موبايلك عشان تضيف منتجات للسلة وتطلب.';
+
+  @override
+  String get loginAction => 'تسجيل الدخول';
+
+  @override
+  String get later => 'لاحقاً';
+
+  @override
+  String get accountGuestTitle => 'أهلاً بيك!';
+
+  @override
+  String get accountGuestMessage =>
+      'سجّل دخولك برقم موبايلك عشان تستخدم السلة وتتابع طلباتك وعناوينك.';
 }

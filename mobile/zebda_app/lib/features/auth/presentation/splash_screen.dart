@@ -8,8 +8,9 @@ import '../domain/auth_state.dart';
 import 'auth_controller.dart';
 
 /// M01: restores the session ([AuthController.bootstrap]); the router then
-/// leaves for login, complete-profile or home. Offers a retry when the
-/// decision could not be made (e.g. offline).
+/// leaves for home (also for a guest), the deep link (`from`; through login
+/// when it is customer-only and there is no session) or complete-profile.
+/// Offers a retry when the decision could not be made (e.g. offline).
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
 

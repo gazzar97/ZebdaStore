@@ -4,6 +4,7 @@ library;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:zebda_app/app/routes.dart';
 import 'package:zebda_app/features/auth/presentation/otp_screen.dart';
 
 import '../support/fakes.dart';
@@ -21,7 +22,13 @@ void main() {
     when(() => auth.requestOtp(any())).thenAnswer((_) async => testChallenge());
     final ticker = FakeTicker();
 
-    await pumpZebdaApp(tester, authRepository: auth, ticker: ticker);
+    // A signed-out cold start lands on guest Home: open M02 explicitly.
+    await pumpZebdaApp(
+      tester,
+      authRepository: auth,
+      ticker: ticker,
+      location: AppRoutes.login,
+    );
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('phone-field')), '01001234567');
     await tester.pump();

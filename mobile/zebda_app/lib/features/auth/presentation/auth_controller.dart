@@ -128,9 +128,10 @@ class AuthController extends _$AuthController {
   }
 
   /// The API ended the session (refresh token invalid/reused, or blocked).
+  /// The user continues as a guest; a customer-only screen goes to Home.
   void sessionEnded() {
     unawaited(_clearTokens());
-    state = const Unauthenticated();
+    state = const Unauthenticated(signedOut: true);
   }
 
   /// A 401 whose session refresh failed only temporarily (see

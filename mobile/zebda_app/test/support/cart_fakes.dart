@@ -21,6 +21,30 @@ void stubCart(MockCartRepository repository, CartQuote quote) {
   when(() => repository.clear()).thenAnswer((_) async {});
 }
 
+/// A mock whose cart starts empty; `SetCartItem(v, q)` makes the cart one
+/// line of `v` with quantity `q` (what the next quote returns).
+MockCartRepository statefulCartRepository() {
+  final repository = MockCartRepository();
+  var quote = testQuote(lines: const [], promoCode: null);
+  when(() => repository.getCart()).thenAnswer((_) async => quote);
+  when(() => repository.quote(promoCode: any(named: 'promoCode')))
+      .thenAnswer((_) async => quote);
+  when(() => repository.setQuantity(any(), any())).thenAnswer((call) async {
+    quote = testQuote(
+      lines: [
+        testLine(
+          variantId: call.positionalArguments[0] as String,
+          quantity: call.positionalArguments[1] as int,
+          maxPerOrder: 5,
+        ),
+      ],
+    );
+  });
+  when(() => repository.remove(any())).thenAnswer((_) async {});
+  when(() => repository.clear()).thenAnswer((_) async {});
+  return repository;
+}
+
 // ---- Fixtures (shapes of the 06 §1.2 example) ----
 
 CartLine testLine({

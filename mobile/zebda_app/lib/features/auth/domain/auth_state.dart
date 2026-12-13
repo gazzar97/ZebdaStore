@@ -1,8 +1,19 @@
 import '../../../core/network/api_failure.dart';
 
 /// Customer session state driving the router (`authRedirect`).
+/// Signed-out users browse as guests ([Unauthenticated], D-048).
 sealed class AuthState {
   const AuthState();
+}
+
+/// Whether the state is a customer session that may use the cart.
+extension CustomerSession on AuthState {
+  /// Signed in with a complete profile (the cart endpoints need one, 06
+  /// §2.4). Cart entry points treat anything else as a guest.
+  bool get isCustomer => switch (this) {
+    Authenticated(profileComplete: true) => true,
+    _ => false,
+  };
 }
 
 /// Not known yet (splash). [failure] is set when bootstrapping could not
@@ -16,8 +27,11 @@ final class AuthUnknown extends AuthState {
 final class Unauthenticated extends AuthState {
   const Unauthenticated({this.signedOut = false});
 
-  /// `true` after an explicit logout or account deletion: the router then
-  /// opens a plain `/login` instead of remembering the current location.
+  /// `true` when a customer session ended during this app run (logout,
+  /// account deletion or the API ending it): the router then sends a
+  /// customer-only location to guest Home. `false` on a cold start without
+  /// a valid session: a customer-only deep link goes through
+  /// `/login?from=`. Both browse as guests (07 "Guest browsing", D-048).
   final bool signedOut;
 }
 

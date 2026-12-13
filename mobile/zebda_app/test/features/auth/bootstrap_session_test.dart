@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zebda_app/features/auth/domain/auth_state.dart';
 import 'package:zebda_app/features/auth/presentation/auth_controller.dart';
-import 'package:zebda_app/features/auth/presentation/phone_entry_screen.dart';
 import 'package:zebda_app/features/auth/presentation/splash_screen.dart';
 import 'package:zebda_app/features/catalog/presentation/home_screen.dart';
 
@@ -156,7 +155,7 @@ void main() {
     });
   }
 
-  testWidgets('refresh 401 auth.refresh_invalid: tokens cleared, /login', (
+  testWidgets('refresh 401 auth.refresh_invalid: tokens cleared, guest /home', (
     tester,
   ) async {
     api.refresh = (_) =>
@@ -169,15 +168,17 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byType(PhoneEntryScreen), findsOneWidget);
-    expect(currentLocation(container), '/login');
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(currentLocation(container), '/home');
     expect(tokens.accessToken, isNull);
     expect(tokens.refreshToken, isNull);
     expect(api.refreshCalls, hasLength(1));
   });
 
   testWidgets('refresh 200 but GetMe 401 again (e.g. pending deletion): '
-      'tokens cleared, /login, one rotation, no retry loop', (tester) async {
+      'tokens cleared, guest /home, one rotation, no retry loop', (
+    tester,
+  ) async {
     api.meAlwaysUnauthorized = true;
 
     final container = await pumpZebdaApp(
@@ -187,8 +188,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byType(PhoneEntryScreen), findsOneWidget);
-    expect(currentLocation(container), '/login');
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(currentLocation(container), '/home');
     expect(tokens.accessToken, isNull);
     expect(tokens.refreshToken, isNull);
     expect(api.refreshCalls, hasLength(1));

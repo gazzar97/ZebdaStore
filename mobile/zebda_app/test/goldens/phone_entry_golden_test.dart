@@ -3,6 +3,7 @@ library;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zebda_app/app/routes.dart';
 import 'package:zebda_app/features/auth/presentation/phone_entry_screen.dart';
 
 import '../support/pump_app.dart';
@@ -14,7 +15,8 @@ void main() {
       ..devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
-    await pumpZebdaApp(tester);
+    // A signed-out cold start lands on guest Home: open M02 explicitly.
+    await pumpZebdaApp(tester, location: AppRoutes.login);
     await tester.pumpAndSettle();
     expect(find.byType(PhoneEntryScreen), findsOneWidget);
 
