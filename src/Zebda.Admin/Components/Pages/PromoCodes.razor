@@ -1,0 +1,103 @@
+@page "/promo-codes"
+@attribute [Authorize(Policy = AdminPermissions.MarketingReadPolicy)]
+@inject ApiCaller Caller
+@inject NavigationManager Navigation
+
+@* A11 — promo codes list: q = code prefix; filters and page live in the URL; server paging. *@
+<PageTitle>أكواد الخصم — زبدة</PageTitle>
+
+<MudText Typo="Typo.h4" HtmlTag="h1" GutterBottom="true">أكواد الخصم</MudText>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mb-4">
+    <MudTextField @bind-Value="_search" Label="بحث ببداية الكود" Variant="Variant.Outlined" Margin="Margin.Dense" Class="search-box" />
+    <MarketingStatusFilter @bind-Value="_status" />
+    <MudButton OnClick="Search" Variant="Variant.Outlined" Class="search-button">بحث</MudButton>
+    <MudSpacer />
+    <AuthorizeView Policy="@AdminPermissions.MarketingWritePolicy">
+        <MudButton Href="/promo-codes/new" Variant="Variant.Filled" Color="Color.Primary" Class="create-promo-code">كود جديد</MudButton>
+    </AuthorizeView>
+</MudStack>
+
+<MudTable Items="_items" Loading="_loading" Hover="true" Dense="true" Class="promo-codes-table" LoadingProgressColor="Color.Primary">
+    <HeaderContent>
+        <MudTh>الكود</MudTh>
+        <MudTh>الخصم</MudTh>
+        <MudTh>الحد الأدنى للطلب</MudTh>
+        <MudTh>مرات الاستخدام</MudTh>
+        <MudTh>لكل عميل</MudTh>
+        <MudTh>للعملاء الجدد فقط</MudTh>
+        <MudTh>المدة (بتوقيت القاهرة)</MudTh>
+        <MudTh>قابل للدمج</MudTh>
+        <MudTh>الحالة</MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd DataLabel="الكود" Class="promo-code">
+            <MudLink Href="@($"/promo-codes/{context.Id}")"><bdi dir="ltr">@context.Code</bdi></MudLink>
+        </MudTd>
+        <MudTd DataLabel="الخصم"><span class="money">@MarketingLabels.Value(context.DiscountType, context.Value)</span></MudTd>
+        <MudTd DataLabel="الحد الأدنى للطلب"><span class="money">@MoneyFormat.Format(context.MinSubtotal)</span></MudTd>
+        <MudTd DataLabel="مرات الاستخدام" Class="promo-uses">@Uses(context)</MudTd>
+        <MudTd DataLabel="لكل عميل">@context.UsageLimitPerCustomer</MudTd>
+        <MudTd DataLabel="للعملاء الجدد فقط">@MarketingLabels.YesNo(context.NewCustomersOnly)</MudTd>
+        <MudTd DataLabel="المدة">@MarketingLabels.Window(context.StartsAt, context.EndsAt)</MudTd>
+        <MudTd DataLabel="قابل للدمج">@MarketingLabels.YesNo(context.IsStackable)</MudTd>
+        <MudTd DataLabel="الحالة"><MarketingStatusChip Status="context.Status" IsLive="context.IsLive" /></MudTd>
+    </RowTemplate>
+    <NoRecordsContent>
+        <MudText>لا توجد أكواد خصم</MudText>
+    </NoRecordsContent>
+</MudTable>
+
+@if (PageCount > 1)
+{
+    <MudPagination Count="PageCount" Selected="Page" SelectedChanged="GoToPage" Class="mt-4" />
+}
+
+@code {
+    private const int PageSize = 20;
+
+    [SupplyParameterFromQuery(Name = "q")]
+    private string? Query { get; set; }
+
+    [SupplyParameterFromQuery(Name = "status")]
+    private string? StatusParameter { get; set; }
+
+    [SupplyParameterFromQuery(Name = "page")]
+    private int? PageParameter { get; set; }
+
+    private int Page => Math.Max(PageParameter ?? 1, 1);
+
+    private string? _search;
+    private MarketingStatus? _status;
+    private bool _loading = true;
+    private List<PromoCodeResponse> _items = [];
+    private int _total;
+
+    private int PageCount => (int)Math.Ceiling(_total / (double)PageSize);
+
+    /// <summary>«12 / 500» or «12 / بدون حد».</summary>
+    public static string Uses(PromoCodeResponse code) =>
+        $"{code.TimesRedeemed} / {(code.UsageLimitTotal is { } limit ? limit.ToString(System.Globalization.CultureInfo.InvariantCulture) : "بدون حد")}";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _search = Query;
+        _status = MarketingStatusFilter.Parse(StatusParameter);
+        _loading = true;
+        var result = await Caller.CallAsync((api, ct) => api.AdminListPromoCodesAsync(
+            string.IsNullOrWhiteSpace(Query) ? null : Query, _status, Page, PageSize, ct));
+        _items = result.Value?.Items.ToList() ?? [];
+        _total = result.Value?.TotalCount ?? 0;
+        _loading = false;
+    }
+
+    private void Search() =>
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameters(new Dictionary<string, object?>
+        {
+            ["q"] = string.IsNullOrWhiteSpace(_search) ? null : _search.Trim(),
+            ["status"] = _status?.ToString(),
+            ["page"] = null,
+        }));
+
+    private void GoToPage(int page) => Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("page", page));
+}

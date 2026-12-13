@@ -1,0 +1,46 @@
+@inject IDialogService Dialogs
+
+@* Lifecycle buttons of a promotion or promo code (marketing.publish, docs/09 A10/A11): «تفعيل» from Draft/Paused,
+   «إيقاف مؤقت» from Active, «إنهاء» (confirmed: it cannot be undone) from any state except Ended. *@
+@if (Visible)
+{
+    @if (Status is MarketingStatus.Draft or MarketingStatus.Paused)
+    {
+        <MudButton Variant="Variant.Outlined" Color="Color.Success" StartIcon="@Icons.Material.Outlined.PlayArrow" Disabled="Busy"
+                   OnClick="@(() => OnAction.InvokeAsync(MarketingLifecycleAction.Activate))" Class="action-activate">تفعيل</MudButton>
+    }
+    @if (Status == MarketingStatus.Active)
+    {
+        <MudButton Variant="Variant.Outlined" Color="Color.Warning" StartIcon="@Icons.Material.Outlined.Pause" Disabled="Busy"
+                   OnClick="@(() => OnAction.InvokeAsync(MarketingLifecycleAction.Pause))" Class="action-pause">إيقاف مؤقت</MudButton>
+    }
+    @if (Status != MarketingStatus.Ended)
+    {
+        <MudButton Variant="Variant.Outlined" Color="Color.Error" StartIcon="@Icons.Material.Outlined.Stop" Disabled="Busy"
+                   OnClick="EndAsync" Class="action-end">إنهاء</MudButton>
+    }
+}
+
+@code {
+    [Parameter]
+    public MarketingStatus Status { get; set; }
+
+    /// <summary><c>false</c> without <c>marketing.publish</c>.</summary>
+    [Parameter]
+    public bool Visible { get; set; }
+
+    [Parameter]
+    public bool Busy { get; set; }
+
+    [Parameter]
+    public EventCallback<MarketingLifecycleAction> OnAction { get; set; }
+
+    private async Task EndAsync()
+    {
+        var confirmed = await Dialogs.ShowMessageBoxAsync("إنهاء", MarketingLabels.EndConfirmation, yesText: "إنهاء", cancelText: "إلغاء");
+        if (confirmed == true)
+        {
+            await OnAction.InvokeAsync(MarketingLifecycleAction.End);
+        }
+    }
+}

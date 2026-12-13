@@ -3,13 +3,12 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:zebda_app/app/routes.dart';
 import 'package:zebda_app/core/network/api_failure.dart';
 import 'package:zebda_app/features/server_status/domain/server_status.dart';
 
+import '../../support/mocks.dart';
 import '../../support/pump_app.dart';
-
-class _MockServerStatusRepository extends Mock
-    implements ServerStatusRepository {}
 
 const _checking = 'جارٍ التحقق من الاتصال بالخادم…';
 const _up = 'الخادم يعمل';
@@ -20,10 +19,10 @@ const _unexpected = 'حدث خطأ غير متوقع';
 final _ok = ServerStatus(serverTimeUtc: DateTime.utc(2026, 12, 10, 14, 3));
 
 void main() {
-  late _MockServerStatusRepository repository;
+  late MockServerStatusRepository repository;
 
   setUp(() {
-    repository = _MockServerStatusRepository();
+    repository = MockServerStatusRepository();
   });
 
   testWidgets('shows the checking state while the ping is pending', (
@@ -32,7 +31,11 @@ void main() {
     final pending = Completer<ServerStatus>();
     when(() => repository.check()).thenAnswer((_) => pending.future);
 
-    await pumpZebdaApp(tester, repository: repository);
+    await pumpZebdaApp(
+      tester,
+      serverStatus: repository,
+      location: AppRoutes.serverStatus,
+    );
     await tester.pump();
 
     expect(find.byKey(const Key('server-status-checking')), findsOneWidget);
@@ -46,7 +49,11 @@ void main() {
   testWidgets('shows the up state on success', (tester) async {
     when(() => repository.check()).thenAnswer((_) async => _ok);
 
-    await pumpZebdaApp(tester, repository: repository);
+    await pumpZebdaApp(
+      tester,
+      serverStatus: repository,
+      location: AppRoutes.serverStatus,
+    );
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('server-status-up')), findsOneWidget);
@@ -65,7 +72,11 @@ void main() {
       ),
     );
 
-    await pumpZebdaApp(tester, repository: repository);
+    await pumpZebdaApp(
+      tester,
+      serverStatus: repository,
+      location: AppRoutes.serverStatus,
+    );
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('server-status-down')), findsOneWidget);
@@ -79,7 +90,11 @@ void main() {
   testWidgets('NetworkFailure shows the network message', (tester) async {
     when(() => repository.check()).thenThrow(const NetworkFailure());
 
-    await pumpZebdaApp(tester, repository: repository);
+    await pumpZebdaApp(
+      tester,
+      serverStatus: repository,
+      location: AppRoutes.serverStatus,
+    );
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('server-status-down')), findsOneWidget);
@@ -91,7 +106,11 @@ void main() {
     when(() => repository.check())
         .thenThrow(const UnexpectedFailure(status: 500));
 
-    await pumpZebdaApp(tester, repository: repository);
+    await pumpZebdaApp(
+      tester,
+      serverStatus: repository,
+      location: AppRoutes.serverStatus,
+    );
     await tester.pumpAndSettle();
 
     expect(find.text(_down), findsOneWidget);
@@ -110,7 +129,11 @@ void main() {
       return _ok;
     });
 
-    await pumpZebdaApp(tester, repository: repository);
+    await pumpZebdaApp(
+      tester,
+      serverStatus: repository,
+      location: AppRoutes.serverStatus,
+    );
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('server-status-down')), findsOneWidget);
     expect(calls, 1);
@@ -126,7 +149,11 @@ void main() {
   testWidgets('retry button meets the 48 dp touch target', (tester) async {
     when(() => repository.check()).thenThrow(const NetworkFailure());
 
-    await pumpZebdaApp(tester, repository: repository);
+    await pumpZebdaApp(
+      tester,
+      serverStatus: repository,
+      location: AppRoutes.serverStatus,
+    );
     await tester.pumpAndSettle();
 
     await expectLater(tester, meetsGuideline(androidTapTargetGuideline));

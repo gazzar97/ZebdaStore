@@ -37,6 +37,8 @@ services:
       Identity__BootstrapAdmin__Password: ${ADMIN_BOOTSTRAP_PASSWORD:-}
       Jwt__SigningKeyPem: ${JWT_SIGNING_KEY_PEM:-}
       Identity__Otp__Pepper: ${OTP_PEPPER:-}
+      # Demo catalogue (D-042): seeded once into an empty catalogue; ignored in Production.
+      Catalog__Demo__Seed: "true"
     ports:
       - "127.0.0.1:5080:8080"
 
@@ -48,6 +50,8 @@ services:
       - api
     environment:
       ApiClient__BaseUrl: http://api:8080
+      # Browser-reachable API origin for <img src> (image URLs are relative to the API).
+      ApiClient__PublicBaseUrl: http://localhost:5080
       # Local compose is plain HTTP: the "__Host-" Secure cookie would be dropped by the browser.
       AdminAuth__SecureCookie: "false"
     ports:
@@ -61,6 +65,7 @@ services:
       - api
     environment:
       ApiClient__BaseUrl: http://api:8080
+      ApiClient__PublicBaseUrl: http://localhost:5080
     ports:
       - "127.0.0.1:5082:8080"
 

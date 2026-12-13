@@ -56,6 +56,7 @@ public static class ResultHttpExtensions
         ErrorType.Unprocessable => StatusCodes.Status422UnprocessableEntity,
         ErrorType.TooManyRequests => StatusCodes.Status429TooManyRequests,
         ErrorType.PreconditionFailed => StatusCodes.Status412PreconditionFailed,
+        ErrorType.PayloadTooLarge => StatusCodes.Status413PayloadTooLarge,
         _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Unknown error type."),
     };
 

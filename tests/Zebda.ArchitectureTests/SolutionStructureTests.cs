@@ -4,7 +4,7 @@ using System.Xml.Linq;
 
 namespace Zebda.ArchitectureTests;
 
-/// <summary>AC 3: the 7 src + 6 test projects of docs/04 §9, net10.0, central package versions, no banned packages.</summary>
+/// <summary>AC 3 + DS A1: the 8 src (incl. Zebda.Ui) + 6 test projects of docs/04 §9, net10.0, central package versions, no banned packages.</summary>
 public partial class SolutionStructureTests
 {
     private static readonly string[] ExpectedProjects =
@@ -16,6 +16,7 @@ public partial class SolutionStructureTests
         "src/Zebda.ApiClient/Zebda.ApiClient.csproj",
         "src/Zebda.Admin/Zebda.Admin.csproj",
         "src/Zebda.Web/Zebda.Web.csproj",
+        "src/Zebda.Ui/Zebda.Ui.csproj",
         "tests/Zebda.Domain.Tests/Zebda.Domain.Tests.csproj",
         "tests/Zebda.Application.Tests/Zebda.Application.Tests.csproj",
         "tests/Zebda.Api.IntegrationTests/Zebda.Api.IntegrationTests.csproj",

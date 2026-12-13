@@ -50,9 +50,11 @@ final class SecureTokenStore implements TokenStore {
 /// flutter_secure_storage v11 removed `encryptedSharedPreferences`; its
 /// recommended Android default (keystore-backed AES-GCM) is used as-is.
 @Riverpod(keepAlive: true)
-TokenStore tokenStore(Ref ref) => const SecureTokenStore(
-  FlutterSecureStorage(
-    aOptions: AndroidOptions(),
-    iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock),
-  ),
+FlutterSecureStorage secureStorage(Ref ref) => const FlutterSecureStorage(
+  aOptions: AndroidOptions(),
+  iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock),
 );
+
+@Riverpod(keepAlive: true)
+TokenStore tokenStore(Ref ref) =>
+    SecureTokenStore(ref.watch(secureStorageProvider));

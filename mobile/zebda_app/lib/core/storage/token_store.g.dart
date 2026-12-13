@@ -11,17 +11,64 @@ part of 'token_store.dart';
 /// flutter_secure_storage v11 removed `encryptedSharedPreferences`; its
 /// recommended Android default (keystore-backed AES-GCM) is used as-is.
 
-@ProviderFor(tokenStore)
-final tokenStoreProvider = TokenStoreProvider._();
+@ProviderFor(secureStorage)
+final secureStorageProvider = SecureStorageProvider._();
 
 /// flutter_secure_storage v11 removed `encryptedSharedPreferences`; its
 /// recommended Android default (keystore-backed AES-GCM) is used as-is.
 
+final class SecureStorageProvider
+    extends
+        $FunctionalProvider<
+          FlutterSecureStorage,
+          FlutterSecureStorage,
+          FlutterSecureStorage
+        >
+    with $Provider<FlutterSecureStorage> {
+  /// flutter_secure_storage v11 removed `encryptedSharedPreferences`; its
+  /// recommended Android default (keystore-backed AES-GCM) is used as-is.
+  SecureStorageProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'secureStorageProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$secureStorageHash();
+
+  @$internal
+  @override
+  $ProviderElement<FlutterSecureStorage> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  FlutterSecureStorage create(Ref ref) {
+    return secureStorage(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(FlutterSecureStorage value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<FlutterSecureStorage>(value),
+    );
+  }
+}
+
+String _$secureStorageHash() => r'65de3f6854431676084ab4079755974221e85427';
+
+@ProviderFor(tokenStore)
+final tokenStoreProvider = TokenStoreProvider._();
+
 final class TokenStoreProvider
     extends $FunctionalProvider<TokenStore, TokenStore, TokenStore>
     with $Provider<TokenStore> {
-  /// flutter_secure_storage v11 removed `encryptedSharedPreferences`; its
-  /// recommended Android default (keystore-backed AES-GCM) is used as-is.
   TokenStoreProvider._()
     : super(
         from: null,
@@ -55,4 +102,4 @@ final class TokenStoreProvider
   }
 }
 
-String _$tokenStoreHash() => r'3364e3427aa933e801e17d1d1e36212ec53240c7';
+String _$tokenStoreHash() => r'1607802c576da2a4ff4dc37b8a4f20543fad9869';

@@ -6,10 +6,15 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Zebda.ApiClient\Zebda.ApiClient.csproj" />
+    <ProjectReference Include="..\Zebda.Ui\Zebda.Ui.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="MudBlazor" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Zebda.Admin.Tests" />
   </ItemGroup>
 
 </Project>

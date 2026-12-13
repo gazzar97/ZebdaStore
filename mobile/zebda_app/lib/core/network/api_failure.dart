@@ -1,3 +1,5 @@
+import 'session_refresher.dart';
+
 /// Typed failure surfaced to presentation for any API call (via `guardApi`).
 ///
 /// Presentation shows [ApiProblem.title] to users and branches on
@@ -18,6 +20,7 @@ final class ApiProblem extends ApiFailure {
     this.detail,
     this.traceId,
     this.errors = const {},
+    this.sessionRefresh,
     super.correlationId,
   });
 
@@ -33,6 +36,13 @@ final class ApiProblem extends ApiFailure {
 
   /// Field-level validation messages (field -> messages).
   final Map<String, List<String>> errors;
+
+  /// Set on a 401 to an authenticated request after the app tried to
+  /// refresh the session: [RefreshOutcome.refreshed] means the 401 survived
+  /// a successful refresh (e.g. a customer pending deletion),
+  /// [RefreshOutcome.failedTemporarily] that the refresh itself failed for
+  /// now (offline, 5xx, 429) and the session may still be alive.
+  final RefreshOutcome? sessionRefresh;
 
   @override
   String toString() => 'ApiProblem($status, $code)';

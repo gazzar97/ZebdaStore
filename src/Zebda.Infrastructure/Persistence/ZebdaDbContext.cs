@@ -1,6 +1,10 @@
 using Microsoft.EntityFrameworkCore;
+using Zebda.Domain.Cart;
+using Zebda.Domain.Catalog;
 using Zebda.Domain.Identity;
+using Zebda.Domain.Pricing;
 using Zebda.Infrastructure.Platform;
+using Zebda.Infrastructure.Platform.Settings;
 
 namespace Zebda.Infrastructure.Persistence;
 
@@ -44,6 +48,32 @@ public class ZebdaDbContext : DbContext
 
     public DbSet<AdminRefreshToken> AdminRefreshTokens => Set<AdminRefreshToken>();
 
+    public DbSet<Category> Categories => Set<Category>();
+
+    public DbSet<Product> Products => Set<Product>();
+
+    public DbSet<ProductVariant> ProductVariants => Set<ProductVariant>();
+
+    public DbSet<ProductImage> ProductImages => Set<ProductImage>();
+
+    public DbSet<CatalogImage> Images => Set<CatalogImage>();
+
+    public DbSet<CatalogImageRendition> ImageRenditions => Set<CatalogImageRendition>();
+
+    public DbSet<StockMovement> StockMovements => Set<StockMovement>();
+
+    public DbSet<Domain.Cart.Cart> Carts => Set<Domain.Cart.Cart>();
+
+    public DbSet<CartItem> CartItems => Set<CartItem>();
+
+    public DbSet<Promotion> Promotions => Set<Promotion>();
+
+    public DbSet<PromoCode> PromoCodes => Set<PromoCode>();
+
+    public DbSet<PromoCodeRedemption> PromoCodeRedemptions => Set<PromoCodeRedemption>();
+
+    public DbSet<AppSetting> AppSettings => Set<AppSetting>();
+
     /// <summary>Npgsql settings shared by the application, design-time tooling and tests.</summary>
     public static DbContextOptionsBuilder ConfigureNpgsql(DbContextOptionsBuilder builder, string connectionString)
     {
@@ -54,10 +84,30 @@ public class ZebdaDbContext : DbContext
             .UseSnakeCaseNamingConvention();
     }
 
+    /// <summary>
+    /// Drops entities added in a failed <c>SaveChanges</c> (and the audit entries the interceptor wrote for them) from
+    /// the change tracker, so a later save in the same scope does not retry them.
+    /// </summary>
+    internal void DiscardAdded(Guid auditedEntityId, IEnumerable<object> entities)
+    {
+        foreach (var entity in entities)
+        {
+            Entry(entity).State = EntityState.Detached;
+        }
+
+        var entityId = auditedEntityId.ToString();
+        foreach (var audit in ChangeTracker.Entries<AuditLog>().Where(e => e.State == EntityState.Added && e.Entity.EntityId == entityId).ToList())
+        {
+            audit.State = EntityState.Detached;
+        }
+    }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
 
+        // Trigram search on products.name_normalized (D-038).
+        modelBuilder.HasPostgresExtension("pg_trgm");
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ZebdaDbContext).Assembly);
     }
 }

@@ -7,8 +7,8 @@ using Microsoft.Extensions.Options;
 namespace Zebda.Api.Http.RateLimiting;
 
 /// <summary>
-/// Global fixed-window limiter per user (or client IP) plus per-IP named policies (docs/06 §5);
-/// <c>/health/*</c> is never limited.
+/// Global fixed-window limiter per user (or client IP) plus per-IP and per-customer named policies (docs/06 §5);
+/// <c>/health/*</c> and the image endpoint (own <c>images</c> policy; image widgets send no token, carrier NAT) skip the global limiter.
 /// </summary>
 public static class RateLimitingSetup
 {
@@ -19,7 +19,7 @@ public static class RateLimitingSetup
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
-        foreach (var (name, (permitLimit, windowSeconds)) in RateLimitPolicies.PerIpDefaults)
+        foreach (var (name, (permitLimit, windowSeconds)) in RateLimitPolicies.PerIpDefaults.Concat(RateLimitPolicies.PerUserDefaults))
         {
             services.AddOptions<RateLimitPolicyOptions>(name)
                 .Configure(options =>
@@ -42,6 +42,13 @@ public static class RateLimitingSetup
                     return RateLimitPartition.GetNoLimiter("health");
                 }
 
+                // Only the matched image endpoint (its own per-IP "images" policy) skips the global limiter; unmatched paths
+                // under /api/v1/images stay limited.
+                if (context.GetEndpoint()?.Metadata.GetMetadata<EnableRateLimitingAttribute>()?.PolicyName == RateLimitPolicies.Images)
+                {
+                    return RateLimitPartition.GetNoLimiter("images");
+                }
+
                 var settings = context.RequestServices.GetRequiredService<IOptions<RateLimitingOptions>>().Value;
                 return RateLimitPartition.GetFixedWindowLimiter(PartitionKey(context), _ => FixedWindow(settings.PermitLimit, settings.WindowSeconds));
             });
@@ -52,6 +59,15 @@ public static class RateLimitingSetup
                 {
                     var settings = context.RequestServices.GetRequiredService<IOptionsMonitor<RateLimitPolicyOptions>>().Get(name);
                     return RateLimitPartition.GetFixedWindowLimiter($"{name}:{ClientIp(context)}", _ => FixedWindow(settings.PermitLimit, settings.WindowSeconds));
+                });
+            }
+
+            foreach (var name in RateLimitPolicies.PerUserDefaults.Keys)
+            {
+                options.AddPolicy(name, context =>
+                {
+                    var settings = context.RequestServices.GetRequiredService<IOptionsMonitor<RateLimitPolicyOptions>>().Get(name);
+                    return RateLimitPartition.GetFixedWindowLimiter($"{name}:{PartitionKey(context)}", _ => FixedWindow(settings.PermitLimit, settings.WindowSeconds));
                 });
             }
 

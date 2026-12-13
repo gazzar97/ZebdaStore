@@ -34,7 +34,7 @@ android {
         create("dev") {
             dimension = "env"
             applicationIdSuffix = ".dev"
-            resValue("string", "app_name", "زبدة تطوير")
+            resValue("string", "app_name", "أصل الزبدة")
         }
         create("staging") {
             dimension = "env"

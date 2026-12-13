@@ -1,52 +1,88 @@
-/* Zebda join page — hand-written RTL styles, no component library. */
+/*
+ * Zebda join page — hand-written RTL styles on design tokens only (docs/13), no component library.
+ * Variables come from _content/Zebda.Ui/zebda-tokens.css. RTL comes from <html dir="rtl">.
+ * No raw colours, sizes or spacing; logical properties only. StyleRulesTests enforces this.
+ */
 *,
 *::before,
 *::after {
   box-sizing: border-box;
 }
 
-html {
-  direction: rtl;
-}
-
 body {
   margin: 0;
-  font-family: "Cairo", "Noto Kufi Arabic", Tahoma, sans-serif;
-  line-height: 1.6;
-  color: #1f2933;
-  background: #fffdf7;
+  background: var(--z-color-surface);
+  color: var(--z-color-on-surface);
+  font-family: var(--z-font-family);
+  font-size: var(--z-type-body-large-size);
+  font-weight: var(--z-type-body-large-weight);
+  line-height: var(--z-type-body-large-line-height);
+  letter-spacing: var(--z-type-body-large-letter-spacing);
 }
 
+/* Visible focus ring (docs/13 §9). */
+:focus-visible {
+  outline: calc(var(--z-size-border-width) * 2) solid var(--z-color-primary);
+  outline-offset: calc(var(--z-size-border-width) * 2);
+}
+
+/* Header: mobile M3 app bar look, cream surface + brand in primary (docs/13 §5.5). */
 .site-header {
-  padding: 0.75rem 1rem;
-  background: #f5c542;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--z-size-app-bar-height);
+  padding: var(--z-space-3) var(--z-space-4);
+  background: var(--z-color-surface);
+  border-block-end: var(--z-size-border-width) solid var(--z-color-outline-variant);
 }
 
 .brand {
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: #1f2933;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--z-size-min-touch-target);
+  color: var(--z-color-primary);
+  font-size: var(--z-type-title-large-size);
+  font-weight: var(--z-type-brand-weight);
+  line-height: var(--z-type-title-large-line-height);
   text-decoration: none;
 }
 
 .site-main {
-  max-width: 40rem;
-  margin: 0 auto;
-  padding: 1.5rem 1rem;
+  max-inline-size: var(--z-size-content-max-width);
+  margin-inline: auto;
+  padding: var(--z-space-6) var(--z-space-4);
 }
 
+@media (min-width: 600px) {
+  .site-main {
+    padding-inline: var(--z-space-6);
+  }
+}
+
+/* Server status: icon + text state the status, colour is only a third signal (docs/13 §3.2). */
 .api-status {
-  padding: 0.75rem 1rem;
-  border-radius: 0.5rem;
-  background: #eef2f6;
+  display: flex;
+  align-items: center;
+  gap: var(--z-space-2);
+  padding: var(--z-space-3) var(--z-space-4);
+  border-radius: var(--z-radius-md);
+  background: var(--z-color-surface-container);
+  color: var(--z-color-on-surface);
+}
+
+.api-status__icon {
+  flex: none;
+  inline-size: var(--z-size-icon);
+  block-size: var(--z-size-icon);
 }
 
 .api-status--up {
-  background: #e3f6e8;
-  color: #1b5e20;
+  background: var(--z-color-success-container);
+  color: var(--z-color-on-success-container);
 }
 
 .api-status--down {
-  background: #fdecea;
-  color: #b71c1c;
+  background: var(--z-color-error-container);
+  color: var(--z-color-on-error-container);
 }

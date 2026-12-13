@@ -1,8 +1,8 @@
 using System.Globalization;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using Zebda.Application.Abstractions;
 using Zebda.Application.Identity.Abstractions;
+using Zebda.Application.Platform.Contracts;
 using Zebda.Domain.Common;
 using Zebda.Domain.Identity;
 
@@ -19,7 +19,7 @@ internal sealed partial class RequestOtpHandler(
     IOtpCodeGenerator codeGenerator,
     IOtpHasher otpHasher,
     ISmsSender smsSender,
-    IOptions<OtpOptions> options,
+    IAppSettings appSettings,
     TimeProvider timeProvider,
     ILogger<RequestOtpHandler> logger) : ICommandHandler<RequestOtpCommand, Result<RequestOtpResponse>>
 {
@@ -34,7 +34,7 @@ internal sealed partial class RequestOtpHandler(
         }
 
         var phone = parsed.Value;
-        var settings = options.Value;
+        var settings = await appSettings.GetOtpAsync(cancellationToken);
         var ttl = TimeSpan.FromSeconds(settings.TtlSeconds);
         string code;
         OtpChallenge challenge;
@@ -66,7 +66,7 @@ internal sealed partial class RequestOtpHandler(
     }
 
     /// <summary>Resend spacing first, then the rolling hourly limit; <c>null</c> when a new challenge is allowed.</summary>
-    internal static Error? CheckLimits(IReadOnlyList<DateTimeOffset> recent, DateTimeOffset now, OtpOptions settings)
+    internal static Error? CheckLimits(IReadOnlyList<DateTimeOffset> recent, DateTimeOffset now, OtpSettings settings)
     {
         if (recent.Count == 0)
         {

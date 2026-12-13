@@ -1,0 +1,100 @@
+@inject ApiCaller Caller
+
+@* Price dialog (catalog.pricing): EGP inputs → piastres, Cairo sale dates → UTC; If-Match = the variant version. *@
+<MudDialog Class="variant-price-dialog">
+    <TitleContent>
+        <MudText Typo="Typo.h6">تعديل السعر</MudText>
+    </TitleContent>
+    <DialogContent>
+        @if (_loading)
+        {
+            <MudProgressLinear Indeterminate="true" />
+        }
+        else
+        {
+            <MudText Typo="Typo.subtitle1" Class="mb-2">@_variantName</MudText>
+            <MudTextField @bind-Value="_form.Price" Label="السعر (ج.م)" Class="field-price" Error="@_errors.Has("price")" ErrorText="@_errors.Of("price")" />
+            <MudTextField @bind-Value="_form.SalePrice" Label="سعر العرض (ج.م، اختياري)" Class="field-sale-price" Error="@_errors.Has("salePrice")" ErrorText="@_errors.Of("salePrice")" />
+            <MudTextField @bind-Value="_form.SaleStartsAt" Label="بداية العرض (بتوقيت القاهرة)" InputType="InputType.DateTimeLocal" Class="field-sale-starts"
+                          Error="@_errors.Has("saleStartsAt")" ErrorText="@_errors.Of("saleStartsAt")" />
+            <MudTextField @bind-Value="_form.SaleEndsAt" Label="نهاية العرض (بتوقيت القاهرة)" InputType="InputType.DateTimeLocal" Class="field-sale-ends"
+                          Error="@_errors.Has("saleEndsAt")" ErrorText="@_errors.Of("saleEndsAt")" />
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">إلغاء</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="SaveAsync" Disabled="_loading || _saving" Class="save-price">حفظ</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter]
+    public Guid VariantId { get; set; }
+
+    private bool _loading = true;
+    private bool _saving;
+    private string _etag = string.Empty;
+    private string _variantName = string.Empty;
+    private PriceForm _form = new();
+    private FieldErrors _errors = FieldErrors.None;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+        _loading = false;
+    }
+
+    private async Task LoadAsync()
+    {
+        var loaded = await Caller.CallAsync((api, ct) => api.AdminGetVariantAsync(VariantId, ct));
+        if (loaded.Value is { } response)
+        {
+            _etag = AdminFormat.ETagOf(response);
+            _variantName = response.Result.Name;
+            _form = PriceForm.From(response.Result);
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (!_form.TryBuild(out var values, out var errors))
+        {
+            _errors = errors;
+            return;
+        }
+
+        _saving = true;
+        try
+        {
+            var request = new SetVariantPriceRequest
+            {
+                Price = values.Price,
+                SalePrice = values.SalePrice,
+                SaleStartsAt = values.SaleStartsAt,
+                SaleEndsAt = values.SaleEndsAt,
+            };
+            var result = await Caller.CallAsync((api, ct) => api.AdminSetVariantPriceAsync(VariantId, _etag, request, ct));
+            if (result.Ok)
+            {
+                Caller.Success("تم حفظ السعر");
+                MudDialog.Close(DialogResult.Ok(true));
+                return;
+            }
+
+            _errors = FieldErrors.From(result.Problem);
+            if (result.Problem?.Status == 412)
+            {
+                await LoadAsync();
+            }
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+}

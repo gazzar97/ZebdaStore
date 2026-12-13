@@ -11,9 +11,11 @@ import '../../support/fakes.dart';
 
 const _problemJson = 'application/problem+json; charset=utf-8';
 
-Dio _dio(FakeHttpClientAdapter adapter) =>
-    createDio(Uri.parse('http://localhost:5080'), InMemoryTokenStore())
-      ..httpClientAdapter = adapter;
+Dio _dio(FakeHttpClientAdapter adapter) => createDio(
+  Uri.parse('http://localhost:5080'),
+  InMemoryTokenStore(),
+  refresher: FakeSessionRefresher(),
+)..httpClientAdapter = adapter;
 
 Future<ApiFailure> _failureOf(Dio dio) async {
   try {

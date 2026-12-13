@@ -1,0 +1,20 @@
+@* Status filter of the promotion and promo-code lists («الكل» = no filter). *@
+<MudSelect T="MarketingStatus?" Value="Value" ValueChanged="ValueChanged" Label="الحالة" Variant="Variant.Outlined" Margin="Margin.Dense" Class="filter-status">
+    <MudSelectItem T="MarketingStatus?" Value="@((MarketingStatus?)null)">الكل</MudSelectItem>
+    @foreach (var status in Enum.GetValues<MarketingStatus>())
+    {
+        <MudSelectItem T="MarketingStatus?" Value="@status">@MarketingLabels.Status(status)</MudSelectItem>
+    }
+</MudSelect>
+
+@code {
+    [Parameter]
+    public MarketingStatus? Value { get; set; }
+
+    [Parameter]
+    public EventCallback<MarketingStatus?> ValueChanged { get; set; }
+
+    /// <summary>The URL value (enum name, case-insensitive, no numbers); anything else → no filter.</summary>
+    public static MarketingStatus? Parse(string? value) =>
+        Enum.GetValues<MarketingStatus>().Cast<MarketingStatus?>().FirstOrDefault(s => string.Equals(s.ToString(), value?.Trim(), StringComparison.OrdinalIgnoreCase));
+}

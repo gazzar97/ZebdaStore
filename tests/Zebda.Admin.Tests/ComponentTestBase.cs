@@ -14,6 +14,9 @@ namespace Zebda.Admin.Tests;
 /// <summary>bUnit context with MudBlazor, a fake API and <see cref="ApiCaller"/>.</summary>
 public abstract class ComponentTestBase : BunitContext
 {
+    /// <summary>The browser-reachable API origin the image URLs are resolved against.</summary>
+    protected const string PublicApi = "http://localhost:5080";
+
     protected ComponentTestBase()
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
@@ -22,9 +25,20 @@ public abstract class ComponentTestBase : BunitContext
         Api = FakeApi.Up();
         Services.AddSingleton(Api);
         Services.AddScoped<ApiCaller>();
+        Services.AddSingleton(Microsoft.Extensions.Options.Options.Create(new ApiClientOptions { BaseUrl = "http://api:8080", PublicBaseUrl = PublicApi }));
+        Services.AddSingleton<ApiImageUrls>();
     }
 
     internal IZebdaApiClient Api { get; }
+
+    /// <summary>Signs in an admin holding <paramref name="permissions"/> (claims and the matching <c>perm:</c> policies).</summary>
+    protected void SignInWith(params string[] permissions)
+    {
+        var auth = AddAuthorization();
+        auth.SetAuthorized("مدير التجربة");
+        auth.SetClaims(permissions.Select(p => new System.Security.Claims.Claim(Zebda.Admin.Auth.AdminClaims.Permission, p)).ToArray());
+        auth.SetPolicies(permissions.Select(p => "perm:" + p).ToArray());
+    }
 
     /// <summary>Renders <typeparamref name="T"/> next to the MudBlazor providers (dialogs, snackbars, popovers).</summary>
     protected IRenderedComponent<ProvidersHost> RenderWithProviders<T>()

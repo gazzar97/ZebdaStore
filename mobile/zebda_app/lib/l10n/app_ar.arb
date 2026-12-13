@@ -1,6 +1,6 @@
 {
   "@@locale": "ar",
-  "appTitle": "زبدة",
+  "appTitle": "أصل الزبدة",
   "@appTitle": {
     "description": "App name, used as the window/task title."
   },
@@ -49,5 +49,597 @@
   "backHome": "العودة إلى الرئيسية",
   "@backHome": {
     "description": "Button that navigates back to the home route."
+  },
+  "loading": "جارٍ التحميل…",
+  "@loading": {
+    "description": "Semantic label of progress indicators (splash, lists, forms)."
+  },
+  "ok": "حسناً",
+  "@ok": {
+    "description": "Button that closes an information dialog."
+  },
+  "cancel": "إلغاء",
+  "@cancel": {
+    "description": "Button that dismisses a confirmation dialog without acting."
+  },
+  "save": "حفظ",
+  "@save": {
+    "description": "Save button of the profile (M22) and address (M23) forms."
+  },
+  "optionalField": "اختياري",
+  "@optionalField": {
+    "description": "Helper text under optional form fields."
+  },
+  "phoneTitle": "تسجيل الدخول",
+  "@phoneTitle": {
+    "description": "App bar title of the phone entry screen (M02)."
+  },
+  "phoneHeadline": "أدخل رقم موبايلك وهنبعتلك رمز تحقق",
+  "@phoneHeadline": {
+    "description": "Headline above the phone field on M02."
+  },
+  "phoneFieldLabel": "رقم الموبايل",
+  "@phoneFieldLabel": {
+    "description": "Label of the phone number field (M02) and of the read-only phone on M22."
+  },
+  "phoneFieldHint": "01xxxxxxxxx",
+  "@phoneFieldHint": {
+    "description": "Hint inside the phone field on M02 (Egyptian mobile format, shown LTR)."
+  },
+  "phoneSendCode": "إرسال الرمز",
+  "@phoneSendCode": {
+    "description": "M02 button that calls POST /auth/otp/request."
+  },
+  "phoneConsent": "بالمتابعة، أنت توافق على الشروط والأحكام وسياسة الخصوصية",
+  "@phoneConsent": {
+    "description": "Consent sentence under the M02 button (no link until P7.7)."
+  },
+  "otpTitle": "رمز التحقق",
+  "@otpTitle": {
+    "description": "App bar title of the OTP screen (M03) and label of its code field."
+  },
+  "otpInstructions": "أدخل الرمز المكون من 6 أرقام المرسل إلى {maskedPhone}",
+  "@otpInstructions": {
+    "description": "M03 instructions; maskedPhone is the server-masked number, wrapped in an LTR isolate by the app.",
+    "placeholders": {
+      "maskedPhone": {
+        "type": "String",
+        "example": "+20 100 ••• 4567"
+      }
+    }
+  },
+  "otpConfirm": "تأكيد",
+  "@otpConfirm": {
+    "description": "M03 button that calls POST /auth/otp/verify."
+  },
+  "otpResendIn": "إعادة الإرسال بعد {seconds} ث",
+  "@otpResendIn": {
+    "description": "M03 resend countdown (seconds left before a new code can be requested).",
+    "placeholders": {
+      "seconds": {
+        "type": "int",
+        "example": "42"
+      }
+    }
+  },
+  "otpResend": "إعادة إرسال الرمز",
+  "@otpResend": {
+    "description": "M03 button that requests a new code once the countdown ended."
+  },
+  "otpResent": "تم إرسال رمز جديد",
+  "@otpResent": {
+    "description": "Snackbar after a successful resend on M03."
+  },
+  "otpChangeNumber": "تغيير الرقم",
+  "@otpChangeNumber": {
+    "description": "M03 button that goes back to the phone entry screen."
+  },
+  "otpNoChallenge": "أدخل رقم موبايلك أولاً لنرسل لك رمز التحقق",
+  "@otpNoChallenge": {
+    "description": "M03 fallback when it is opened without a pending OTP challenge."
+  },
+  "completeProfileTitle": "أكمل بياناتك",
+  "@completeProfileTitle": {
+    "description": "App bar title of the complete-profile screen (M04)."
+  },
+  "completeProfileIntro": "اكتب اسمك عشان نكمل حسابك",
+  "@completeProfileIntro": {
+    "description": "Intro text on M04."
+  },
+  "fullNameLabel": "الاسم بالكامل",
+  "@fullNameLabel": {
+    "description": "Label of the full name field (M04, M22)."
+  },
+  "emailLabel": "البريد الإلكتروني",
+  "@emailLabel": {
+    "description": "Label of the optional email field (M04, M22)."
+  },
+  "continueAction": "متابعة",
+  "@continueAction": {
+    "description": "M04 button that saves the profile (PUT /me)."
+  },
+  "myAccount": "حسابي",
+  "@myAccount": {
+    "description": "Account tab label (bottom bar) and app bar title of the account screen (M22)."
+  },
+  "profileSaved": "تم حفظ بياناتك",
+  "@profileSaved": {
+    "description": "Snackbar after the profile was saved on M22."
+  },
+  "myAddresses": "عناويني",
+  "@myAddresses": {
+    "description": "M22 link and app bar title of the address list (M23)."
+  },
+  "logout": "تسجيل الخروج",
+  "@logout": {
+    "description": "M22 logout button, its dialog title and confirm button."
+  },
+  "logoutConfirmMessage": "هل تريد تسجيل الخروج من هذا الجهاز؟",
+  "@logoutConfirmMessage": {
+    "description": "Body of the logout confirmation dialog."
+  },
+  "deleteAccount": "حذف الحساب",
+  "@deleteAccount": {
+    "description": "M22 delete-account button, its dialog title and confirm button."
+  },
+  "deleteAccountConfirmMessage": "الحساب يتوقف فوراً ويتم حذف بياناتك نهائياً بعد 30 يوماً، ويمكنك إلغاء الحذف بتسجيل الدخول خلال هذه المدة.",
+  "@deleteAccountConfirmMessage": {
+    "description": "Body of the delete-account confirmation dialog (D-033 grace period)."
+  },
+  "addressesEmpty": "لا توجد عناوين محفوظة بعد",
+  "@addressesEmpty": {
+    "description": "Empty state of the address list (M23)."
+  },
+  "addAddress": "إضافة عنوان",
+  "@addAddress": {
+    "description": "M23 button that opens the new-address form."
+  },
+  "defaultAddressBadge": "الافتراضي",
+  "@defaultAddressBadge": {
+    "description": "Badge on the default address in the M23 list."
+  },
+  "addressSummary": "{street}، {cityArea}، {governorate}",
+  "@addressSummary": {
+    "description": "One-line address summary in the M23 list.",
+    "placeholders": {
+      "street": {
+        "type": "String",
+        "example": "شارع عباس العقاد"
+      },
+      "cityArea": {
+        "type": "String",
+        "example": "مدينة نصر"
+      },
+      "governorate": {
+        "type": "String",
+        "example": "القاهرة"
+      }
+    }
+  },
+  "addressActions": "خيارات العنوان",
+  "@addressActions": {
+    "description": "Tooltip/semantic label of the per-address actions menu (M23)."
+  },
+  "editAddress": "تعديل",
+  "@editAddress": {
+    "description": "M23 action that opens the address form for editing."
+  },
+  "setDefaultAddress": "اجعله العنوان الافتراضي",
+  "@setDefaultAddress": {
+    "description": "M23 action that makes an address the default (PUT isDefault: true)."
+  },
+  "deleteAddress": "حذف العنوان",
+  "@deleteAddress": {
+    "description": "M23 delete action, its dialog title and confirm button."
+  },
+  "deleteAddressConfirmMessage": "هل تريد حذف العنوان «{label}»؟",
+  "@deleteAddressConfirmMessage": {
+    "description": "Body of the delete-address confirmation dialog.",
+    "placeholders": {
+      "label": {
+        "type": "String",
+        "example": "البيت"
+      }
+    }
+  },
+  "addressFormNewTitle": "عنوان جديد",
+  "@addressFormNewTitle": {
+    "description": "App bar title of the address form when adding."
+  },
+  "addressFormEditTitle": "تعديل العنوان",
+  "@addressFormEditTitle": {
+    "description": "App bar title of the address form when editing."
+  },
+  "addressLabelLabel": "اسم العنوان",
+  "@addressLabelLabel": {
+    "description": "Address form: label field (e.g. home, work)."
+  },
+  "addressLabelHome": "البيت",
+  "@addressLabelHome": {
+    "description": "Suggestion chip for the address label."
+  },
+  "addressLabelWork": "الشغل",
+  "@addressLabelWork": {
+    "description": "Suggestion chip for the address label."
+  },
+  "governorateLabel": "المحافظة",
+  "@governorateLabel": {
+    "description": "Address form: governorate field."
+  },
+  "cityAreaLabel": "المنطقة",
+  "@cityAreaLabel": {
+    "description": "Address form: city/area field."
+  },
+  "streetLabel": "الشارع",
+  "@streetLabel": {
+    "description": "Address form: street field."
+  },
+  "buildingLabel": "رقم العمارة",
+  "@buildingLabel": {
+    "description": "Address form: building field (optional)."
+  },
+  "floorLabel": "الدور",
+  "@floorLabel": {
+    "description": "Address form: floor field (optional)."
+  },
+  "apartmentLabel": "رقم الشقة",
+  "@apartmentLabel": {
+    "description": "Address form: apartment field (optional)."
+  },
+  "landmarkLabel": "علامة مميزة",
+  "@landmarkLabel": {
+    "description": "Address form: landmark field (optional)."
+  },
+  "defaultAddressSwitch": "عنوان افتراضي",
+  "@defaultAddressSwitch": {
+    "description": "Address form switch that requests this address as the default."
+  },
+  "addressNotFound": "العنوان غير موجود",
+  "@addressNotFound": {
+    "description": "Address form opened for an id that is not in the customer's list."
+  },
+  "moneyAmount": "{amount} ج.م",
+  "@moneyAmount": {
+    "description": "Money display (docs/13 §10): formatted amount with two decimals, then the currency.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "1,250.00"
+      }
+    }
+  },
+  "navHome": "الرئيسية",
+  "@navHome": {
+    "description": "Bottom bar: Home tab (M05)."
+  },
+  "navCategories": "الأقسام",
+  "@navCategories": {
+    "description": "Bottom bar: Categories tab (M08a) and its app bar title."
+  },
+  "searchHint": "ابحث عن منتج",
+  "@searchHint": {
+    "description": "Hint of the search field on Home (M05) and Search (M07)."
+  },
+  "homeOnSale": "العروض",
+  "@homeOnSale": {
+    "description": "Home section and listing title for products on sale."
+  },
+  "homeNewest": "وصل حديثاً",
+  "@homeNewest": {
+    "description": "Home section and listing title for the newest products."
+  },
+  "seeAll": "عرض الكل",
+  "@seeAll": {
+    "description": "Link at the end of a home section header that opens the full listing."
+  },
+  "seeAllSemantics": "عرض كل {section}",
+  "@seeAllSemantics": {
+    "description": "Semantic label of the «see all» link of a home section.",
+    "placeholders": {
+      "section": {
+        "type": "String",
+        "example": "العروض"
+      }
+    }
+  },
+  "homeEmpty": "لا توجد منتجات حالياً",
+  "@homeEmpty": {
+    "description": "Home empty state when the catalog has no categories and no products."
+  },
+  "categoriesEmpty": "لا توجد أقسام حالياً",
+  "@categoriesEmpty": {
+    "description": "Categories tab (M08a) empty state."
+  },
+  "productsTitle": "المنتجات",
+  "@productsTitle": {
+    "description": "Generic product listing title (M06)."
+  },
+  "allChip": "الكل",
+  "@allChip": {
+    "description": "First sub-category chip on a category listing: all products of the category."
+  },
+  "sortTooltip": "ترتيب المنتجات",
+  "@sortTooltip": {
+    "description": "Tooltip/semantic label of the sort menu button on M06."
+  },
+  "sortNewest": "الأحدث",
+  "@sortNewest": {
+    "description": "Sort option: newest first."
+  },
+  "sortPriceAsc": "السعر من الأقل",
+  "@sortPriceAsc": {
+    "description": "Sort option: price ascending."
+  },
+  "sortPriceDesc": "السعر من الأعلى",
+  "@sortPriceDesc": {
+    "description": "Sort option: price descending."
+  },
+  "listingEmpty": "لا توجد منتجات هنا حالياً",
+  "@listingEmpty": {
+    "description": "Empty state of a product listing (M06)."
+  },
+  "loadMoreFailed": "تعذّر تحميل المزيد من المنتجات",
+  "@loadMoreFailed": {
+    "description": "Footer message when loading the next page of a listing failed."
+  },
+  "searchNoResults": "لا توجد نتائج لـ \"{query}\"",
+  "@searchNoResults": {
+    "description": "Search (M07) empty state for a query without results.",
+    "placeholders": {
+      "query": {
+        "type": "String",
+        "example": "جبنة"
+      }
+    }
+  },
+  "searchMinLength": "اكتب حرفين على الأقل للبحث",
+  "@searchMinLength": {
+    "description": "Search (M07) hint when the query is shorter than 2 characters and there is no history."
+  },
+  "recentSearches": "عمليات البحث الأخيرة",
+  "@recentSearches": {
+    "description": "Search (M07) recent searches header."
+  },
+  "clearAll": "مسح الكل",
+  "@clearAll": {
+    "description": "Button that clears all recent searches."
+  },
+  "removeRecentSearch": "حذف \"{query}\" من عمليات البحث الأخيرة",
+  "@removeRecentSearch": {
+    "description": "Semantic label of the remove button of one recent search.",
+    "placeholders": {
+      "query": {
+        "type": "String",
+        "example": "جبنة"
+      }
+    }
+  },
+  "clearSearch": "مسح نص البحث",
+  "@clearSearch": {
+    "description": "Semantic label of the clear button in the search field."
+  },
+  "multipleSizes": "أحجام متعددة",
+  "@multipleSizes": {
+    "description": "Product card note when the product has more than one variant."
+  },
+  "stockAvailable": "متوفر",
+  "@stockAvailable": {
+    "description": "Stock status Available."
+  },
+  "stockLow": "كمية محدودة",
+  "@stockLow": {
+    "description": "Stock status LowStock."
+  },
+  "stockOut": "غير متوفر",
+  "@stockOut": {
+    "description": "Stock status OutOfStock."
+  },
+  "productUnavailable": "المنتج غير متاح",
+  "@productUnavailable": {
+    "description": "Product details (M08) state when the product is unknown or no longer visible (404)."
+  },
+  "noImage": "لا توجد صورة",
+  "@noImage": {
+    "description": "Semantic label of the image placeholder when a product or category has no image."
+  },
+  "productImageOf": "صورة {index} من {count}",
+  "@productImageOf": {
+    "description": "Semantic label of the product image carousel page indicator.",
+    "placeholders": {
+      "index": {
+        "type": "int",
+        "example": "1"
+      },
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "productCardSemantics": "{name}، {price}",
+  "@productCardSemantics": {
+    "description": "Start of a product card semantic label: name and displayed price (then semanticsAppend adds multiple sizes and a non-Available stock status).",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "جبنة بيضاء"
+      },
+      "price": {
+        "type": "String",
+        "example": "39.00 ج.م"
+      }
+    }
+  },
+  "priceBefore": "بدلاً من {price}",
+  "@priceBefore": {
+    "description": "Semantic label of the struck-through list price next to a sale price.",
+    "placeholders": {
+      "price": {
+        "type": "String",
+        "example": "45.00 ج.م"
+      }
+    }
+  },
+  "variantsLabel": "الحجم",
+  "@variantsLabel": {
+    "description": "Product details (M08) label above the variant chips."
+  },
+  "descriptionTitle": "الوصف",
+  "@descriptionTitle": {
+    "description": "Product details (M08) description header."
+  },
+  "sortRelevance": "الأكثر صلة",
+  "@sortRelevance": {
+    "description": "Sort option: relevance (search results only)."
+  },
+  "semanticsAppend": "{text}، {extra}",
+  "@semanticsAppend": {
+    "description": "Appends one more part to a semantic label with the Arabic comma, e.g. «جبنة بيضاء، 39.00 ج.م، غير متوفر».",
+    "placeholders": {
+      "text": {
+        "type": "String",
+        "example": "جبنة بيضاء، 39.00 ج.م"
+      },
+      "extra": {
+        "type": "String",
+        "example": "غير متوفر"
+      }
+    }
+  },
+  "navCart": "السلة",
+  "@navCart": {
+    "description": "Bottom bar tab label and the cart screen (M09) app-bar title."
+  },
+  "cartBadgeSemantics": "{count, plural, =1{منتج واحد} =2{منتجان} few{{count} منتجات} many{{count} منتجاً} other{{count} منتج}}",
+  "@cartBadgeSemantics": {
+    "description": "Semantic label of the cart tab badge: only the number of cart lines (not units); the tab label «السلة» is read with it.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "addToCart": "أضف للسلة",
+  "@addToCart": {
+    "description": "Product details (M08) button: adds the selected variant (quantity 1) to the cart."
+  },
+  "addToCartOutOfStock": "غير متوفر",
+  "@addToCartOutOfStock": {
+    "description": "Product details (M08): disabled add-to-cart button label when the selected variant is out of stock."
+  },
+  "addedToCart": "تمت الإضافة للسلة",
+  "@addedToCart": {
+    "description": "Snackbar after adding a product to the cart from M08."
+  },
+  "viewCart": "عرض السلة",
+  "@viewCart": {
+    "description": "Snackbar action after adding to the cart: opens the cart tab."
+  },
+  "increaseQuantity": "زيادة الكمية",
+  "@increaseQuantity": {
+    "description": "Tooltip/semantic label of the quantity stepper plus button."
+  },
+  "decreaseQuantity": "تقليل الكمية",
+  "@decreaseQuantity": {
+    "description": "Tooltip/semantic label of the quantity stepper minus button."
+  },
+  "removeFromCart": "حذف",
+  "@removeFromCart": {
+    "description": "Tooltip/semantic label of the stepper delete button (shown instead of minus at quantity 1): removes the line."
+  },
+  "quantityValue": "الكمية {count}",
+  "@quantityValue": {
+    "description": "Semantic label of the quantity shown in the stepper.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "lineSubtotalSemantics": "إجمالي المنتج {amount}",
+  "@lineSubtotalSemantics": {
+    "description": "Semantic label of a cart line subtotal.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "45.00 ج.م"
+      }
+    }
+  },
+  "promoCodeLabel": "كود الخصم",
+  "@promoCodeLabel": {
+    "description": "Cart (M09) promo-code field label."
+  },
+  "applyPromoCode": "تطبيق",
+  "@applyPromoCode": {
+    "description": "Cart (M09) button: applies the entered promo code."
+  },
+  "removePromoCode": "إزالة",
+  "@removePromoCode": {
+    "description": "Cart (M09) button: removes the applied/entered promo code."
+  },
+  "promoCodeSemantics": "كود الخصم {code}، {message}",
+  "@promoCodeSemantics": {
+    "description": "Semantic label of the entered promo code row: the code and the API message.",
+    "placeholders": {
+      "code": {
+        "type": "String",
+        "example": "ZEBDA10"
+      },
+      "message": {
+        "type": "String",
+        "example": "تم تطبيق كود الخصم"
+      }
+    }
+  },
+  "cartSubtotal": "المجموع",
+  "@cartSubtotal": {
+    "description": "Cart totals: subtotal row label."
+  },
+  "cartDelivery": "التوصيل",
+  "@cartDelivery": {
+    "description": "Cart totals: delivery fee row label."
+  },
+  "deliveryFree": "مجاني",
+  "@deliveryFree": {
+    "description": "Cart totals: delivery fee value when the fee is 0."
+  },
+  "cartTotal": "الإجمالي",
+  "@cartTotal": {
+    "description": "Cart totals: total row label."
+  },
+  "freeDeliveryRemaining": "أضف {amount} للتوصيل المجاني",
+  "@freeDeliveryRemaining": {
+    "description": "Cart free-delivery progress text: the amount still missing for free delivery (from the quote).",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "45.00 ج.م"
+      }
+    }
+  },
+  "freeDeliveryReached": "التوصيل مجاني",
+  "@freeDeliveryReached": {
+    "description": "Cart free-delivery block when delivery is already free."
+  },
+  "minimumOrderNotice": "الحد الأدنى للطلب {amount}",
+  "@minimumOrderNotice": {
+    "description": "Cart notice when the minimum order is not met (amount from the quote).",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "45.00 ج.م"
+      }
+    }
+  },
+  "cartEmpty": "سلتك فاضية",
+  "@cartEmpty": {
+    "description": "Empty cart state (M09)."
+  },
+  "browseProducts": "تصفح المنتجات",
+  "@browseProducts": {
+    "description": "Empty cart button: back to the home tab."
   }
 }

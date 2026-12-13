@@ -1,7 +1,3 @@
-using System.Buffers.Binary;
-using System.Security.Cryptography;
-using System.Text;
-using Microsoft.EntityFrameworkCore;
 using Zebda.Application.Identity.Abstractions;
 using Zebda.Infrastructure.Persistence;
 
@@ -14,17 +10,7 @@ internal sealed class AdvisoryLocks(ZebdaDbContext dbContext) : IPhoneLock, IAdm
 
     public Task LockAsync(CancellationToken cancellationToken) => AcquireAsync("identity:admin-managers", cancellationToken);
 
-    internal static long KeyOf(string name) =>
-        BinaryPrimitives.ReadInt64BigEndian(SHA256.HashData(Encoding.UTF8.GetBytes(name)));
+    internal static long KeyOf(string name) => AdvisoryLockKeys.KeyOf(name);
 
-    internal async Task AcquireAsync(string name, CancellationToken cancellationToken)
-    {
-        if (dbContext.Database.CurrentTransaction is null)
-        {
-            throw new InvalidOperationException("Advisory locks are transaction-scoped; begin a transaction first.");
-        }
-
-        var key = KeyOf(name);
-        await dbContext.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({key})", cancellationToken);
-    }
+    internal Task AcquireAsync(string name, CancellationToken cancellationToken) => AdvisoryLockKeys.AcquireAsync(dbContext, name, cancellationToken);
 }

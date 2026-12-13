@@ -3,7 +3,9 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 
 import 'api_failure.dart';
+import 'auth_interceptor.dart';
 import 'correlation_id_interceptor.dart';
+import 'session_refresher.dart';
 
 /// Converts every [DioException] into one whose `error` is an [ApiFailure]
 /// (RFC 9457 Problem Details -> [ApiProblem], see 06 §1.1).
@@ -32,7 +34,13 @@ class ProblemDetailsInterceptor extends Interceptor {
         case DioExceptionType.connectionError:
           return NetworkFailure(correlationId: correlationId);
         case DioExceptionType.badResponse:
-          return _fromResponse(err.response, correlationId);
+          return _fromResponse(
+            err.response,
+            correlationId,
+            err.response?.statusCode == 401
+                ? _sessionRefresh(err.requestOptions.extra)
+                : null,
+          );
         case DioExceptionType.cancel:
         case DioExceptionType.badCertificate:
         case DioExceptionType.transformTimeout:
@@ -53,6 +61,7 @@ class ProblemDetailsInterceptor extends Interceptor {
   static ApiFailure _fromResponse(
     Response<dynamic>? response,
     String? correlationId,
+    RefreshOutcome? sessionRefresh,
   ) {
     final httpStatus = response?.statusCode;
     final body = _decodeBody(response?.data);
@@ -86,6 +95,7 @@ class ProblemDetailsInterceptor extends Interceptor {
       detail: detail is String ? detail : null,
       traceId: traceId is String ? traceId : null,
       errors: _parseErrors(body['errors']),
+      sessionRefresh: sessionRefresh,
       correlationId: correlationId,
     );
   }
@@ -120,6 +130,15 @@ class ProblemDetailsInterceptor extends Interceptor {
       result[key] = List.unmodifiable(value.whereType<String>());
     }
     return Map.unmodifiable(result);
+  }
+
+  /// What the auth interceptor did about a 401 on this request, if anything.
+  static RefreshOutcome? _sessionRefresh(Map<String, dynamic> extra) {
+    if (extra[authRetriedExtraKey] == true) {
+      return RefreshOutcome.refreshed;
+    }
+    final outcome = extra[authRefreshOutcomeExtraKey];
+    return outcome is RefreshOutcome ? outcome : null;
   }
 
   static String? _correlationId(DioException err) {

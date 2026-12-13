@@ -15,4 +15,7 @@ public enum ErrorType
 
     /// <summary>Optimistic-concurrency precondition failed (412).</summary>
     PreconditionFailed,
+
+    /// <summary>The submitted payload (e.g. an image file) is larger than allowed (413).</summary>
+    PayloadTooLarge,
 }

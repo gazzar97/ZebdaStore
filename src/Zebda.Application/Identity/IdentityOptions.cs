@@ -2,7 +2,10 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Zebda.Application.Identity;
 
-/// <summary>OTP settings (section <c>Identity:Otp</c>); read from configuration until P3.2 moves them to <c>app_settings.otp</c>.</summary>
+/// <summary>
+/// OTP configuration (section <c>Identity:Otp</c>). From P3 (D-046) the limits here are only the <b>defaults</b> of the
+/// admin-editable setting <c>app_settings.otp</c>, read through <c>Platform.Contracts.IAppSettings</c>; the pepper stays here.
+/// </summary>
 public sealed class OtpOptions
 {
     public const string SectionName = "Identity:Otp";

@@ -1,0 +1,41 @@
+@* Discount type/value, optional minimum and maximum (maximum only for percent) and the Cairo-time window
+   (docs/09 A10, A11). Values are text; MarketingForm converts them (percent → bp, EGP → piastres, Cairo → UTC). *@
+<MudRadioGroup T="DiscountType" Value="Form.DiscountType" ValueChanged="TypeChanged" Class="field-discount-type">
+    <MudRadio T="DiscountType" Value="DiscountType.Percent" Disabled="ReadOnly">@MarketingLabels.DiscountTypeLabel(DiscountType.Percent)</MudRadio>
+    <MudRadio T="DiscountType" Value="DiscountType.Fixed" Disabled="ReadOnly">@MarketingLabels.DiscountTypeLabel(DiscountType.Fixed)</MudRadio>
+</MudRadioGroup>
+<MudTextField @bind-Value="Form.Value" Label="@(Form.DiscountType == DiscountType.Percent ? "نسبة الخصم (%)" : "قيمة الخصم (ج.م)")" ReadOnly="ReadOnly"
+              Class="field-value" Error="@Errors.Has("value")" ErrorText="@Errors.Of("value")" />
+<MudTextField @bind-Value="Form.MinSubtotal" Label="الحد الأدنى للمشتريات (ج.م، اختياري)" ReadOnly="ReadOnly" Class="field-min-subtotal"
+              Error="@Errors.Has("minSubtotal")" ErrorText="@Errors.Of("minSubtotal")" />
+@if (Form.DiscountType == DiscountType.Percent)
+{
+    <MudTextField @bind-Value="Form.MaxDiscount" Label="أقصى خصم (ج.م، اختياري)" ReadOnly="ReadOnly" Class="field-max-discount"
+                  Error="@Errors.Has("maxDiscount")" ErrorText="@Errors.Of("maxDiscount")" />
+}
+<MudTextField @bind-Value="Form.StartsAt" Label="البداية (بتوقيت القاهرة)" InputType="InputType.DateTimeLocal" ReadOnly="ReadOnly" Class="field-starts"
+              Error="@Errors.Has("startsAt")" ErrorText="@Errors.Of("startsAt")" />
+<MudTextField @bind-Value="Form.EndsAt" Label="النهاية (بتوقيت القاهرة، اختياري)" InputType="InputType.DateTimeLocal" ReadOnly="ReadOnly" Class="field-ends"
+              Error="@Errors.Has("endsAt")" ErrorText="@Errors.Of("endsAt")" />
+
+@code {
+    [Parameter]
+    [EditorRequired]
+    public MarketingForm Form { get; set; } = default!;
+
+    [Parameter]
+    public FieldErrors Errors { get; set; } = FieldErrors.None;
+
+    [Parameter]
+    public bool ReadOnly { get; set; }
+
+    private void TypeChanged(DiscountType type)
+    {
+        if (type != Form.DiscountType)
+        {
+            Form.DiscountType = type;
+            Form.Value = null;
+            Form.MaxDiscount = null;
+        }
+    }
+}

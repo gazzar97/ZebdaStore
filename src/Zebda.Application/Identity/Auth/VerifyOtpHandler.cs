@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Options;
 using Zebda.Application.Abstractions;
 using Zebda.Application.Identity.Abstractions;
+using Zebda.Application.Platform.Contracts;
 using Zebda.Domain.Common;
 using Zebda.Domain.Identity;
 
@@ -20,7 +21,7 @@ internal sealed class VerifyOtpHandler(
     ITokenHasher tokenHasher,
     IRefreshTokenGenerator refreshTokenGenerator,
     IAccessTokenIssuer accessTokenIssuer,
-    IOptions<OtpOptions> otpOptions,
+    IAppSettings appSettings,
     IOptions<JwtOptions> jwtOptions,
     TimeProvider timeProvider) : ICommandHandler<VerifyOtpRequest, Result<CustomerAuthResponse>>
 {
@@ -40,7 +41,8 @@ internal sealed class VerifyOtpHandler(
         }
 
         var now = timeProvider.GetUtcNow();
-        var verification = challenge.Verify(otpHasher.Hash(code), now, otpOptions.Value.MaxAttempts);
+        var maxAttempts = (await appSettings.GetOtpAsync(cancellationToken)).MaxAttempts;
+        var verification = challenge.Verify(otpHasher.Hash(code), now, maxAttempts);
         if (verification.IsFailure)
         {
             // The counted attempt must survive the failed request.

@@ -11,6 +11,7 @@ internal static class Assemblies
     public static readonly Assembly ApiClient = typeof(Zebda.ApiClient.IZebdaApiClient).Assembly;
     public static readonly Assembly Admin = typeof(Zebda.Admin.Components.App).Assembly;
     public static readonly Assembly Web = typeof(Zebda.Web.Components.App).Assembly;
+    public static readonly Assembly Ui = typeof(Zebda.Ui.ZebdaTokens).Assembly;
 
-    public static IReadOnlyList<Assembly> All { get; } = [Domain, Application, Infrastructure, Api, ApiClient, Admin, Web];
+    public static IReadOnlyList<Assembly> All { get; } = [Domain, Application, Infrastructure, Api, ApiClient, Admin, Web, Ui];
 }

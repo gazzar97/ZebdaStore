@@ -1,0 +1,176 @@
+@page "/categories"
+@attribute [Authorize(Policy = AdminPermissions.CatalogReadPolicy)]
+@using Zebda.Admin.Components.Dialogs
+@inject ApiCaller Caller
+@inject ApiImageUrls Images
+@inject IDialogService Dialogs
+
+@* A04 — categories: indented tree (max depth 3), move up/down among siblings, add/edit dialog, (de)activation. *@
+<PageTitle>الأقسام — زبدة</PageTitle>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
+    <MudText Typo="Typo.h4" HtmlTag="h1">الأقسام</MudText>
+    <MudSpacer />
+    @if (CanWrite)
+    {
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="@(() => CreateAsync(null))" Class="create-root">قسم رئيسي جديد</MudButton>
+    }
+</MudStack>
+
+@if (_loading)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+}
+else if (_categories.Count == 0)
+{
+    <MudText>لا توجد أقسام بعد</MudText>
+}
+else
+{
+    <MudPaper Outlined="true" Class="categories-tree">
+        @foreach (var category in _categories)
+        {
+            var siblings = Siblings(category);
+            var index = siblings.IndexOf(category);
+            <div class="@($"category-row category-depth-{category.Depth} pa-2")" data-id="@category.Id">
+                @if (Images.Resolve(category.ImageUrl) is { } image)
+                {
+                    <img src="@image" alt="@category.Name" class="category-thumbnail" loading="lazy" />
+                }
+                <MudText Class="category-name">@category.Name</MudText>
+                @if (category.IsActive)
+                {
+                    <MudChip T="string" Size="Size.Small" Color="Color.Success" Icon="@Icons.Material.Outlined.CheckCircle">نشط</MudChip>
+                }
+                else
+                {
+                    <MudChip T="string" Size="Size.Small" Color="Color.Default" Icon="@Icons.Material.Outlined.Block">موقوف</MudChip>
+                }
+                <MudText Typo="Typo.body2" Class="product-count">@($"{category.ProductCount} منتج")</MudText>
+                <MudSpacer />
+                @if (CanWrite)
+                {
+                    <MudButton Size="Size.Small" Disabled="index == 0" OnClick="@(() => MoveAsync(category, -1))" Class="move-up">تحريك لأعلى</MudButton>
+                    <MudButton Size="Size.Small" Disabled="index == siblings.Count - 1" OnClick="@(() => MoveAsync(category, 1))" Class="move-down">تحريك لأسفل</MudButton>
+                    @if (category.Depth < CategoryTreeView.MaxDepth)
+                    {
+                        <MudButton Size="Size.Small" OnClick="@(() => CreateAsync(category.Id))" Class="add-child">إضافة قسم فرعي</MudButton>
+                    }
+                    <MudButton Size="Size.Small" OnClick="@(() => EditAsync(category))" Class="edit-category">تعديل</MudButton>
+                    @if (category.IsActive)
+                    {
+                        <MudButton Size="Size.Small" Color="Color.Error" OnClick="@(() => DeactivateAsync(category))" Class="deactivate-category">إيقاف</MudButton>
+                    }
+                    else
+                    {
+                        <MudButton Size="Size.Small" OnClick="@(() => ActivateAsync(category))" Class="activate-category">تفعيل</MudButton>
+                    }
+                }
+            </div>
+        }
+    </MudPaper>
+}
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    private bool _loading = true;
+    private List<AdminCategoryResponse> _categories = [];
+    private System.Security.Claims.ClaimsPrincipal _user = new();
+
+    private bool CanWrite => _user.HasPermission(AdminPermissions.CatalogWrite);
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthenticationState is not null)
+        {
+            _user = (await AuthenticationState).User;
+        }
+
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        var result = await Caller.CallAsync((api, ct) => api.AdminListCategoriesAsync(ct));
+        _categories = result.Value?.ToList() ?? [];
+        _loading = false;
+    }
+
+    private List<AdminCategoryResponse> Siblings(AdminCategoryResponse category) =>
+        _categories.Where(c => c.ParentId == category.ParentId).OrderBy(c => c.SortOrder).ToList();
+
+    private async Task MoveAsync(AdminCategoryResponse category, int offset)
+    {
+        var siblings = Siblings(category);
+        var index = siblings.IndexOf(category);
+        var target = index + offset;
+        if (target < 0 || target >= siblings.Count)
+        {
+            return;
+        }
+
+        (siblings[index], siblings[target]) = (siblings[target], siblings[index]);
+        var request = new ReorderCategoriesRequest { ParentId = category.ParentId, CategoryIds = siblings.Select(s => s.Id).ToList() };
+        if ((await Caller.CallAsync((api, ct) => api.AdminReorderCategoriesAsync(request, ct))).Ok)
+        {
+            Caller.Success("تم حفظ الترتيب");
+        }
+
+        await LoadAsync();
+    }
+
+    private async Task CreateAsync(Guid? parentId)
+    {
+        var parameters = new DialogParameters<CategoryDialog> { { d => d.Categories, _categories }, { d => d.ParentId, parentId } };
+        await ShowAndReloadAsync(parentId is null ? "قسم رئيسي جديد" : "قسم فرعي جديد", parameters);
+    }
+
+    private async Task EditAsync(AdminCategoryResponse category)
+    {
+        var parameters = new DialogParameters<CategoryDialog> { { d => d.Categories, _categories }, { d => d.Id, category.Id } };
+        await ShowAndReloadAsync("تعديل قسم", parameters);
+    }
+
+    private async Task ShowAndReloadAsync(string title, DialogParameters<CategoryDialog> parameters)
+    {
+        var dialog = await Dialogs.ShowAsync<CategoryDialog>(title, parameters, new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
+        if (await dialog.Result is { Canceled: false })
+        {
+            await LoadAsync();
+        }
+    }
+
+    private async Task DeactivateAsync(AdminCategoryResponse category)
+    {
+        var products = CategoryTreeView.SubtreeProductCount(_categories, category.Id);
+        var confirmed = await Dialogs.ShowMessageBoxAsync(
+            "إيقاف القسم",
+            $"سيتم إخفاء القسم «{category.Name}» وأقسامه الفرعية، ولن يرى العملاء {products} منتج فيها. هل تريد المتابعة؟",
+            yesText: "إيقاف",
+            cancelText: "إلغاء");
+        if (confirmed != true)
+        {
+            return;
+        }
+
+        if ((await Caller.CallAsync((api, ct) => api.AdminDeactivateCategoryAsync(category.Id, ct))).Ok)
+        {
+            Caller.Success("تم إيقاف القسم");
+        }
+
+        await LoadAsync();
+    }
+
+    private async Task ActivateAsync(AdminCategoryResponse category)
+    {
+        if ((await Caller.CallAsync((api, ct) => api.AdminActivateCategoryAsync(category.Id, ct))).Ok)
+        {
+            Caller.Success("تم تفعيل القسم");
+        }
+
+        await LoadAsync();
+    }
+}

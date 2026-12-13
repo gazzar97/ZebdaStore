@@ -15,6 +15,10 @@ RUN dotnet publish src/Zebda.Api/Zebda.Api.csproj -c Release -o /app/publish --n
 
 # Debian-based runtime (ICU available for the Arabic culture).
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+# libgssapi-krb5-2: Npgsql probes GSSAPI at start-up and logs a warning without it (P3 follow-up).
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libgssapi-krb5-2 \
+    && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 ENV ASPNETCORE_HTTP_PORTS=8080
 EXPOSE 8080

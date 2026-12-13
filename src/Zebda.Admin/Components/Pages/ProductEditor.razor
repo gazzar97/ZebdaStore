@@ -1,0 +1,314 @@
+@page "/products/{Id:guid}"
+@attribute [Authorize(Policy = AdminPermissions.CatalogReadPolicy)]
+@using Zebda.Admin.Components.Dialogs
+@inject ApiCaller Caller
+@inject IDialogService Dialogs
+
+@* A03 — product editor: each control needs the permission of its action; saves use If-Match from the last GET. *@
+<PageTitle>@(_product?.Name ?? "منتج") — زبدة</PageTitle>
+
+<MudBreadcrumbs Items="_breadcrumbs" Class="px-0" />
+
+@if (_loading && _product is null)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+}
+else if (_product is null)
+{
+    <MudAlert Severity="Severity.Warning" Class="product-missing">المنتج غير موجود</MudAlert>
+}
+else
+{
+    <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
+        <MudText Typo="Typo.h4" HtmlTag="h1" Class="product-title">@_product.Name</MudText>
+        <MudSpacer />
+        @if (_product.IsActive)
+        {
+            <MudChip T="string" Color="Color.Success" Icon="@Icons.Material.Outlined.CheckCircle">نشط</MudChip>
+        }
+        else
+        {
+            <MudChip T="string" Color="Color.Default" Icon="@Icons.Material.Outlined.Block">موقوف</MudChip>
+        }
+        @if (CanWrite)
+        {
+            <MudSwitch T="bool" Value="_product.IsActive" ValueChanged="SetActiveAsync" Color="Color.Success" Label="@(_product.IsActive ? "إيقاف المنتج" : "تفعيل المنتج")" Class="product-active-switch" />
+        }
+    </MudStack>
+
+    <MudPaper Outlined="true" Class="pa-4 mb-4">
+        <MudText Typo="Typo.h6" HtmlTag="h2" GutterBottom="true">بيانات المنتج</MudText>
+        <MudTextField @bind-Value="_name" Label="اسم المنتج" ReadOnly="!CanWrite" Class="field-name" Error="@_errors.Has("name")" ErrorText="@_errors.Of("name")" />
+        <MudSelect T="Guid" @bind-Value="_categoryId" Label="القسم" ReadOnly="!CanWrite" Class="field-category" Error="@_errors.Has("categoryId")" ErrorText="@_errors.Of("categoryId")">
+            @foreach (var category in _categories)
+            {
+                <MudSelectItem T="Guid" Value="@category.Id">@CategoryTreeView.Indented(category)</MudSelectItem>
+            }
+        </MudSelect>
+        <MudTextField @bind-Value="_description" Label="الوصف" Lines="3" ReadOnly="!CanWrite" Class="field-description" Error="@_errors.Has("description")" ErrorText="@_errors.Of("description")" />
+        @if (CanWrite)
+        {
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="_saving" Class="mt-4 save-product">حفظ</MudButton>
+        }
+    </MudPaper>
+
+    <MudPaper Outlined="true" Class="pa-4 mb-4">
+        <MudText Typo="Typo.h6" HtmlTag="h2" GutterBottom="true">الصور</MudText>
+        <ImageUploader Images="_images" ImagesChanged="SaveImagesAsync" ReadOnly="!CanWrite" />
+        @if (_errors.Has("imageIds"))
+        {
+            <MudText Color="Color.Error" Typo="Typo.body2">@_errors.Of("imageIds")</MudText>
+        }
+    </MudPaper>
+
+    <MudPaper Outlined="true" Class="pa-4">
+        <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-2">
+            <MudText Typo="Typo.h6" HtmlTag="h2">العبوات</MudText>
+            <MudSpacer />
+            @if (CanWrite && CanPrice)
+            {
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="AddVariantAsync" Class="add-variant">إضافة عبوة</MudButton>
+            }
+        </MudStack>
+        <MudTable Items="_product.Variants" Dense="true" Hover="true" Class="variants-table">
+            <HeaderContent>
+                <MudTh>العبوة</MudTh>
+                <MudTh>رمز العبوة</MudTh>
+                <MudTh>السعر</MudTh>
+                <MudTh>العرض</MudTh>
+                <MudTh>المخزون</MudTh>
+                <MudTh>حالة المخزون</MudTh>
+                <MudTh>حد المخزون المنخفض</MudTh>
+                <MudTh>الحد الأقصى للطلب</MudTh>
+                <MudTh>الحالة</MudTh>
+                <MudTh></MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="العبوة" Class="variant-name">@context.Name</MudTd>
+                <MudTd DataLabel="رمز العبوة"><span dir="ltr">@context.Sku</span></MudTd>
+                <MudTd DataLabel="السعر"><span class="money">@MoneyFormat.Format(context.Price)</span></MudTd>
+                <MudTd DataLabel="العرض">
+                    @if (context.SalePrice is { } sale)
+                    {
+                        <span class="money">@MoneyFormat.Format(sale)</span>
+                        <MudText Typo="Typo.caption">@SaleWindow(context)</MudText>
+                        @if (context.IsSaleActive)
+                        {
+                            <MudChip T="string" Size="Size.Small" Color="Color.Secondary" Icon="@Icons.Material.Outlined.LocalOffer">عرض نشط</MudChip>
+                        }
+                    }
+                    else
+                    {
+                        <span>—</span>
+                    }
+                </MudTd>
+                <MudTd DataLabel="المخزون" Class="variant-stock">@context.StockQty</MudTd>
+                <MudTd DataLabel="حالة المخزون">
+                    <MudChip T="string" Size="Size.Small" Color="@CatalogLabels.StockColor(context.StockStatus)" Icon="@CatalogLabels.StockIcon(context.StockStatus)">@CatalogLabels.Stock(context.StockStatus)</MudChip>
+                </MudTd>
+                <MudTd DataLabel="حد المخزون المنخفض">@context.LowStockThreshold</MudTd>
+                <MudTd DataLabel="الحد الأقصى للطلب">@(context.MaxPerOrder?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "—")</MudTd>
+                <MudTd DataLabel="الحالة">
+                    @if (context.IsActive)
+                    {
+                        <MudChip T="string" Size="Size.Small" Color="Color.Success" Icon="@Icons.Material.Outlined.CheckCircle">نشطة</MudChip>
+                    }
+                    else
+                    {
+                        <MudChip T="string" Size="Size.Small" Color="Color.Default" Icon="@Icons.Material.Outlined.Block">موقوفة</MudChip>
+                    }
+                </MudTd>
+                <MudTd>
+                    @if (CanWrite)
+                    {
+                        <MudButton Size="Size.Small" OnClick="@(() => EditVariantAsync(context))" Class="edit-variant">تعديل</MudButton>
+                        <MudButton Size="Size.Small" OnClick="@(() => SetVariantActiveAsync(context, !context.IsActive))" Class="toggle-variant">@(context.IsActive ? "إيقاف" : "تفعيل")</MudButton>
+                    }
+                    @if (CanPrice)
+                    {
+                        <MudButton Size="Size.Small" OnClick="@(() => EditPriceAsync(context))" Class="edit-price">السعر</MudButton>
+                    }
+                    @if (CanStock)
+                    {
+                        <MudButton Size="Size.Small" OnClick="@(() => AdjustStockAsync(context))" Class="adjust-stock">تعديل المخزون</MudButton>
+                    }
+                    <MudButton Size="Size.Small" OnClick="@(() => ShowMovementsAsync(context))" Class="stock-movements">حركات المخزون</MudButton>
+                </MudTd>
+            </RowTemplate>
+            <NoRecordsContent>
+                <MudText>لا توجد عبوات بعد</MudText>
+            </NoRecordsContent>
+        </MudTable>
+    </MudPaper>
+}
+
+@code {
+    [Parameter]
+    public Guid Id { get; set; }
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    private AdminProductResponse? _product;
+    private string _etag = string.Empty;
+    private string _name = string.Empty;
+    private string? _description;
+    private Guid _categoryId;
+    private List<ImageUrls> _images = [];
+    private List<AdminCategoryResponse> _categories = [];
+    private FieldErrors _errors = FieldErrors.None;
+    private bool _loading = true;
+    private bool _saving;
+    private System.Security.Claims.ClaimsPrincipal _user = new();
+
+    private readonly List<BreadcrumbItem> _breadcrumbs = [new("المنتجات", "/products")];
+
+    private bool CanWrite => _user.HasPermission(AdminPermissions.CatalogWrite);
+
+    private bool CanPrice => _user.HasPermission(AdminPermissions.CatalogPricing);
+
+    private bool CanStock => _user.HasPermission(AdminPermissions.CatalogStock);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (AuthenticationState is not null)
+        {
+            _user = (await AuthenticationState).User;
+        }
+
+        var categories = await Caller.CallAsync((api, ct) => api.AdminListCategoriesAsync(ct), showError: false);
+        _categories = categories.Value?.ToList() ?? [];
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        var result = await Caller.CallAsync((api, ct) => api.AdminGetProductAsync(Id, ct));
+        if (result.Value is { } response)
+        {
+            _product = response.Result;
+            _etag = AdminFormat.ETagOf(response);
+            _name = _product.Name;
+            _description = _product.Description;
+            _categoryId = _product.CategoryId;
+            _images = _product.Images.ToList();
+            if (_breadcrumbs.Count == 1)
+            {
+                _breadcrumbs.Add(new BreadcrumbItem(_product.Name, null, disabled: true));
+            }
+        }
+
+        _loading = false;
+    }
+
+    private static string SaleWindow(AdminVariantResponse variant) =>
+        variant.SaleStartsAt is null && variant.SaleEndsAt is null
+            ? "بدون مدة"
+            : $"{AdminFormat.CairoDateTime(variant.SaleStartsAt)} ← {AdminFormat.CairoDateTime(variant.SaleEndsAt)}";
+
+    private async Task SaveAsync()
+    {
+        _saving = true;
+        try
+        {
+            var request = new ProductRequest { Name = _name, CategoryId = _categoryId, Description = string.IsNullOrWhiteSpace(_description) ? null : _description };
+            var result = await Caller.CallAsync((api, ct) => api.AdminUpdateProductAsync(Id, _etag, request, ct));
+            if (result.Value is { } saved)
+            {
+                _errors = FieldErrors.None;
+                _etag = AdminFormat.ETagOf(saved);
+                Caller.Success("تم حفظ المنتج");
+                await LoadAsync();
+                return;
+            }
+
+            _errors = FieldErrors.From(result.Problem);
+            if (result.Problem?.Status == 412)
+            {
+                await LoadAsync();
+            }
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private async Task SetActiveAsync(bool active)
+    {
+        var result = await Caller.CallAsync((api, ct) => active ? api.AdminActivateProductAsync(Id, ct) : api.AdminDeactivateProductAsync(Id, ct));
+        if (result.Ok)
+        {
+            Caller.Success(active ? "تم تفعيل المنتج" : "تم إيقاف المنتج");
+        }
+
+        await LoadAsync();
+    }
+
+    private async Task SaveImagesAsync(IReadOnlyList<ImageUrls> images)
+    {
+        var request = new SetProductImagesRequest { ImageIds = images.Select(i => i.Id).ToList() };
+        var result = await Caller.CallAsync((api, ct) => api.AdminSetProductImagesAsync(Id, request, ct));
+        _errors = FieldErrors.From(result.Problem);
+        if (result.Ok)
+        {
+            _images = images.ToList();
+            Caller.Success("تم حفظ الصور");
+        }
+
+        await LoadAsync();
+    }
+
+    private async Task AddVariantAsync()
+    {
+        var parameters = new DialogParameters<VariantDialog> { { d => d.ProductId, Id } };
+        await ShowAndReloadAsync<VariantDialog>("إضافة عبوة", parameters);
+    }
+
+    private async Task EditVariantAsync(AdminVariantResponse variant)
+    {
+        var parameters = new DialogParameters<VariantDialog> { { d => d.ProductId, Id }, { d => d.VariantId, variant.Id } };
+        await ShowAndReloadAsync<VariantDialog>("تعديل عبوة", parameters);
+    }
+
+    private async Task EditPriceAsync(AdminVariantResponse variant)
+    {
+        var parameters = new DialogParameters<VariantPriceDialog> { { d => d.VariantId, variant.Id } };
+        await ShowAndReloadAsync<VariantPriceDialog>("تعديل السعر", parameters);
+    }
+
+    private async Task AdjustStockAsync(AdminVariantResponse variant)
+    {
+        var parameters = new DialogParameters<StockAdjustmentDialog> { { d => d.Variant, variant } };
+        await ShowAndReloadAsync<StockAdjustmentDialog>("تعديل المخزون", parameters);
+    }
+
+    private async Task ShowMovementsAsync(AdminVariantResponse variant)
+    {
+        var parameters = new DialogParameters<StockMovementsDialog> { { d => d.Variant, variant } };
+        var dialog = await Dialogs.ShowAsync<StockMovementsDialog>("حركات المخزون", parameters, new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true });
+        await dialog.Result;
+    }
+
+    private async Task SetVariantActiveAsync(AdminVariantResponse variant, bool active)
+    {
+        var result = await Caller.CallAsync((api, ct) => active ? api.AdminActivateVariantAsync(variant.Id, ct) : api.AdminDeactivateVariantAsync(variant.Id, ct));
+        if (result.Ok)
+        {
+            Caller.Success(active ? "تم تفعيل العبوة" : "تم إيقاف العبوة");
+        }
+
+        await LoadAsync();
+    }
+
+    private async Task ShowAndReloadAsync<TDialog>(string title, DialogParameters<TDialog> parameters)
+        where TDialog : IComponent
+    {
+        var dialog = await Dialogs.ShowAsync<TDialog>(title, parameters, new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
+        if (await dialog.Result is { Canceled: false })
+        {
+            await LoadAsync();
+        }
+    }
+}

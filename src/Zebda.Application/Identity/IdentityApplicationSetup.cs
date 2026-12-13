@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Zebda.Application.Identity.Admin;
 using Zebda.Application.Identity.Contracts;
+using Zebda.Application.Platform.Contracts;
 
 namespace Zebda.Application.Identity;
 
@@ -10,6 +11,7 @@ internal static class IdentityApplicationSetup
     {
         services.AddScoped<IIdentityAccessGuard, IdentityAccessGuard>();
         services.AddSingleton<ITemporaryPasswordGenerator, TemporaryPasswordGenerator>();
+        services.AddSingleton<IOtpSettingsDefaults, OtpSettingsDefaults>();
         return services;
     }
 }

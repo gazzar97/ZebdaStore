@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <!--
+    Zebda design system for the web apps (docs/13): design tokens as CSS custom properties and C# constants,
+    plus the self-hosted Cairo font. Static assets are served under _content/Zebda.Ui/.
+    Deliberately dependency-free: no package or project references (no MudBlazor, no ApiClient).
+  -->
+  <PropertyGroup>
+    <RootNamespace>Zebda.Ui</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+</Project>
