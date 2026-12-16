@@ -12,6 +12,7 @@ using Zebda.Infrastructure.Cart.Persistence;
 using Zebda.Infrastructure.Catalog;
 using Zebda.Infrastructure.Identity;
 using Zebda.Infrastructure.Jobs;
+using Zebda.Infrastructure.Notifications;
 using Zebda.Infrastructure.Ordering;
 using Zebda.Infrastructure.Persistence;
 using Zebda.Infrastructure.Platform;
@@ -71,6 +72,7 @@ public static class DependencyInjection
         services.AddScoped<ISettingsStore, SettingsStore>();
 
         services.AddOrderingInfrastructure();
+        services.AddNotificationsInfrastructure(runtimeServices);
 
         // Stub of a later module's contract (P5 rewards).
         services.AddScoped<IRewardCreditReader, ZeroRewardCredit>();

@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Zebda.Domain.Cart;
 using Zebda.Domain.Catalog;
 using Zebda.Domain.Identity;
+using Zebda.Domain.Notifications;
 using Zebda.Domain.Ordering;
 using Zebda.Domain.Pricing;
 using Zebda.Infrastructure.Platform;
@@ -82,6 +83,8 @@ public class ZebdaDbContext : DbContext
     public DbSet<OrderDiscount> OrderDiscounts => Set<OrderDiscount>();
 
     public DbSet<OrderStatusHistoryEntry> OrderStatusHistory => Set<OrderStatusHistoryEntry>();
+
+    public DbSet<Notification> Notifications => Set<Notification>();
 
     /// <summary>Npgsql settings shared by the application, design-time tooling and tests.</summary>
     public static DbContextOptionsBuilder ConfigureNpgsql(DbContextOptionsBuilder builder, string connectionString)

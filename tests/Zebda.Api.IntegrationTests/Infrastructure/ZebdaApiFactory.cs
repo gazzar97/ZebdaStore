@@ -36,6 +36,20 @@ public sealed class ZebdaApiFactory : WebApplicationFactory<Program>, IAsyncLife
 
     public static string OtpPepper { get; } = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
 
+    /// <summary>
+    /// A Production host derived from this factory: the console push provider is refused in Production (P4 Part B
+    /// AC 7), so it gets syntactically valid FCM settings. Nothing is sent: no push sender exists before B2, and tests
+    /// replace the sender with a fake from then on.
+    /// </summary>
+    public static void UseProduction(IWebHostBuilder builder)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        builder.UseEnvironment("Production");
+        builder.UseSetting("Notifications:Push:Provider", "Fcm");
+        builder.UseSetting("Notifications:Push:Fcm:ProjectId", "zebda-test");
+        builder.UseSetting("Notifications:Push:Fcm:ServiceAccountJson", "{}");
+    }
+
     public string ConnectionString => _database.GetConnectionString();
 
     public InMemoryLogSink Logs { get; } = new();
