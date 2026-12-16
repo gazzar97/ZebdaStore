@@ -72,3 +72,14 @@ public interface IPromoCodeGenerator
 {
     string Generate();
 }
+
+/// <summary>Redemption writes outside checkout (05 §3.4 "Reverse").</summary>
+public interface IPromoRedemptionWriter
+{
+    /// <summary>
+    /// Needs a transaction: <c>UPDATE promo_code_redemptions SET status = 'Reversed' WHERE order_id = @id AND status = 'Applied'
+    /// RETURNING promo_code_id</c>, then <c>times_redeemed − 1</c> (<c>WHERE times_redeemed &gt; 0</c>) for each returned code.
+    /// </summary>
+    /// <returns>The number of reversed redemptions (0 = already reversed or none).</returns>
+    Task<int> ReverseForOrderAsync(Guid orderId, CancellationToken cancellationToken);
+}

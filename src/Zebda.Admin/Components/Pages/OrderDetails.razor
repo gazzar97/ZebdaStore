@@ -1,0 +1,236 @@
+@page "/orders/{Id:guid}"
+@attribute [Authorize(Policy = AdminPermissions.OrdersReadPolicy)]
+@inject ApiCaller Caller
+@using Zebda.Admin.Components.Dialogs
+@inject IDialogService Dialogs
+
+@* A06 — order details: actions exactly as returned by the API (nextStatuses / canCancel / canReturn), each confirmed
+   in a dialog; the page reloads after success and after a 409 (whose title the ApiCaller shows). PII as returned. *@
+<PageTitle>@(_order?.OrderNumber ?? "الطلب") — زبدة</PageTitle>
+
+<MudBreadcrumbs Items="_breadcrumbs" Class="px-0" />
+
+@if (_loading && _order is null)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+}
+else if (_order is null)
+{
+    <MudAlert Severity="Severity.Warning" Class="order-missing">الطلب غير موجود</MudAlert>
+}
+else
+{
+    <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mb-4">
+        <MudText Typo="Typo.h4" HtmlTag="h1" Class="order-title"><bdi dir="ltr">@_order.OrderNumber</bdi></MudText>
+        <OrderStatusChip Status="_order.Status" />
+        @if (_order.IsGroup)
+        {
+            <MudChip T="string" Size="Size.Small" Color="Color.Secondary" Icon="@Icons.Material.Outlined.Groups" Class="group-badge">@OrderLabels.GroupBadge</MudChip>
+        }
+        <MudSpacer />
+        <MudButton Href="@($"/orders/{_order.Id}/packing-slip")" Target="_blank" Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.Print" Class="print-slip">طباعة إيصال التجهيز</MudButton>
+    </MudStack>
+
+    <MudText Class="mb-4 order-collect">
+        @AdminFormat.CairoDateTime(_order.PlacedAt) · @OrderLabels.CashOnDelivery: <span class="money">@MoneyFormat.Format(_order.Total)</span>
+    </MudText>
+
+    @if (_order.NextStatuses.Count > 0 || _order.CanCancel || _order.CanReturn)
+    {
+        <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="2" Class="mb-4 order-actions">
+            @foreach (var next in _order.NextStatuses)
+            {
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_busy" OnClick="@(() => ChangeStatusAsync(next))" Class="@($"action-status-{next}")">@OrderLabels.Action(next)</MudButton>
+            }
+            @if (_order.CanCancel)
+            {
+                <MudButton Variant="Variant.Outlined" Color="Color.Error" Disabled="_busy" OnClick="CancelAsync" Class="action-cancel">@OrderLabels.CancelAction</MudButton>
+            }
+            @if (_order.CanReturn)
+            {
+                <MudButton Variant="Variant.Outlined" Color="Color.Error" Disabled="_busy" OnClick="ReturnAsync" Class="action-return">@OrderLabels.ReturnAction</MudButton>
+            }
+        </MudStack>
+    }
+
+    <MudGrid Spacing="3">
+        <MudItem xs="12" md="6">
+            <MudPaper Outlined="true" Class="pa-4 order-customer">
+                <MudText Typo="Typo.h6" HtmlTag="h2" GutterBottom="true">العميل والعنوان</MudText>
+                <MudText Class="customer-name">@_order.Customer.Name</MudText>
+                <MudText><bdi dir="ltr" class="customer-phone">@_order.Customer.Phone</bdi></MudText>
+                @if (OrderLabels.IsUnmaskedPhone(_order.Customer.Phone))
+                {
+                    <MudStack Row="true" Spacing="2" Class="mt-2">
+                        <MudButton Href="@OrderLabels.TelLink(_order.Customer.Phone)" Variant="Variant.Text" StartIcon="@Icons.Material.Outlined.Call" Class="call-link">اتصال</MudButton>
+                        <MudButton Href="@OrderLabels.WhatsAppLink(_order.Customer.Phone)" Target="_blank" Variant="Variant.Text" StartIcon="@Icons.Custom.Brands.WhatsApp" Class="whatsapp-link">واتساب</MudButton>
+                    </MudStack>
+                }
+                <MudDivider Class="my-3" />
+                @if (!string.IsNullOrEmpty(_order.DeliveryAddress.Label))
+                {
+                    <MudText Typo="Typo.subtitle2">@_order.DeliveryAddress.Label</MudText>
+                }
+                <MudText Class="order-address">@OrderLabels.AddressLine(_order.DeliveryAddress)</MudText>
+                @if (!string.IsNullOrWhiteSpace(_order.Notes))
+                {
+                    <MudText Class="mt-2 order-notes">ملاحظات: @_order.Notes</MudText>
+                }
+                @if (_order.CancellationReason is { } reason)
+                {
+                    <MudAlert Severity="Severity.Info" Dense="true" Class="mt-2 cancellation-reason">سبب الإلغاء: @reason</MudAlert>
+                }
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" md="6">
+            <MudPaper Outlined="true" Class="pa-4 order-totals">
+                <MudText Typo="Typo.h6" HtmlTag="h2" GutterBottom="true">الحساب</MudText>
+                <MudSimpleTable Dense="true" Elevation="0">
+                    <tbody>
+                        <tr><td>المجموع</td><td class="money">@MoneyFormat.Format(_order.Subtotal)</td></tr>
+                        @foreach (var discount in _order.Discounts)
+                        {
+                            <tr class="order-discount"><td>@OrderLabels.DiscountSource(discount.Source): @discount.Label</td><td class="money">@MoneyFormat.Format(-discount.Amount)</td></tr>
+                        }
+                        @if (_order.CreditApplied > 0)
+                        {
+                            <tr><td>رصيد مستخدم</td><td class="money">@MoneyFormat.Format(-_order.CreditApplied)</td></tr>
+                        }
+                        <tr><td>التوصيل</td><td class="money">@MoneyFormat.Format(_order.DeliveryFee)</td></tr>
+                        <tr class="order-total"><td>@OrderLabels.ToCollect</td><td class="money">@MoneyFormat.Format(_order.Total)</td></tr>
+                    </tbody>
+                </MudSimpleTable>
+                @if (_order.PromoCode is { } promoCode)
+                {
+                    <MudText Typo="Typo.body2" Class="mt-2">كود الخصم: <bdi dir="ltr">@promoCode</bdi></MudText>
+                }
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+
+    <MudText Typo="Typo.h6" HtmlTag="h2" Class="mt-6 mb-2">المنتجات</MudText>
+    <MudTable T="AdminOrderItem" Items="_order.Items" Dense="true" Class="order-items">
+        <HeaderContent>
+            <MudTh>المنتج</MudTh>
+            <MudTh>SKU</MudTh>
+            <MudTh>الكمية</MudTh>
+            <MudTh>سعر الوحدة</MudTh>
+            <MudTh>الإجمالي</MudTh>
+            <MudTh>خصم موزّع</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="المنتج">@context.ProductName — @context.VariantName</MudTd>
+            <MudTd DataLabel="SKU"><bdi dir="ltr">@context.Sku</bdi></MudTd>
+            <MudTd DataLabel="الكمية">@context.Quantity</MudTd>
+            <MudTd DataLabel="سعر الوحدة"><span class="money">@MoneyFormat.Format(context.UnitSalePrice ?? context.UnitPrice)</span></MudTd>
+            <MudTd DataLabel="الإجمالي"><span class="money">@MoneyFormat.Format(context.LineSubtotal)</span></MudTd>
+            <MudTd DataLabel="خصم موزّع"><span class="money">@MoneyFormat.Format(context.LineDiscount)</span></MudTd>
+        </RowTemplate>
+    </MudTable>
+
+    <MudText Typo="Typo.h6" HtmlTag="h2" Class="mt-6 mb-2">سجل الحالة</MudText>
+    <MudTimeline TimelinePosition="TimelinePosition.Start" Class="order-history">
+        @foreach (var entry in _order.History)
+        {
+            <MudTimelineItem Color="@OrderLabels.StatusColor(entry.ToStatus)" Size="Size.Small">
+                <MudText Typo="Typo.subtitle2">@OrderLabels.Status(entry.ToStatus)</MudText>
+                <MudText Typo="Typo.body2" Class="history-actor">@(entry.ActorName ?? OrderLabels.Actor(entry.ActorType)) · @AdminFormat.CairoDateTime(entry.At)</MudText>
+                @if (entry.Reason is { } historyReason)
+                {
+                    <MudText Typo="Typo.body2" Class="history-reason">@historyReason</MudText>
+                }
+            </MudTimelineItem>
+        }
+    </MudTimeline>
+}
+
+@code {
+    [Parameter]
+    public Guid Id { get; set; }
+
+    private AdminOrderDetails? _order;
+    private bool _loading = true;
+    private bool _busy;
+    private readonly List<BreadcrumbItem> _breadcrumbs = [new("الطلبات", "/orders")];
+
+    protected override Task OnParametersSetAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        var result = await Caller.CallAsync((api, ct) => api.AdminGetOrderAsync(Id, ct));
+        if (result.Value is { } order)
+        {
+            _order = order;
+            if (_breadcrumbs.Count == 1)
+            {
+                _breadcrumbs.Add(new BreadcrumbItem(order.OrderNumber, null, disabled: true));
+            }
+        }
+
+        _loading = false;
+    }
+
+    private async Task ChangeStatusAsync(OrderStatus next)
+    {
+        if (await AskAsync(OrderLabels.Action(next), $"تغيير حالة الطلب إلى «{OrderLabels.Status(next)}»؟", reasonRequired: false, destructive: false) is not { } confirmed)
+        {
+            return;
+        }
+
+        await RunAsync((api, ct) => api.AdminChangeOrderStatusAsync(Id, new AdminChangeOrderStatusRequest { ToStatus = next, Reason = confirmed.Reason }, ct));
+    }
+
+    private async Task CancelAsync()
+    {
+        if (await AskAsync(OrderLabels.CancelAction, "سيتم إلغاء الطلب وإرجاع الكميات للمخزون. هل تريد المتابعة؟", reasonRequired: true, destructive: true) is not { } confirmed)
+        {
+            return;
+        }
+
+        await RunAsync((api, ct) => api.AdminCancelOrderAsync(Id, new AdminOrderReasonRequest { Reason = confirmed.Reason ?? string.Empty }, ct));
+    }
+
+    private async Task ReturnAsync()
+    {
+        if (await AskAsync(OrderLabels.ReturnAction, "سيتم تسجيل الطلب كمرتجع وإرجاع الكميات للمخزون. هل تريد المتابعة؟", reasonRequired: true, destructive: true) is not { } confirmed)
+        {
+            return;
+        }
+
+        await RunAsync((api, ct) => api.AdminReturnOrderAsync(Id, new AdminOrderReasonRequest { Reason = confirmed.Reason ?? string.Empty }, ct));
+    }
+
+    private sealed record Confirmed(string? Reason);
+
+    private async Task<Confirmed?> AskAsync(string title, string question, bool reasonRequired, bool destructive)
+    {
+        var parameters = new DialogParameters<OrderActionDialog>
+        {
+            { d => d.Title, title },
+            { d => d.Question, question },
+            { d => d.ConfirmText, title },
+            { d => d.ReasonRequired, reasonRequired },
+            { d => d.Destructive, destructive },
+        };
+        var dialog = await Dialogs.ShowAsync<OrderActionDialog>(title, parameters, new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
+        return await dialog.Result is { Canceled: false } result ? new Confirmed(result.Data as string) : null;
+    }
+
+    /// <summary>Runs the action; reloads after success and after any API answer (a 409 shows its title first).</summary>
+    private async Task RunAsync(Func<IZebdaApiClient, CancellationToken, Task> call)
+    {
+        _busy = true;
+        var result = await Caller.CallAsync(call);
+        if (result.Ok)
+        {
+            Caller.Success("تم تحديث الطلب");
+        }
+
+        _busy = false;
+        if (result.Ok || result.Problem is not null)
+        {
+            await LoadAsync();
+        }
+    }
+}

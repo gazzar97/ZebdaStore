@@ -52,7 +52,7 @@ internal sealed class AdminListProductsQueryHandler(ZebdaDbContext dbContext, Ti
         var from = new StringBuilder()
             .Append("FROM catalog.products p JOIN catalog.categories c ON c.id = p.category_id ")
             .Append("CROSS JOIN LATERAL (SELECT count(v.id)::int AS variant_count, min(v.price) AS min_price, max(v.price) AS max_price, ")
-            .Append("coalesce(sum(v.stock_qty), 0)::int AS total_stock, ")
+            .Append("coalesce(sum(v.stock_qty), 0)::bigint AS total_stock, ")
             .Append("max(CASE WHEN v.is_active THEN (CASE WHEN v.stock_qty <= 0 THEN 0 WHEN v.stock_qty <= v.low_stock_threshold THEN 1 ELSE 2 END) END) AS best_rank, ")
             .Append("coalesce(bool_or").Append(SaleActive).Append(", false) AS any_sale, ")
             .Append("coalesce(bool_or(v.is_active AND v.stock_qty > 0 AND v.stock_qty <= v.low_stock_threshold), false) AS any_low, ")
@@ -135,7 +135,7 @@ internal sealed class AdminListProductsQueryHandler(ZebdaDbContext dbContext, Ti
             reader.GetInt32(4),
             reader.GetNullable<long>(5),
             reader.GetNullable<long>(6),
-            reader.GetInt32(7),
+            reader.GetInt64(7),
             reader.GetBoolean(8),
             reader.GetBoolean(9),
             reader.GetNullable<int>(10) switch

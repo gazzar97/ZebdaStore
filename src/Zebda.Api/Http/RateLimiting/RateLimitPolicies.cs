@@ -2,7 +2,7 @@ namespace Zebda.Api.Http.RateLimiting;
 
 /// <summary>
 /// Named rate-limit policies (docs/06 §5). P1 implements the per-IP policies <see cref="OtpRequest"/>,
-/// <see cref="OtpVerify"/> and <see cref="AdminLogin"/>, P2 adds <see cref="Images"/>, P3 the per-customer <see cref="CartAndQuote"/>; the others are reserved for later phases.
+/// <see cref="OtpVerify"/> and <see cref="AdminLogin"/>, P2 adds <see cref="Images"/>, P3 the per-customer <see cref="CartAndQuote"/>, P4 <see cref="Checkout"/>; the others are reserved for later phases.
 /// </summary>
 public static class RateLimitPolicies
 {
@@ -35,5 +35,6 @@ public static class RateLimitPolicies
         new Dictionary<string, (int, int)>(StringComparer.Ordinal)
         {
             [CartAndQuote] = (120, 60),
+            [Checkout] = (10, 60),
         };
 }

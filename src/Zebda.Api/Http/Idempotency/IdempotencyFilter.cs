@@ -15,6 +15,9 @@ public sealed class IdempotencyFilter : IEndpointFilter
 {
     public const string HeaderName = "Idempotency-Key";
 
+    /// <summary><c>HttpContext.Items</c> key of the validated, normalised key (UUID "D" format) for handlers that store it (checkout).</summary>
+    public const string ItemKey = "Zebda.IdempotencyKey";
+
     public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -50,6 +53,8 @@ public sealed class IdempotencyFilter : IEndpointFilter
                     begin.ResponseBody is null ? [] : Encoding.UTF8.GetBytes(begin.ResponseBody));
         }
 
+        var token = begin.Token ?? throw new InvalidOperationException("A started idempotent request must carry its row token.");
+        http.Items[ItemKey] = key;
         BufferedResponseResult response;
         try
         {
@@ -58,17 +63,17 @@ public sealed class IdempotencyFilter : IEndpointFilter
         }
         catch
         {
-            await store.AbandonAsync(scope, key, CancellationToken.None);
+            await store.AbandonAsync(scope, key, token, CancellationToken.None);
             throw;
         }
 
         if (response.StatusCode >= StatusCodes.Status500InternalServerError)
         {
-            await store.AbandonAsync(scope, key, CancellationToken.None);
+            await store.AbandonAsync(scope, key, token, CancellationToken.None);
         }
         else
         {
-            await store.CompleteAsync(scope, key, response.StatusCode, ToJsonOrNull(response), CancellationToken.None);
+            await store.CompleteAsync(scope, key, token, response.StatusCode, ToJsonOrNull(response), CancellationToken.None);
         }
 
         return response;

@@ -39,7 +39,7 @@ public static class Permissions
         new(CatalogStock, "المنتجات", "تعديل المخزون"),
         new(OrdersRead, "الطلبات", "عرض الطلبات"),
         new(OrdersStatus, "الطلبات", "تغيير حالة الطلب"),
-        new(OrdersCancel, "الطلبات", "إلغاء وإرجاع الطلبات وتأكيد الاسترداد"),
+        new(OrdersCancel, "الطلبات", "إلغاء وإرجاع الطلبات"),
         new(CustomersRead, "العملاء", "عرض العملاء"),
         new(CustomersPii, "العملاء", "عرض أرقام الهواتف والعناوين كاملة"),
         new(CustomersManage, "العملاء", "إيقاف وتفعيل العملاء"),

@@ -98,6 +98,15 @@ public static class StockAdjustmentRules
     public const int MaxAbsDelta = 100_000;
     public const int MaxNoteLength = 200;
 
+    /// <summary>An admin adjustment may not raise <c>stock_qty</c> above this (P4 overflow review, D-054); order movements never check it.</summary>
+    public const int MaxStock = 100_000_000;
+
+    /// <summary>The <c>errors.delta</c> message when an adjustment would pass <see cref="MaxStock"/> (06 §3.2).</summary>
+    public const string MaxStockMessage = "المخزون بعد التعديل لا يمكن أن يتجاوز 100,000,000";
+
+    /// <summary>The field error of an adjustment that would pass <see cref="MaxStock"/>.</summary>
+    public static Error StockCeilingExceeded => CatalogErrors.Field("delta", MaxStockMessage);
+
     public static IReadOnlyList<StockMovementReason> AdminReasons { get; } =
         [StockMovementReason.Restock, StockMovementReason.Damaged, StockMovementReason.Correction, StockMovementReason.Other];
 

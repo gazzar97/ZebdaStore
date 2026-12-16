@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Zebda.Application.Abstractions;
+using Zebda.Application.Identity.Abstractions;
 
 namespace Zebda.Api.Http;
 
@@ -41,6 +42,9 @@ internal sealed class HttpCurrentActor(IHttpContextAccessor accessor) : ICurrent
             return Guid.TryParse(value, out var id) ? id : null;
         }
     }
+
+    public bool HasPermission(string permission) =>
+        Kind == ActorKind.Admin && accessor.HttpContext?.User.HasClaim(IdentityClaims.Permission, permission) == true;
 
     public string? Ip => accessor.HttpContext?.Connection.RemoteIpAddress?.ToString();
 

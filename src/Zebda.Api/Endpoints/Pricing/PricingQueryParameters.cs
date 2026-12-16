@@ -24,3 +24,19 @@ public sealed class MarketingListQueryParameters
 
     public AdminListPromoCodesQuery ToPromoCodesQuery() => new(Q, Status, Page ?? 1, PageSize ?? Paging.DefaultPageSize);
 }
+
+/// <summary>Query string of <c>GET /admin/promo-codes/{id}/redemptions</c> (docs/06 §3.5).</summary>
+public sealed class RedemptionsQueryParameters
+{
+    /// <summary><c>Applied</c> or <c>Reversed</c> (case-insensitive); documented as the <c>PromoCodeRedemptionStatus</c> enum.</summary>
+    [FromQuery(Name = "status")]
+    public string? Status { get; init; }
+
+    [FromQuery(Name = "page")]
+    public int? Page { get; init; }
+
+    [FromQuery(Name = "pageSize")]
+    public int? PageSize { get; init; }
+
+    public AdminListPromoCodeRedemptionsQuery ToQuery(Guid promoCodeId) => new(promoCodeId, Status, Page ?? 1, PageSize ?? Paging.DefaultPageSize);
+}

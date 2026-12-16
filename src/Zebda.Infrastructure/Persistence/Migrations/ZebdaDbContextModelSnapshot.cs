@@ -24,6 +24,9 @@ namespace Zebda.Infrastructure.Persistence.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "pg_trgm");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.HasSequence("order_number_seq", "ordering")
+                .StartsAt(260001L);
+
             modelBuilder.Entity("Zebda.Domain.Cart.Cart", b =>
                 {
                     b.Property<Guid>("Id")
@@ -466,6 +469,11 @@ namespace Zebda.Infrastructure.Persistence.Migrations
                     b.HasIndex("VariantId", "CreatedAt")
                         .IsDescending(false, true)
                         .HasDatabaseName("ix_stock_movements_variant_id_created_at");
+
+                    b.HasIndex("ReferenceId", "VariantId", "Reason")
+                        .IsUnique()
+                        .HasDatabaseName("ux_stock_movements_order_variant_reason")
+                        .HasFilter("reference_id IS NOT NULL");
 
                     b.ToTable("stock_movements", "catalog", t =>
                         {
@@ -979,6 +987,334 @@ namespace Zebda.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_refresh_tokens_token_hash");
 
                     b.ToTable("refresh_tokens", "identity");
+                });
+
+            modelBuilder.Entity("Zebda.Domain.Ordering.Order", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("CancellationReason")
+                        .HasColumnType("text")
+                        .HasColumnName("cancellation_reason");
+
+                    b.Property<DateTimeOffset?>("CancelledAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("cancelled_at");
+
+                    b.Property<DateTimeOffset?>("ConfirmedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("confirmed_at");
+
+                    b.Property<long>("CreditApplied")
+                        .HasColumnType("bigint")
+                        .HasColumnName("credit_applied");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("customer_id");
+
+                    b.Property<string>("CustomerName")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("customer_name");
+
+                    b.Property<string>("CustomerPhone")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("customer_phone");
+
+                    b.Property<DateTimeOffset?>("DeliveredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("delivered_at");
+
+                    b.Property<string>("DeliveryAddress")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("delivery_address");
+
+                    b.Property<long>("DeliveryFee")
+                        .HasColumnType("bigint")
+                        .HasColumnName("delivery_fee");
+
+                    b.Property<long>("DiscountTotal")
+                        .HasColumnType("bigint")
+                        .HasColumnName("discount_total");
+
+                    b.Property<Guid?>("GroupOrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("group_order_id");
+
+                    b.Property<string>("IdempotencyKey")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("idempotency_key");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("text")
+                        .HasColumnName("notes");
+
+                    b.Property<string>("OrderNumber")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("order_number");
+
+                    b.Property<DateTimeOffset>("PlacedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("placed_at");
+
+                    b.Property<string>("PromoCode")
+                        .HasColumnType("text")
+                        .HasColumnName("promo_code");
+
+                    b.Property<DateTimeOffset?>("ReturnedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("returned_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.Property<long>("Subtotal")
+                        .HasColumnType("bigint")
+                        .HasColumnName("subtotal");
+
+                    b.Property<long>("Total")
+                        .HasColumnType("bigint")
+                        .HasColumnName("total");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_orders");
+
+                    b.HasIndex("GroupOrderId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_orders_group_order_id")
+                        .HasFilter("group_order_id IS NOT NULL");
+
+                    b.HasIndex("OrderNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ux_orders_order_number");
+
+                    b.HasIndex("PlacedAt")
+                        .HasDatabaseName("ix_orders_placed_at");
+
+                    b.HasIndex("CustomerId", "IdempotencyKey")
+                        .IsUnique()
+                        .HasDatabaseName("ux_orders_customer_idempotency_key");
+
+                    b.HasIndex("CustomerId", "PlacedAt")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("ix_orders_customer_id_placed_at");
+
+                    b.HasIndex("Status", "PlacedAt")
+                        .HasDatabaseName("ix_orders_status_placed_at");
+
+                    b.ToTable("orders", "ordering", t =>
+                        {
+                            t.HasCheckConstraint("ck_orders_amounts", "subtotal >= 0 AND discount_total >= 0 AND credit_applied >= 0 AND delivery_fee >= 0 AND total >= 0");
+
+                            t.HasCheckConstraint("ck_orders_status", "status IN ('Pending', 'Confirmed', 'Preparing', 'OutForDelivery', 'Delivered', 'Cancelled', 'Returned')");
+
+                            t.HasCheckConstraint("ck_orders_total", "total = subtotal - discount_total - credit_applied + delivery_fee");
+                        });
+                });
+
+            modelBuilder.Entity("Zebda.Domain.Ordering.OrderDiscount", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<long>("Amount")
+                        .HasColumnType("bigint")
+                        .HasColumnName("amount");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("label");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("order_id");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("source");
+
+                    b.Property<Guid?>("SourceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_order_discounts");
+
+                    b.HasIndex("OrderId")
+                        .HasDatabaseName("ix_order_discounts_order_id");
+
+                    b.ToTable("order_discounts", "ordering", t =>
+                        {
+                            t.HasCheckConstraint("ck_order_discounts_amount", "amount > 0");
+
+                            t.HasCheckConstraint("ck_order_discounts_source", "source IN ('Promotion', 'PromoCode', 'GroupReward', 'RewardCredit')");
+                        });
+                });
+
+            modelBuilder.Entity("Zebda.Domain.Ordering.OrderItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AddedByCustomerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("added_by_customer_id");
+
+                    b.Property<Guid?>("ImageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("image_id");
+
+                    b.Property<long>("LineDiscount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(0L)
+                        .HasColumnName("line_discount");
+
+                    b.Property<long>("LineSubtotal")
+                        .HasColumnType("bigint")
+                        .HasColumnName("line_subtotal");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("order_id");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("product_id");
+
+                    b.Property<string>("ProductName")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("product_name");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("integer")
+                        .HasColumnName("quantity");
+
+                    b.Property<string>("Sku")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("sku");
+
+                    b.Property<long>("UnitPrice")
+                        .HasColumnType("bigint")
+                        .HasColumnName("unit_price");
+
+                    b.Property<long?>("UnitSalePrice")
+                        .HasColumnType("bigint")
+                        .HasColumnName("unit_sale_price");
+
+                    b.Property<Guid>("VariantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("variant_id");
+
+                    b.Property<string>("VariantName")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("variant_name");
+
+                    b.HasKey("Id")
+                        .HasName("pk_order_items");
+
+                    b.HasIndex("OrderId", "Position")
+                        .IsUnique()
+                        .HasDatabaseName("ux_order_items_order_position");
+
+                    b.ToTable("order_items", "ordering", t =>
+                        {
+                            t.HasCheckConstraint("ck_order_items_line_discount", "line_discount >= 0 AND line_discount <= line_subtotal");
+
+                            t.HasCheckConstraint("ck_order_items_line_subtotal", "line_subtotal >= 0");
+
+                            t.HasCheckConstraint("ck_order_items_quantity", "quantity BETWEEN 1 AND 999");
+
+                            t.HasCheckConstraint("ck_order_items_unit_price", "unit_price > 0");
+
+                            t.HasCheckConstraint("ck_order_items_unit_sale_price", "unit_sale_price IS NULL OR unit_sale_price > 0");
+                        });
+                });
+
+            modelBuilder.Entity("Zebda.Domain.Ordering.OrderStatusHistoryEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("ActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_id");
+
+                    b.Property<string>("ActorType")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("actor_type");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("FromStatus")
+                        .HasColumnType("text")
+                        .HasColumnName("from_status");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("order_id");
+
+                    b.Property<string>("Reason")
+                        .HasColumnType("text")
+                        .HasColumnName("reason");
+
+                    b.Property<string>("ToStatus")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("to_status");
+
+                    b.HasKey("Id")
+                        .HasName("pk_order_status_history");
+
+                    b.HasIndex("OrderId", "CreatedAt")
+                        .HasDatabaseName("ix_order_status_history_order_id_created_at");
+
+                    b.ToTable("order_status_history", "ordering", t =>
+                        {
+                            t.HasCheckConstraint("ck_order_status_history_actor_type", "actor_type IN ('Customer', 'Admin', 'System')");
+
+                            t.HasCheckConstraint("ck_order_status_history_from_status", "from_status IS NULL OR from_status IN ('Pending', 'Confirmed', 'Preparing', 'OutForDelivery', 'Delivered', 'Cancelled', 'Returned')");
+
+                            t.HasCheckConstraint("ck_order_status_history_to_status", "to_status IN ('Pending', 'Confirmed', 'Preparing', 'OutForDelivery', 'Delivered', 'Cancelled', 'Returned')");
+                        });
                 });
 
             modelBuilder.Entity("Zebda.Domain.Pricing.PromoCode", b =>
@@ -1578,6 +1914,36 @@ namespace Zebda.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_refresh_tokens_customers_customer_id");
                 });
 
+            modelBuilder.Entity("Zebda.Domain.Ordering.OrderDiscount", b =>
+                {
+                    b.HasOne("Zebda.Domain.Ordering.Order", null)
+                        .WithMany("Discounts")
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_order_discounts_orders_order_id");
+                });
+
+            modelBuilder.Entity("Zebda.Domain.Ordering.OrderItem", b =>
+                {
+                    b.HasOne("Zebda.Domain.Ordering.Order", null)
+                        .WithMany("Items")
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_order_items_orders_order_id");
+                });
+
+            modelBuilder.Entity("Zebda.Domain.Ordering.OrderStatusHistoryEntry", b =>
+                {
+                    b.HasOne("Zebda.Domain.Ordering.Order", null)
+                        .WithMany("History")
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_order_status_history_orders_order_id");
+                });
+
             modelBuilder.Entity("Zebda.Domain.Pricing.PromoCodeRedemption", b =>
                 {
                     b.HasOne("Zebda.Domain.Pricing.PromoCode", null)
@@ -1613,6 +1979,15 @@ namespace Zebda.Infrastructure.Persistence.Migrations
                     b.Navigation("Addresses");
 
                     b.Navigation("Devices");
+                });
+
+            modelBuilder.Entity("Zebda.Domain.Ordering.Order", b =>
+                {
+                    b.Navigation("Discounts");
+
+                    b.Navigation("History");
+
+                    b.Navigation("Items");
                 });
 #pragma warning restore 612, 618
         }

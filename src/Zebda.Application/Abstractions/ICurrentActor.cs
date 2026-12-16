@@ -20,4 +20,7 @@ public interface ICurrentActor
     string? Ip { get; }
 
     string? UserAgent { get; }
+
+    /// <summary>Whether the caller (an admin) holds <paramref name="permission"/> (token <c>perm</c> claims); always <c>false</c> for others.</summary>
+    bool HasPermission(string permission);
 }

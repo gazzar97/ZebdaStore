@@ -1,0 +1,93 @@
+@inject ApiCaller Caller
+
+@* A11 «الاستخدامات» tab: GET /admin/promo-codes/{id}/redemptions, newest first, status filter; the order number links
+   to A06 only when the admin has orders.read. *@
+<MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mb-2">
+    <MudSelect T="string" Value="_status" ValueChanged="FilterAsync" Label="الحالة" Class="redemption-status-filter">
+        <MudSelectItem T="string" Value="@AllValue">الكل</MudSelectItem>
+        <MudSelectItem T="string" Value="@nameof(PromoCodeRedemptionStatus.Applied)">@OrderLabels.Redemption(PromoCodeRedemptionStatus.Applied)</MudSelectItem>
+        <MudSelectItem T="string" Value="@nameof(PromoCodeRedemptionStatus.Reversed)">@OrderLabels.Redemption(PromoCodeRedemptionStatus.Reversed)</MudSelectItem>
+    </MudSelect>
+</MudStack>
+
+<MudTable T="PromoCodeRedemptionResponse" Items="_items" Loading="_loading" Dense="true" Class="redemptions-table">
+    <HeaderContent>
+        <MudTh>رقم الطلب</MudTh>
+        <MudTh>العميل</MudTh>
+        <MudTh>قيمة الخصم</MudTh>
+        <MudTh>الحالة</MudTh>
+        <MudTh>الوقت</MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd DataLabel="رقم الطلب">
+            @if (CanOpenOrders)
+            {
+                <MudLink Href="@($"/orders/{context.OrderId}")" Class="redemption-order-link"><bdi dir="ltr">@(context.OrderNumber ?? "—")</bdi></MudLink>
+            }
+            else
+            {
+                <bdi dir="ltr" class="redemption-order-number">@(context.OrderNumber ?? "—")</bdi>
+            }
+        </MudTd>
+        <MudTd DataLabel="العميل">@(context.CustomerName ?? "—")</MudTd>
+        <MudTd DataLabel="قيمة الخصم"><span class="money">@MoneyFormat.Format(context.Amount)</span></MudTd>
+        <MudTd DataLabel="الحالة">
+            <MudChip T="string" Size="Size.Small" Color="@OrderLabels.RedemptionColor(context.Status)" Icon="@OrderLabels.RedemptionIcon(context.Status)" Class="redemption-status-chip">@OrderLabels.Redemption(context.Status)</MudChip>
+        </MudTd>
+        <MudTd DataLabel="الوقت">@AdminFormat.CairoDateTime(context.CreatedAt)</MudTd>
+    </RowTemplate>
+    <NoRecordsContent>
+        <MudText>لم يُستخدم الكود بعد</MudText>
+    </NoRecordsContent>
+</MudTable>
+
+@if (PageCount > 1)
+{
+    <MudPagination Count="PageCount" Selected="_page" SelectedChanged="GoToPageAsync" Class="mt-4" />
+}
+
+@code {
+    public const int PageSize = 20;
+    private const string AllValue = "";
+
+    [Parameter]
+    [EditorRequired]
+    public Guid PromoCodeId { get; set; }
+
+    /// <summary><c>orders.read</c>: the order number links to A06.</summary>
+    [Parameter]
+    public bool CanOpenOrders { get; set; }
+
+    private string _status = AllValue;
+    private int _page = 1;
+    private bool _loading = true;
+    private List<PromoCodeRedemptionResponse> _items = [];
+    private int _total;
+
+    private int PageCount => (int)Math.Ceiling(_total / (double)PageSize);
+
+    protected override Task OnParametersSetAsync() => LoadAsync();
+
+    private async Task FilterAsync(string status)
+    {
+        _status = status;
+        _page = 1;
+        await LoadAsync();
+    }
+
+    private async Task GoToPageAsync(int page)
+    {
+        _page = page;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        PromoCodeRedemptionStatus? status = Enum.TryParse<PromoCodeRedemptionStatus>(_status, out var parsed) ? parsed : null;
+        var result = await Caller.CallAsync((api, ct) => api.AdminListPromoCodeRedemptionsAsync(PromoCodeId, status, _page, PageSize, ct));
+        _items = result.Value?.Items.ToList() ?? [];
+        _total = result.Value?.TotalCount ?? 0;
+        _loading = false;
+    }
+}

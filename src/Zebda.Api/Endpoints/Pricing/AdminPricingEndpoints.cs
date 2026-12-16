@@ -130,6 +130,18 @@ public static class AdminPricingEndpoints
             .ProducesPreconditionProblems();
 
         MapLifecycle(codes, "PromoCode", "كود الخصم", (id, action) => new SetPromoCodeStatusCommand(id, action));
+
+        codes.MapGet("/{id:guid}/redemptions", async (Guid id, [AsParameters] RedemptionsQueryParameters parameters, HttpContext http, IQueryHandler<AdminListPromoCodeRedemptionsQuery, Result<PagedResponse<PromoCodeRedemptionResponse>>> handler, CancellationToken cancellationToken) =>
+            {
+                var query = parameters.ToQuery(id);
+                return await http.ValidateAsync(query) ?? (await handler.HandleAsync(query, cancellationToken)).ToHttpResult();
+            })
+            .WithName("AdminListPromoCodeRedemptions")
+            .WithSummary("استخدامات كود الخصم")
+            .RequireAdmin(Permissions.MarketingRead)
+            .Produces<PagedResponse<PromoCodeRedemptionResponse>>()
+            .ProducesValidationProblem()
+            .ProducesAdminNotFound();
     }
 
     /// <summary><c>POST {id}/activate|pause|end</c> → 204 (no <c>If-Match</c>, as catalogue activation).</summary>

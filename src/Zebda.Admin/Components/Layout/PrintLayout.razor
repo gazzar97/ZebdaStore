@@ -1,0 +1,9 @@
+@inherits LayoutComponentBase
+
+@* Print-only pages (A06 packing slip): no app bar or navigation, same tokens and self-hosted Cairo font. *@
+<MudRTLProvider RightToLeft="true">
+    <MudThemeProvider Theme="AdminTheme.Theme" />
+    <main class="print-page">
+        @Body
+    </main>
+</MudRTLProvider>

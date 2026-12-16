@@ -1,0 +1,290 @@
+@page "/orders"
+@attribute [Authorize(Policy = AdminPermissions.OrdersReadPolicy)]
+@implements IAsyncDisposable
+@using System.Globalization
+@inject ApiCaller Caller
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+@inject TimeProvider Time
+
+@* A05 — orders list: filters in the URL, server paging (newest first), 30 s auto-refresh while open, optional new-order tone. *@
+<PageTitle>الطلبات — زبدة</PageTitle>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mb-4">
+    <MudText Typo="Typo.h4" HtmlTag="h1">الطلبات</MudText>
+    <MudSpacer />
+    <MudSwitch T="bool" Value="_soundEnabled" ValueChanged="SetSoundAsync" Color="Color.Primary" Label="@OrderLabels.SoundSwitch" Class="sound-switch" />
+</MudStack>
+
+<MudPaper Outlined="true" Class="pa-4 mb-4">
+    <MudChipSet T="OrderStatus" SelectionMode="SelectionMode.MultiSelection" @bind-SelectedValues="_statuses" Class="status-filter">
+        @foreach (var status in OrderLabels.AllStatuses)
+        {
+            <MudChip T="OrderStatus" Value="status" Icon="@OrderLabels.StatusIcon(status)" Variant="Variant.Outlined" Class="@($"status-filter-{status}")">@OrderLabels.Status(status)</MudChip>
+        }
+    </MudChipSet>
+    <MudGrid Spacing="2" Class="mt-2">
+        <MudItem xs="12" md="4">
+            <MudTextField T="string" @bind-Value="_q" Label="بحث (رقم الطلب، الهاتف، الاسم)" Clearable="true" MaxLength="100" Class="filter-q" />
+        </MudItem>
+        <MudItem xs="6" md="2">
+            <MudDatePicker @bind-Date="_from" Label="من (توقيت القاهرة)" DateFormat="yyyy/MM/dd" Clearable="true" Class="filter-from" />
+        </MudItem>
+        <MudItem xs="6" md="2">
+            <MudDatePicker @bind-Date="_to" Label="إلى (توقيت القاهرة)" DateFormat="yyyy/MM/dd" Clearable="true" Class="filter-to" />
+        </MudItem>
+        <MudItem xs="12" md="2">
+            <MudSelect T="string" @bind-Value="_group" Label="نوع الطلب" Class="filter-group">
+                <MudSelectItem T="string" Value="@AllValue">الكل</MudSelectItem>
+                <MudSelectItem T="string" Value="@("false")">طلب فردي</MudSelectItem>
+                <MudSelectItem T="string" Value="@("true")">@OrderLabels.GroupBadge</MudSelectItem>
+            </MudSelect>
+        </MudItem>
+        <MudItem xs="12" md="2">
+            <MudButton OnClick="ApplyFilters" Variant="Variant.Filled" Color="Color.Primary" Class="apply-filters">عرض</MudButton>
+        </MudItem>
+    </MudGrid>
+</MudPaper>
+
+<MudTable T="AdminOrderListItem" Items="_orders" Loading="_loading" Dense="true" Hover="true" OnRowClick="OpenOrder" RowClass="order-row" Class="orders-table">
+    <HeaderContent>
+        <MudTh>رقم الطلب</MudTh>
+        <MudTh>وقت الطلب</MudTh>
+        <MudTh>العميل</MudTh>
+        <MudTh>الهاتف</MudTh>
+        <MudTh>المنتجات</MudTh>
+        <MudTh>المطلوب تحصيله</MudTh>
+        <MudTh>الحالة</MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd DataLabel="رقم الطلب">
+            <MudLink Href="@($"/orders/{context.Id}")" Class="order-link"><bdi dir="ltr">@context.OrderNumber</bdi></MudLink>
+            @if (context.IsGroup)
+            {
+                <MudChip T="string" Size="Size.Small" Color="Color.Secondary" Icon="@Icons.Material.Outlined.Groups" Class="group-badge">@OrderLabels.GroupBadge</MudChip>
+            }
+        </MudTd>
+        <MudTd DataLabel="وقت الطلب">@AdminFormat.CairoDateTime(context.PlacedAt)</MudTd>
+        <MudTd DataLabel="العميل">@context.CustomerName</MudTd>
+        <MudTd DataLabel="الهاتف"><bdi dir="ltr" class="order-phone">@context.CustomerPhone</bdi></MudTd>
+        <MudTd DataLabel="المنتجات">@context.ItemCount</MudTd>
+        <MudTd DataLabel="المطلوب تحصيله"><span class="money">@MoneyFormat.Format(context.Total)</span></MudTd>
+        <MudTd DataLabel="الحالة"><OrderStatusChip Status="context.Status" /></MudTd>
+    </RowTemplate>
+    <NoRecordsContent>
+        <MudText>لا توجد طلبات</MudText>
+    </NoRecordsContent>
+</MudTable>
+
+@if (PageCount > 1)
+{
+    <MudPagination Count="PageCount" Selected="Page" SelectedChanged="GoToPage" Class="mt-4" />
+}
+
+@code {
+    public const int PageSize = 20;
+
+    /// <summary>A05 auto-refresh interval.</summary>
+    public static readonly TimeSpan RefreshInterval = TimeSpan.FromSeconds(30);
+
+    private const string DateFormat = "yyyy-MM-dd";
+    private const string AllValue = "";
+
+    [SupplyParameterFromQuery(Name = "status")]
+    private string[]? StatusParameter { get; set; }
+
+    [SupplyParameterFromQuery(Name = "from")]
+    private string? FromParameter { get; set; }
+
+    [SupplyParameterFromQuery(Name = "to")]
+    private string? ToParameter { get; set; }
+
+    [SupplyParameterFromQuery(Name = "q")]
+    private string? QParameter { get; set; }
+
+    [SupplyParameterFromQuery(Name = "isGroup")]
+    private string? GroupParameter { get; set; }
+
+    [SupplyParameterFromQuery(Name = "page")]
+    private int? PageParameter { get; set; }
+
+    private int Page => Math.Max(PageParameter ?? 1, 1);
+
+    private IReadOnlyCollection<OrderStatus>? _statuses;
+    private string? _q;
+    private DateTime? _from;
+    private DateTime? _to;
+    private string _group = AllValue;
+    private bool _loading = true;
+    private bool _soundEnabled;
+    private List<AdminOrderListItem> _orders = [];
+    private int _total;
+    private DateTimeOffset? _newestSeen;
+    private PeriodicTimer? _timer;
+    private readonly CancellationTokenSource _disposed = new();
+
+    private int PageCount => (int)Math.Ceiling(_total / (double)PageSize);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _statuses = ParseStatuses(StatusParameter);
+        _q = QParameter;
+        _group = GroupParameter is "true" or "false" ? GroupParameter : AllValue;
+        _from = ParseDay(FromParameter)?.ToDateTime(TimeOnly.MinValue);
+        _to = ParseDay(ToParameter)?.ToDateTime(TimeOnly.MinValue);
+        _loading = true;
+        await LoadAsync(showError: true);
+        _loading = false;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _soundEnabled = await TryJsAsync(() => JS.InvokeAsync<bool>("zebdaOrderAlert.isEnabled").AsTask());
+        _timer = new PeriodicTimer(RefreshInterval, Time);
+        _ = RefreshLoopAsync(_timer, _disposed.Token);
+        StateHasChanged();
+    }
+
+    /// <summary>Reloads the current filters and page; plays the tone for a newer <c>Pending</c> order when switched on.</summary>
+    internal async Task RefreshAsync()
+    {
+        var previous = _newestSeen;
+        if (!await LoadAsync(showError: false))
+        {
+            return;
+        }
+
+        if (_soundEnabled && previous is { } seen && _orders.Any(o => o.Status == OrderStatus.Pending && o.PlacedAt > seen))
+        {
+            await TryJsAsync(async () =>
+            {
+                await JS.InvokeVoidAsync("zebdaOrderAlert.beep");
+                return true;
+            });
+        }
+
+        StateHasChanged();
+    }
+
+    private async Task RefreshLoopAsync(PeriodicTimer timer, CancellationToken cancellationToken)
+    {
+        try
+        {
+            while (await timer.WaitForNextTickAsync(cancellationToken))
+            {
+                await InvokeAsync(RefreshAsync);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // The page was closed.
+        }
+        catch (ObjectDisposedException)
+        {
+            // The circuit is gone.
+        }
+    }
+
+    private async Task<bool> LoadAsync(bool showError)
+    {
+        // Always the applied (URL) filters: chips or the group select changed without «عرض» must not leak into a refresh.
+        var statuses = ParseStatuses(StatusParameter)?.ToList();
+        var (from, to) = AdminFormat.CairoRangeUtc(ParseDay(FromParameter), ParseDay(ToParameter));
+        bool? isGroup = GroupParameter switch { "true" => true, "false" => false, _ => null };
+        var q = string.IsNullOrWhiteSpace(QParameter) ? null : QParameter.Trim();
+        var result = await Caller.CallAsync((api, ct) => api.AdminListOrdersAsync(statuses, from, to, q, isGroup, null, Page, PageSize, ct), showError);
+        if (result.Value is not { } page)
+        {
+            return false;
+        }
+
+        _orders = page.Items.ToList();
+        _total = page.TotalCount;
+        foreach (var order in _orders)
+        {
+            if (_newestSeen is null || order.PlacedAt > _newestSeen)
+            {
+                _newestSeen = order.PlacedAt;
+            }
+        }
+
+        return true;
+    }
+
+    private async Task SetSoundAsync(bool enabled)
+    {
+        _soundEnabled = enabled;
+        await TryJsAsync(async () =>
+        {
+            await JS.InvokeVoidAsync("zebdaOrderAlert.setEnabled", enabled);
+            return true;
+        });
+    }
+
+    private void ApplyFilters() =>
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameters(new Dictionary<string, object?>
+        {
+            ["status"] = _statuses is { Count: > 0 } selected ? selected.Select(s => s.ToString()).ToArray() : null,
+            ["from"] = _from?.ToString(DateFormat, CultureInfo.InvariantCulture),
+            ["to"] = _to?.ToString(DateFormat, CultureInfo.InvariantCulture),
+            ["q"] = string.IsNullOrWhiteSpace(_q) ? null : _q.Trim(),
+            ["isGroup"] = _group == AllValue ? null : _group,
+            ["page"] = null,
+        }));
+
+    private void GoToPage(int page) => Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("page", page));
+
+    private void OpenOrder(TableRowClickEventArgs<AdminOrderListItem> args)
+    {
+        if (args.Item is { } order)
+        {
+            Navigation.NavigateTo($"/orders/{order.Id}");
+        }
+    }
+
+    private static IReadOnlyCollection<OrderStatus>? ParseStatuses(string[]? values)
+    {
+        var parsed = (values ?? [])
+            .Select(v => Enum.TryParse<OrderStatus>(v, ignoreCase: true, out var status) && Enum.IsDefined(status) ? status : (OrderStatus?)null)
+            .OfType<OrderStatus>()
+            .Distinct()
+            .ToList();
+        return parsed.Count > 0 ? parsed : null;
+    }
+
+    private static DateOnly? ParseDay(string? value) =>
+        DateOnly.TryParseExact(value, DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) ? day : null;
+
+    /// <summary>JS calls fail during prerendering or after the circuit dropped; the tone and the switch are best effort.</summary>
+    private static async Task<bool> TryJsAsync(Func<Task<bool>> call)
+    {
+        try
+        {
+            return await call();
+        }
+        catch (JSException)
+        {
+            return false;
+        }
+        catch (JSDisconnectedException)
+        {
+            return false;
+        }
+        catch (InvalidOperationException)
+        {
+            return false;
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await _disposed.CancelAsync();
+        _timer?.Dispose();
+        _disposed.Dispose();
+    }
+}

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using NpgsqlTypes;
+using Zebda.Application.Abstractions;
 using Zebda.Application.Catalog.Abstractions;
 using Zebda.Domain.Catalog;
 using Zebda.Infrastructure.Persistence;
@@ -82,6 +83,9 @@ internal sealed class ProductVariantRepository(ZebdaDbContext dbContext) : IProd
     public async Task<int> NextSortOrderAsync(Guid productId, CancellationToken cancellationToken) =>
         (await dbContext.ProductVariants.Where(v => v.ProductId == productId).MaxAsync(v => (int?)v.SortOrder, cancellationToken) ?? -1) + 1;
 
+    public async Task<int?> GetStockAsync(Guid id, CancellationToken cancellationToken) =>
+        await dbContext.ProductVariants.AsNoTracking().Where(v => v.Id == id).Select(v => (int?)v.StockQty).FirstOrDefaultAsync(cancellationToken);
+
     public void SetExpectedVersion(ProductVariant variant, int version) =>
         dbContext.Entry(variant).Property(v => v.Version).OriginalValue = version;
 }
@@ -96,7 +100,9 @@ internal sealed class CategoryTreeLock(ZebdaDbContext dbContext) : ICategoryTree
 
 /// <summary>
 /// docs/05 §4 rule 1: <c>UPDATE … SET stock_qty = stock_qty + @delta WHERE … AND stock_qty + @delta &gt;= 0 RETURNING
-/// stock_qty</c> and one movement row, both in the caller's transaction.
+/// stock_qty</c> and one movement row, both in the caller's transaction. Admin adjustments also check the 100 000 000
+/// ceiling (05 §3.2). A duplicate order movement (<c>ux_stock_movements_order_variant_reason</c>) is reported as a
+/// <see cref="ConstraintViolationException"/> so the outbox restore handlers can detect "already restored".
 /// </summary>
 internal sealed class StockLedger(ZebdaDbContext dbContext, TimeProvider timeProvider) : IStockLedger
 {
@@ -107,13 +113,40 @@ internal sealed class StockLedger(ZebdaDbContext dbContext, TimeProvider timePro
         RETURNING stock_qty
         """;
 
+    private const string AdjustSql =
+        """
+        UPDATE catalog.product_variants SET stock_qty = stock_qty + @delta
+        WHERE id = @id AND stock_qty + @delta >= 0 AND stock_qty + @delta <= @max
+        RETURNING stock_qty
+        """;
+
     private const string InsertSql =
         """
         INSERT INTO catalog.stock_movements (id, variant_id, delta, reason, note, reference_id, admin_user_id, stock_after, created_at)
         VALUES (@id, @variant_id, @delta, @reason, @note, @reference_id, @admin_user_id, @stock_after, @created_at)
         """;
 
-    public async Task<StockMovement?> TryApplyAsync(
+    public Task<StockMovement?> TryApplyAsync(
+        Guid variantId,
+        int delta,
+        StockMovementReason reason,
+        string? note,
+        Guid? referenceId,
+        Guid? adminUserId,
+        CancellationToken cancellationToken) =>
+        ApplyAsync(UpdateSql, variantId, delta, reason, note, referenceId, adminUserId, cancellationToken);
+
+    public Task<StockMovement?> TryAdjustAsync(
+        Guid variantId,
+        int delta,
+        StockMovementReason reason,
+        string? note,
+        Guid? adminUserId,
+        CancellationToken cancellationToken) =>
+        ApplyAsync(AdjustSql, variantId, delta, reason, note, referenceId: null, adminUserId, cancellationToken);
+
+    private async Task<StockMovement?> ApplyAsync(
+        string updateSql,
         Guid variantId,
         int delta,
         StockMovementReason reason,
@@ -129,8 +162,10 @@ internal sealed class StockLedger(ZebdaDbContext dbContext, TimeProvider timePro
 
         var stock = await RawSql.QueryAsync(
             dbContext,
-            UpdateSql,
-            [new NpgsqlParameter("delta", delta), new NpgsqlParameter("id", variantId)],
+            updateSql,
+            updateSql == AdjustSql
+                ? [new NpgsqlParameter("delta", delta), new NpgsqlParameter("id", variantId), new NpgsqlParameter("max", StockAdjustmentRules.MaxStock)]
+                : [new NpgsqlParameter("delta", delta), new NpgsqlParameter("id", variantId)],
             reader => reader.GetInt32(0),
             cancellationToken);
         if (stock.Count == 0)
@@ -139,21 +174,30 @@ internal sealed class StockLedger(ZebdaDbContext dbContext, TimeProvider timePro
         }
 
         var movement = StockMovement.Create(variantId, delta, reason, note, referenceId, adminUserId, stock[0], timeProvider.GetUtcNow());
-        var inserted = await RawSql.ExecuteAsync(
-            dbContext,
-            InsertSql,
-            [
-                new NpgsqlParameter("id", movement.Id),
-                new NpgsqlParameter("variant_id", movement.VariantId),
-                new NpgsqlParameter("delta", movement.Delta),
-                new NpgsqlParameter("reason", movement.Reason.ToString()),
-                new NpgsqlParameter("note", NpgsqlDbType.Text) { Value = (object?)movement.Note ?? DBNull.Value },
-                new NpgsqlParameter("reference_id", NpgsqlDbType.Uuid) { Value = (object?)movement.ReferenceId ?? DBNull.Value },
-                new NpgsqlParameter("admin_user_id", NpgsqlDbType.Uuid) { Value = (object?)movement.AdminUserId ?? DBNull.Value },
-                new NpgsqlParameter("stock_after", movement.StockAfter),
-                new NpgsqlParameter("created_at", movement.CreatedAt),
-            ],
-            cancellationToken);
+        int inserted;
+        try
+        {
+            inserted = await RawSql.ExecuteAsync(
+                dbContext,
+                InsertSql,
+                [
+                    new NpgsqlParameter("id", movement.Id),
+                    new NpgsqlParameter("variant_id", movement.VariantId),
+                    new NpgsqlParameter("delta", movement.Delta),
+                    new NpgsqlParameter("reason", movement.Reason.ToString()),
+                    new NpgsqlParameter("note", NpgsqlDbType.Text) { Value = (object?)movement.Note ?? DBNull.Value },
+                    new NpgsqlParameter("reference_id", NpgsqlDbType.Uuid) { Value = (object?)movement.ReferenceId ?? DBNull.Value },
+                    new NpgsqlParameter("admin_user_id", NpgsqlDbType.Uuid) { Value = (object?)movement.AdminUserId ?? DBNull.Value },
+                    new NpgsqlParameter("stock_after", movement.StockAfter),
+                    new NpgsqlParameter("created_at", movement.CreatedAt),
+                ],
+                cancellationToken);
+        }
+        catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation)
+        {
+            throw new ConstraintViolationException(ConstraintViolationKind.Unique, ex.ConstraintName, ex);
+        }
+
         return inserted == 1 ? movement : throw new InvalidOperationException("The stock movement was not recorded.");
     }
 }

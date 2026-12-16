@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Zebda.Application.Pricing;
+using Zebda.Application.Pricing.Contracts;
 using Zebda.Infrastructure.Pricing.Persistence;
 using Zebda.Infrastructure.Pricing.Queries;
 
@@ -14,6 +15,9 @@ internal static class PricingInfrastructure
         services.AddScoped<IPromotionReader, PromotionReader>();
         services.AddScoped<IPromoCodeReader, PromoCodeReader>();
         services.AddScoped<IPricingAdminReader, PricingAdminReader>();
+        services.AddScoped<PromoCodeRedemptions>();
+        services.AddScoped<IPromoCodeRedemptions>(sp => sp.GetRequiredService<PromoCodeRedemptions>());
+        services.AddScoped<IPromoRedemptionWriter>(sp => sp.GetRequiredService<PromoCodeRedemptions>());
         services.AddScoped<PricingAdminMapper>();
         return services;
     }

@@ -69,6 +69,10 @@ public sealed class TestEndpoints : IApiEndpointsContributor
             ((Error)typeof(Zebda.Domain.Cart.CartErrors).GetField(name, BindingFlags.Public | BindingFlags.Static)!.GetValue(null)!).ToProblem());
         test.MapGet("/pricing-errors/{name}", (string name) =>
             ((Error)typeof(Zebda.Domain.Pricing.PricingErrors).GetField(name, BindingFlags.Public | BindingFlags.Static)!.GetValue(null)!).ToProblem());
+        test.MapGet("/order-errors/{name}", (string name) =>
+            ((Error)typeof(Zebda.Domain.Ordering.OrderErrors).GetField(name, BindingFlags.Public | BindingFlags.Static)!.GetValue(null)!).ToProblem());
+        test.MapGet("/checkout-errors/{name}", (string name) =>
+            ((Error)typeof(Zebda.Domain.Ordering.CheckoutErrors).GetField(name, BindingFlags.Public | BindingFlags.Static)!.GetValue(null)!).ToProblem());
         test.MapGet("/common-errors/{name}", (string name) =>
             ((CommonError)typeof(CommonErrors).GetField(name, BindingFlags.Public | BindingFlags.Static)!.GetValue(null)!).ToProblem());
     }

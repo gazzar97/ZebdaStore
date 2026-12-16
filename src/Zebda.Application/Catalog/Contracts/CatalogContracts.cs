@@ -19,6 +19,8 @@ public sealed record CatalogVariantSnapshot(
     Guid ProductId,
     string ProductName,
     string VariantName,
+    string Sku,
+    Guid? ImageId,
     string? ThumbUrl,
     long UnitPrice,
     long? ActiveSalePrice,
@@ -43,4 +45,25 @@ public interface ICatalogLookup
 
     /// <returns>Known ids only.</returns>
     Task<IReadOnlyDictionary<Guid, string>> GetCategoryNamesAsync(IReadOnlyCollection<Guid> categoryIds, CancellationToken cancellationToken);
+}
+
+/// <summary>Quantity of one variant to take out of stock for an order (Catalog's own twin of the Ordering contract record).</summary>
+public sealed record OrderStockLine(Guid VariantId, int Quantity);
+
+/// <summary>Stock decrement of checkout (05 §3.2 "Order movements").</summary>
+public interface IOrderStock
+{
+    /// <summary>
+    /// <b>Caller's transaction</b>: <paramref name="lines"/> are aggregated per variant and applied in ascending variant id
+    /// with the conditional update (one <c>OrderPlaced</c> movement per variant, <c>reference_id</c> = <paramref name="orderId"/>).
+    /// <c>false</c> on the first failure — the caller rolls back.
+    /// </summary>
+    Task<bool> TryDecrementAsync(Guid orderId, IReadOnlyList<OrderStockLine> lines, CancellationToken cancellationToken);
+}
+
+/// <summary>Relative image URLs for other modules' responses (order lines keep the image id snapshot, 05 §3.5).</summary>
+public static class CatalogImageLinks
+{
+    /// <summary><c>/api/v1/images/{id}/thumb</c>, or <c>null</c>.</summary>
+    public static string? Thumb(Guid? imageId) => CatalogImageUrls.For(imageId, Domain.Catalog.ImageSize.Thumb);
 }

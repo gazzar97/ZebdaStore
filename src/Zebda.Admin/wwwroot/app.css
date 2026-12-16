@@ -103,6 +103,11 @@ body {
   min-block-size: var(--z-size-min-touch-target);
 }
 
+/* A05 status filter chips are tap targets too (docs/13 §14). */
+.status-filter .mud-chip {
+  min-block-size: var(--z-size-min-touch-target);
+}
+
 .field-error {
   color: var(--z-color-error);
   font-size: var(--z-type-body-small-size);
@@ -193,4 +198,78 @@ body {
 .ltr-input input {
   direction: ltr;
   text-align: start;
+}
+
+/* Orders (docs/09 A05, A06). */
+.order-row {
+  cursor: pointer;
+}
+
+.order-total td {
+  font-weight: var(--z-type-title-medium-weight);
+}
+
+/* Packing slip (A06, D-054): print layout on tokens only; no navigation, black on white paper. */
+.print-page {
+  max-inline-size: var(--z-size-content-max-width);
+  margin-inline: auto;
+  padding: var(--z-space-6);
+  color: var(--z-color-on-surface);
+  background: var(--z-color-surface-container-lowest);
+  font-family: var(--z-font-family);
+}
+
+.packing-slip-header {
+  border-block-end: var(--z-size-border-width) solid var(--z-color-outline);
+  margin-block-end: var(--z-space-4);
+}
+
+.packing-slip-store {
+  font-size: var(--z-type-headline-small-size);
+  line-height: var(--z-type-headline-small-line-height);
+  font-weight: var(--z-type-brand-weight);
+  margin: 0;
+}
+
+.packing-slip-section h2 {
+  font-size: var(--z-type-title-medium-size);
+  line-height: var(--z-type-title-medium-line-height);
+  margin-block: var(--z-space-2);
+}
+
+.packing-slip-section p {
+  margin-block: var(--z-space-1);
+}
+
+.packing-slip-items,
+.packing-slip-totals {
+  inline-size: 100%;
+  border-collapse: collapse;
+  margin-block: var(--z-space-4);
+}
+
+.packing-slip-items th,
+.packing-slip-items td,
+.packing-slip-totals td {
+  text-align: start;
+  padding: var(--z-space-2);
+  border-block-end: var(--z-size-border-width) solid var(--z-color-outline-variant);
+}
+
+.packing-slip-collect {
+  font-size: var(--z-type-title-large-size);
+  line-height: var(--z-type-title-large-line-height);
+  font-weight: var(--z-type-title-large-weight);
+}
+
+@media print {
+  .print-page {
+    max-inline-size: none;
+    padding: 0;
+    background: transparent;
+  }
+
+  .packing-slip-items tr {
+    break-inside: avoid;
+  }
 }

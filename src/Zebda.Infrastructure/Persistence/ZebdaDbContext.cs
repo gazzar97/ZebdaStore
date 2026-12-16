@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Zebda.Domain.Cart;
 using Zebda.Domain.Catalog;
 using Zebda.Domain.Identity;
+using Zebda.Domain.Ordering;
 using Zebda.Domain.Pricing;
 using Zebda.Infrastructure.Platform;
 using Zebda.Infrastructure.Platform.Settings;
@@ -74,6 +75,14 @@ public class ZebdaDbContext : DbContext
 
     public DbSet<AppSetting> AppSettings => Set<AppSetting>();
 
+    public DbSet<Order> Orders => Set<Order>();
+
+    public DbSet<OrderItem> OrderItems => Set<OrderItem>();
+
+    public DbSet<OrderDiscount> OrderDiscounts => Set<OrderDiscount>();
+
+    public DbSet<OrderStatusHistoryEntry> OrderStatusHistory => Set<OrderStatusHistoryEntry>();
+
     /// <summary>Npgsql settings shared by the application, design-time tooling and tests.</summary>
     public static DbContextOptionsBuilder ConfigureNpgsql(DbContextOptionsBuilder builder, string connectionString)
     {
@@ -108,6 +117,12 @@ public class ZebdaDbContext : DbContext
 
         // Trigram search on products.name_normalized (D-038).
         modelBuilder.HasPostgresExtension("pg_trgm");
+
+        // Order numbers (D-050): ZB- + nextval, first order ZB-260001.
+        modelBuilder.HasSequence<long>(Ordering.Persistence.OrderNumberGenerator.SequenceName, Schemas.Ordering)
+            .StartsAt(OrderNumber.FirstSequenceValue)
+            .IncrementsBy(1)
+            .IsCyclic(false);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ZebdaDbContext).Assembly);
     }
 }

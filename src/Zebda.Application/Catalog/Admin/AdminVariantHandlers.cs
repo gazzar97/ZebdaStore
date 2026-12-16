@@ -170,10 +170,16 @@ internal sealed class AdjustStockHandler(
 
         var adminId = actor.Kind == ActorKind.Admin ? actor.Id : null;
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
-        var movement = await ledger.TryApplyAsync(command.VariantId, request.Delta, request.Reason, request.Note, referenceId: null, adminId, cancellationToken);
+        var movement = await ledger.TryAdjustAsync(command.VariantId, request.Delta, request.Reason, request.Note, adminId, cancellationToken);
         if (movement is null)
         {
-            return await variants.ExistsAsync(command.VariantId, cancellationToken) ? CatalogErrors.StockNegative : CatalogErrors.NotFound;
+            // One extra read tells the three "0 rows" causes apart: unknown variant, negative result or the ceiling.
+            return await variants.GetStockAsync(command.VariantId, cancellationToken) switch
+            {
+                null => CatalogErrors.NotFound,
+                { } stock when (long)stock + request.Delta < 0 => CatalogErrors.StockNegative,
+                _ => StockAdjustmentRules.StockCeilingExceeded,
+            };
         }
 
         await transaction.CommitAsync(cancellationToken);

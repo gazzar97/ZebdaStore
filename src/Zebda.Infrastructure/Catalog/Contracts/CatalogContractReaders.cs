@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Zebda.Application.Catalog;
+using Zebda.Application.Catalog.Abstractions;
 using Zebda.Application.Catalog.Contracts;
 using Zebda.Domain.Catalog;
 using Zebda.Infrastructure.Catalog.Queries;
@@ -52,6 +53,8 @@ internal sealed class CatalogVariantReader(ZebdaDbContext dbContext) : ICatalogV
                 r.Variant.ProductId,
                 r.Name,
                 r.Variant.Name,
+                r.Variant.Sku,
+                r.ImageId,
                 CatalogImageUrls.For(r.ImageId, ImageSize.Thumb),
                 r.Variant.Price,
                 r.Variant.ActiveSalePrice(now),
@@ -82,5 +85,30 @@ internal sealed class CatalogLookup(ZebdaDbContext dbContext) : ICatalogLookup
     {
         var ids = categoryIds.ToList();
         return await dbContext.Categories.AsNoTracking().Where(c => ids.Contains(c.Id)).ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken);
+    }
+}
+
+/// <summary><see cref="IOrderStock"/> over <see cref="IStockLedger"/> (caller's transaction; variants ascending, 05 §4 rule 9).</summary>
+internal sealed class OrderStock(IStockLedger ledger) : IOrderStock
+{
+    public async Task<bool> TryDecrementAsync(Guid orderId, IReadOnlyList<OrderStockLine> lines, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(lines);
+        foreach (var line in lines.GroupBy(l => l.VariantId).OrderBy(g => g.Key))
+        {
+            var quantity = line.Sum(l => l.Quantity);
+            if (quantity <= 0)
+            {
+                continue;
+            }
+
+            var movement = await ledger.TryApplyAsync(line.Key, -quantity, StockMovementReason.OrderPlaced, note: null, referenceId: orderId, adminUserId: null, cancellationToken);
+            if (movement is null)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

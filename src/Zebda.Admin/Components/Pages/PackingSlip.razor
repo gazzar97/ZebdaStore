@@ -1,0 +1,118 @@
+@page "/orders/{Id:guid}/packing-slip"
+@layout PrintLayout
+@attribute [Authorize(Policy = AdminPermissions.OrdersReadPolicy)]
+@inject ApiCaller Caller
+@inject IJSRuntime JS
+
+@* A06 packing slip (D-054): built from GET /admin/orders/{id}; PII exactly as the API returned it (masked without
+   customers.pii); window.print() once the order is shown. *@
+<PageTitle>إيصال التجهيز @_order?.OrderNumber — زبدة</PageTitle>
+
+@if (_order is null)
+{
+    @if (!_loading)
+    {
+        <p class="packing-slip-missing">الطلب غير موجود</p>
+    }
+}
+else
+{
+    <article class="packing-slip">
+        <header class="packing-slip-header">
+            <h1 class="packing-slip-store">زبدة</h1>
+            <p class="packing-slip-number">طلب رقم <bdi dir="ltr">@_order.OrderNumber</bdi> · @AdminFormat.CairoDateTime(_order.PlacedAt)</p>
+        </header>
+
+        <section class="packing-slip-section packing-slip-customer">
+            <h2>العميل</h2>
+            <p>@_order.Customer.Name · <bdi dir="ltr">@_order.Customer.Phone</bdi></p>
+            @if (!string.IsNullOrEmpty(_order.DeliveryAddress.Label))
+            {
+                <p>@_order.DeliveryAddress.Label</p>
+            }
+            <p>@OrderLabels.AddressLine(_order.DeliveryAddress)</p>
+            @if (!string.IsNullOrWhiteSpace(_order.Notes))
+            {
+                <p>ملاحظات: @_order.Notes</p>
+            }
+        </section>
+
+        <table class="packing-slip-items">
+            <thead>
+                <tr>
+                    <th>المنتج</th>
+                    <th>النوع</th>
+                    <th>SKU</th>
+                    <th>الكمية</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in _order.Items)
+                {
+                    <tr>
+                        <td>@item.ProductName</td>
+                        <td>@item.VariantName</td>
+                        <td><bdi dir="ltr">@item.Sku</bdi></td>
+                        <td>@item.Quantity</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        <table class="packing-slip-totals">
+            <tbody>
+                <tr><td>المجموع</td><td class="money">@MoneyFormat.Format(_order.Subtotal)</td></tr>
+                @if (_order.DiscountTotal > 0)
+                {
+                    <tr><td>الخصومات</td><td class="money">@MoneyFormat.Format(-_order.DiscountTotal)</td></tr>
+                }
+                @if (_order.CreditApplied > 0)
+                {
+                    <tr><td>رصيد مستخدم</td><td class="money">@MoneyFormat.Format(-_order.CreditApplied)</td></tr>
+                }
+                <tr><td>التوصيل</td><td class="money">@MoneyFormat.Format(_order.DeliveryFee)</td></tr>
+            </tbody>
+        </table>
+
+        <p class="packing-slip-collect">@OrderLabels.ToCollect: <span class="money">@MoneyFormat.Format(_order.Total)</span></p>
+    </article>
+}
+
+@code {
+    [Parameter]
+    public Guid Id { get; set; }
+
+    private AdminOrderDetails? _order;
+    private bool _loading = true;
+    private bool _printed;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _loading = true;
+        var result = await Caller.CallAsync((api, ct) => api.AdminGetOrderAsync(Id, ct));
+        _order = result.Value;
+        _loading = false;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_order is null || _printed)
+        {
+            return;
+        }
+
+        _printed = true;
+        try
+        {
+            await JS.InvokeVoidAsync("print");
+        }
+        catch (JSException)
+        {
+            // Printing is best effort; the page stays readable.
+        }
+        catch (JSDisconnectedException)
+        {
+            // The circuit is gone.
+        }
+    }
+}

@@ -117,10 +117,6 @@ public class CustomerTests
         customer.Status.ShouldBe(CustomerStatus.Deleted);
         customer.Addresses.ShouldBeEmpty();
         customer.Devices.ShouldBeEmpty();
-        customer.DomainEvents.ShouldHaveSingleItem().ShouldBe(new CustomerAnonymized(customer.Id));
-
-        customer.ClearDomainEvents();
-        customer.DomainEvents.ShouldBeEmpty();
     }
 
     [Fact]

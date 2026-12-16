@@ -70,6 +70,6 @@ internal sealed class PromoCodeReader(ZebdaDbContext dbContext) : IPromoCodeRead
 
     public Task<int> CountAppliedRedemptionsAsync(Guid promoCodeId, Guid customerId, CancellationToken cancellationToken) =>
         dbContext.PromoCodeRedemptions.CountAsync(
-            r => r.PromoCodeId == promoCodeId && r.CustomerId == customerId && r.Status == RedemptionStatus.Applied,
+            r => r.PromoCodeId == promoCodeId && r.CustomerId == customerId && r.Status == PromoCodeRedemptionStatus.Applied,
             cancellationToken);
 }
