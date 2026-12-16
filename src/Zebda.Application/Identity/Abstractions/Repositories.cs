@@ -19,6 +19,9 @@ public interface ICustomerRepository
 
     Task<Customer?> GetWithDevicesAsync(Guid id, CancellationToken cancellationToken);
 
+    /// <summary>Locks the customer row (<c>FOR UPDATE</c>, needs a transaction) and loads the devices (<c>DELETE /me</c>, P1 F7).</summary>
+    Task<Customer?> GetWithDevicesForUpdateAsync(Guid id, CancellationToken cancellationToken);
+
     Task<Customer?> GetWithAddressesAsync(Guid id, CancellationToken cancellationToken);
 
     /// <summary>Locks the customer row (<c>FOR UPDATE</c>, needs a transaction) and loads the addresses.</summary>
@@ -40,6 +43,12 @@ public interface ICustomerRepository
 
     /// <summary>Clears <paramref name="fcmToken"/> from devices of other customers.</summary>
     Task ClearFcmTokenOfOtherCustomersAsync(string fcmToken, Guid customerId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// <c>UPDATE … SET first_delivered_order_at = @deliveredAt WHERE id = @id AND first_delivered_order_at IS NULL</c> (05 §3.1;
+    /// idempotent, never cleared).
+    /// </summary>
+    Task SetFirstDeliveredOrderAtAsync(Guid customerId, DateTimeOffset deliveredAt, CancellationToken cancellationToken);
 }
 
 public interface IOtpChallengeRepository

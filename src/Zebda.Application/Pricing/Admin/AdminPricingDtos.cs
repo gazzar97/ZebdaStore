@@ -136,3 +136,45 @@ public static class MarketingStatusFilter
         return false;
     }
 }
+
+/// <summary>
+/// <c>GET /admin/promo-codes/{id}/redemptions</c> (06 §3.5): newest first; <c>status</c> = <c>Applied</c> / <c>Reversed</c>
+/// (case-insensitive) or empty.
+/// </summary>
+public sealed record AdminListPromoCodeRedemptionsQuery(Guid PromoCodeId, string? Status = null, int Page = 1, int PageSize = Paging.DefaultPageSize)
+{
+    public PromoCodeRedemptionStatus? StatusFilter => RedemptionStatusFilter.TryParse(Status, out var status) ? status : null;
+}
+
+/// <summary>A use of a promo code; <c>orderNumber</c>/<c>customerName</c> from the Ordering contract (<c>null</c> if the order is unknown).</summary>
+public sealed record PromoCodeRedemptionResponse(
+    Guid Id,
+    Guid OrderId,
+    string? OrderNumber,
+    Guid CustomerId,
+    string? CustomerName,
+    long Amount,
+    PromoCodeRedemptionStatus Status,
+    DateTime CreatedAt);
+
+/// <summary>The redemptions <c>status</c> filter: case-insensitive names only (no numbers).</summary>
+public static class RedemptionStatusFilter
+{
+    public static bool TryParse(string? value, out PromoCodeRedemptionStatus? status)
+    {
+        status = null;
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return true;
+        }
+
+        var trimmed = value.Trim();
+        if (trimmed.Any(char.IsDigit) || !Enum.TryParse<PromoCodeRedemptionStatus>(trimmed, ignoreCase: true, out var parsed))
+        {
+            return false;
+        }
+
+        status = parsed;
+        return true;
+    }
+}

@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Logging;
 using Zebda.Application.Abstractions;
 using Zebda.Application.Catalog.Contracts;
 using Zebda.Application.Pricing.Contracts;
@@ -112,54 +111,20 @@ internal sealed class ClearCartHandler(IUnitOfWork unitOfWork, ICartRepository c
 }
 
 /// <summary>
-/// <c>GET /cart</c> and <c>POST /cart/quote</c>: cart lines (cart order) → Catalog snapshots (unknown ids skipped with
-/// a warning) → availability/issue per line → the Pricing quote. A missing or empty cart gives the empty quote.
+/// <c>GET /cart</c> and <c>POST /cart/quote</c>: the cart lines (no lock) priced by <see cref="CartPricer"/>, the path checkout
+/// shares. A missing or empty cart gives the empty quote.
 /// </summary>
-internal sealed partial class QuoteCartHandler(
-    ICartRepository carts,
-    ICatalogVariantReader catalog,
-    ICartQuoteCalculator calculator,
-    TimeProvider timeProvider,
-    ILogger<QuoteCartHandler> logger) : IQueryHandler<QuoteCartQuery, Quote>
+internal sealed class QuoteCartHandler(ICartRepository carts, CartPricer pricer) : IQueryHandler<QuoteCartQuery, Quote>
 {
     public async Task<Quote> HandleAsync(QuoteCartQuery query, CancellationToken cancellationToken)
     {
         var items = await carts.GetItemsAsync(query.CustomerId, cancellationToken);
-        var snapshots = items.Count == 0
-            ? new Dictionary<Guid, CatalogVariantSnapshot>()
-            : (await catalog.GetSnapshotsAsync(items.Select(i => i.VariantId).ToList(), timeProvider.GetUtcNow(), cancellationToken))
-                .ToDictionary(s => s.VariantId);
-
-        var lines = new List<QuoteLineInput>(items.Count);
-        foreach (var item in items)
-        {
-            if (!snapshots.TryGetValue(item.VariantId, out var snapshot))
-            {
-                LogUnknownVariant(logger, item.VariantId);
-                continue;
-            }
-
-            var (availability, issue) = CartLineEvaluator.Evaluate(item.Quantity, snapshot);
-            lines.Add(new QuoteLineInput(
-                snapshot.VariantId,
-                snapshot.ProductId,
-                snapshot.ProductName,
-                snapshot.VariantName,
-                snapshot.ThumbUrl,
-                snapshot.CategoryPath,
-                snapshot.UnitPrice,
-                snapshot.ActiveSalePrice,
-                item.Quantity,
-                lines.Count,
-                snapshot.MaxPerOrder,
-                availability,
-                issue));
-        }
-
-        var promoCode = string.IsNullOrWhiteSpace(query.PromoCode) ? null : query.PromoCode;
-        return await calculator.QuoteAsync(new CartQuoteInput(query.CustomerId, lines, promoCode, query.UseCredit), cancellationToken);
+        var (priced, _) = await pricer.PriceAsync(
+            query.CustomerId,
+            items.Select(i => (i.VariantId, i.Quantity)).ToList(),
+            query.PromoCode,
+            query.UseCredit,
+            cancellationToken);
+        return priced.Quote;
     }
-
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Cart line skipped: variant {VariantId} is unknown to the catalog")]
-    private static partial void LogUnknownVariant(ILogger logger, Guid variantId);
 }

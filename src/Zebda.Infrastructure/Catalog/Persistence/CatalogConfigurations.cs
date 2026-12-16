@@ -138,6 +138,10 @@ internal sealed class StockMovementConfiguration : IEntityTypeConfiguration<Stoc
         builder.Property(m => m.Id).ValueGeneratedNever();
         builder.Property(m => m.Reason).HasConversion<string>().IsRequired();
         builder.HasIndex(m => new { m.VariantId, m.CreatedAt }).IsDescending(false, true);
+        builder.HasIndex(m => new { m.ReferenceId, m.VariantId, m.Reason })
+            .IsUnique()
+            .HasFilter("reference_id IS NOT NULL")
+            .HasDatabaseName("ux_stock_movements_order_variant_reason");
         builder.HasOne<ProductVariant>().WithMany().HasForeignKey(m => m.VariantId).OnDelete(DeleteBehavior.Restrict);
     }
 }

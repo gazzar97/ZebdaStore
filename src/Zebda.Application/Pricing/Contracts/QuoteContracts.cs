@@ -90,10 +90,26 @@ public sealed record QuoteLineInput(
 /// <summary>Input of <see cref="ICartQuoteCalculator"/>.</summary>
 public sealed record CartQuoteInput(Guid CustomerId, IReadOnlyList<QuoteLineInput> Lines, string? PromoCode, bool UseCredit);
 
-/// <summary>Runs the single pricing engine for a cart (reused by checkout in P4 and group quotes in P5).</summary>
+/// <summary>
+/// The quote plus what checkout needs to persist it: the engine's line allocations summed per variant over every discount
+/// (08 §7.1), and the promo code id and amount when <c>promoCode.status = Applied</c>.
+/// </summary>
+public sealed record PricedQuote(Quote Quote, IReadOnlyDictionary<Guid, long> LineDiscountsByVariant, Guid? AppliedPromoCodeId, long PromoCodeAmount);
+
+/// <summary>Runs the single pricing engine for a cart (used by the cart quote and checkout; group quotes in P5).</summary>
 public interface ICartQuoteCalculator
 {
-    Task<Quote> QuoteAsync(CartQuoteInput input, CancellationToken cancellationToken);
+    Task<PricedQuote> PriceAsync(CartQuoteInput input, CancellationToken cancellationToken);
+}
+
+/// <summary>Promo-code redemption by checkout (05 §3.4).</summary>
+public interface IPromoCodeRedemptions
+{
+    /// <summary>
+    /// <b>Caller's transaction</b>: the conditional <c>times_redeemed + 1</c> update (live code, total limit not reached) and one
+    /// <c>Applied</c> redemption row. <c>false</c> when the update matched no row (<c>pricing.promo_limit_reached</c>).
+    /// </summary>
+    Task<bool> TryRedeemAsync(Guid promoCodeId, Guid customerId, Guid orderId, long amount, DateTimeOffset now, CancellationToken cancellationToken);
 }
 
 /// <summary>A product and its category path (category first, then ancestors).</summary>

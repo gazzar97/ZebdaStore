@@ -62,8 +62,8 @@ public sealed class CartQuoteCalculatorTests
         return snapshot;
     }
 
-    private Task<Quote> QuoteAsync(string? code, bool useCredit = true, params QuoteLineInput[] lines) =>
-        Calculator().QuoteAsync(new CartQuoteInput(CustomerId, lines, code, useCredit), TestContext.Current.CancellationToken);
+    private async Task<Quote> QuoteAsync(string? code, bool useCredit = true, params QuoteLineInput[] lines) =>
+        (await Calculator().PriceAsync(new CartQuoteInput(CustomerId, lines, code, useCredit), TestContext.Current.CancellationToken)).Quote;
 
     [Fact]
     public async Task NoCode_PricesTheCart_WithTheSettings()
@@ -256,5 +256,5 @@ public sealed class CartQuoteCalculatorTests
 
     [Fact]
     public async Task NullInput_Throws() =>
-        await Should.ThrowAsync<ArgumentNullException>(() => Calculator().QuoteAsync(null!, TestContext.Current.CancellationToken));
+        await Should.ThrowAsync<ArgumentNullException>(() => Calculator().PriceAsync(null!, TestContext.Current.CancellationToken));
 }

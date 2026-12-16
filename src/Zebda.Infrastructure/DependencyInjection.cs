@@ -6,13 +6,13 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Zebda.Application.Abstractions;
 using Zebda.Application.Cart;
-using Zebda.Application.Ordering.Contracts;
 using Zebda.Application.Platform.Settings;
 using Zebda.Application.Rewards.Contracts;
 using Zebda.Infrastructure.Cart.Persistence;
 using Zebda.Infrastructure.Catalog;
 using Zebda.Infrastructure.Identity;
 using Zebda.Infrastructure.Jobs;
+using Zebda.Infrastructure.Notifications;
 using Zebda.Infrastructure.Ordering;
 using Zebda.Infrastructure.Persistence;
 using Zebda.Infrastructure.Platform;
@@ -71,8 +71,10 @@ public static class DependencyInjection
         services.AddScoped<ICartRepository, CartRepository>();
         services.AddScoped<ISettingsStore, SettingsStore>();
 
-        // Stubs of later modules' contracts (P4 orders, P5 rewards).
-        services.AddScoped<ICustomerOrderHistory, NoOrderHistory>();
+        services.AddOrderingInfrastructure();
+        services.AddNotificationsInfrastructure(runtimeServices);
+
+        // Stub of a later module's contract (P5 rewards).
         services.AddScoped<IRewardCreditReader, ZeroRewardCredit>();
 
         services.AddHangfire((sp, config) => config

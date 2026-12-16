@@ -98,7 +98,7 @@ public class AccountDeletionTests(ZebdaApiFactory factory)
             $"SELECT type, payload::text FROM platform.outbox_messages WHERE payload->>'customerId' = '{session.CustomerId}'",
             r => (Type: r.GetString(0), Payload: r.GetString(1)));
         var anonymised = events.ShouldHaveSingleItem();
-        anonymised.Type.ShouldContain("CustomerAnonymized");
+        anonymised.Type.ShouldBe("Zebda.Application.Identity.Contracts.CustomerAnonymized");
         JsonDocument.Parse(anonymised.Payload).RootElement.GetProperty("customerId").GetGuid().ShouldBe(session.CustomerId);
 
         // The phone can register again as a brand-new customer.

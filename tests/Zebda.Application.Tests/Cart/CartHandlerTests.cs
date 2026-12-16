@@ -33,7 +33,7 @@ public sealed class CartHandlerTests
         CatalogStockStatus status = CatalogStockStatus.Available,
         long price = 1000,
         long? sale = null) =>
-        new(variantId ?? Guid.CreateVersion7(), Guid.CreateVersion7(), "منتج", "عبوة", null, price, sale, stock, status, maxPerOrder, orderable, [Guid.CreateVersion7()]);
+        new(variantId ?? Guid.CreateVersion7(), Guid.CreateVersion7(), "منتج", "عبوة", "SKU-1", null, null, price, sale, stock, status, maxPerOrder, orderable, [Guid.CreateVersion7()]);
 
     private SetCartItemHandler SetHandler() => new(_unitOfWork, _carts, _catalog, _time);
 
@@ -210,7 +210,8 @@ public sealed class CartHandlerTests
     {
         var calculator = Substitute.For<ICartQuoteCalculator>();
         CartQuoteInput? captured = null;
-        calculator.QuoteAsync(Arg.Do<CartQuoteInput>(i => captured = i), Arg.Any<CancellationToken>()).Returns((Quote)null!);
+        calculator.PriceAsync(Arg.Do<CartQuoteInput>(i => captured = i), Arg.Any<CancellationToken>())
+            .Returns(new PricedQuote(null!, new Dictionary<Guid, long>(), null, 0));
         var first = Snapshot(stock: 1);
         var unknown = Guid.CreateVersion7();
         var third = Snapshot(orderable: false);
@@ -223,7 +224,7 @@ public sealed class CartHandlerTests
         _catalog.GetSnapshotsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
             .Returns([third, first]);
 
-        var handler = new QuoteCartHandler(_carts, _catalog, calculator, _time, NullLogger<QuoteCartHandler>.Instance);
+        var handler = new QuoteCartHandler(_carts, new CartPricer(_catalog, calculator, _time, NullLogger<CartPricer>.Instance));
         await handler.HandleAsync(new QuoteCartQuery(CustomerId, "  ", UseCredit: false), TestContext.Current.CancellationToken);
 
         captured.ShouldNotBeNull();
@@ -239,12 +240,13 @@ public sealed class CartHandlerTests
     public async Task Quote_EmptyCart_DoesNotReadTheCatalog()
     {
         var calculator = Substitute.For<ICartQuoteCalculator>();
+        calculator.PriceAsync(Arg.Any<CartQuoteInput>(), Arg.Any<CancellationToken>()).Returns(new PricedQuote(null!, new Dictionary<Guid, long>(), null, 0));
         _carts.GetItemsAsync(CustomerId, Arg.Any<CancellationToken>()).Returns([]);
 
-        var handler = new QuoteCartHandler(_carts, _catalog, calculator, _time, NullLogger<QuoteCartHandler>.Instance);
+        var handler = new QuoteCartHandler(_carts, new CartPricer(_catalog, calculator, _time, NullLogger<CartPricer>.Instance));
         await handler.HandleAsync(new QuoteCartQuery(CustomerId, "save10"), TestContext.Current.CancellationToken);
 
         await _catalog.DidNotReceive().GetSnapshotsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>());
-        await calculator.Received(1).QuoteAsync(Arg.Is<CartQuoteInput>(i => i.Lines.Count == 0 && i.PromoCode == "save10" && i.UseCredit), Arg.Any<CancellationToken>());
+        await calculator.Received(1).PriceAsync(Arg.Is<CartQuoteInput>(i => i.Lines.Count == 0 && i.PromoCode == "save10" && i.UseCredit), Arg.Any<CancellationToken>());
     }
 }

@@ -1,5 +1,9 @@
 using Microsoft.Extensions.DependencyInjection;
+using Zebda.Application.Cart;
+using Zebda.Application.Cart.Contracts;
 using Zebda.Application.Identity;
+using Zebda.Application.Identity.Contracts;
+using Zebda.Application.Ordering;
 using Zebda.Application.Platform.Contracts;
 using Zebda.Application.Platform.Settings;
 using Zebda.Application.Pricing;
@@ -17,6 +21,9 @@ public static class DependencyInjection
         services.AddIdentityApplication();
         services.AddScoped<IAppSettings, AppSettings>();
         services.AddScoped<ICartQuoteCalculator, CartQuoteCalculator>();
+        services.AddScoped<CartPricer>();
+        services.AddScoped<ICartCheckout, CartCheckout>();
+        services.AddScoped<IAccountDeletionBlocker, OrderDeletionBlocker>();
         services.AddScoped<IPromotionBadgeProvider, PromotionBadgeProvider>();
         services.AddSingleton<IPromoCodeGenerator, Pricing.Admin.PromoCodeGenerator>();
         return services;

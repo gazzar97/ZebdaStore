@@ -158,7 +158,7 @@ public sealed class PromoCode : Entity, IAuditable
 }
 
 /// <summary>Status of a redemption.</summary>
-public enum RedemptionStatus
+public enum PromoCodeRedemptionStatus
 {
     Applied,
     Reversed,
@@ -179,7 +179,7 @@ public sealed class PromoCodeRedemption : Entity
 
     public long Amount { get; private set; }
 
-    public RedemptionStatus Status { get; private set; }
+    public PromoCodeRedemptionStatus Status { get; private set; }
 
     public DateTimeOffset CreatedAt { get; private set; }
 
@@ -192,7 +192,7 @@ public sealed class PromoCodeRedemption : Entity
             CustomerId = customerId,
             OrderId = orderId,
             Amount = amount,
-            Status = RedemptionStatus.Applied,
+            Status = PromoCodeRedemptionStatus.Applied,
             CreatedAt = now,
         };
     }

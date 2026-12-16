@@ -13,6 +13,22 @@ public sealed record Error(string Code, string Title, ErrorType Type, string? De
     /// </summary>
     public IReadOnlyDictionary<string, string[]>? FieldErrors { get; init; }
 
+    /// <summary>
+    /// Optional extra Problem Details members (camelCase name → value), rendered at the top level of the response,
+    /// e.g. the fresh <c>quote</c> of a failed checkout (06 §1.1, codes marked <b>Q</b>). Never contains secrets or PII.
+    /// </summary>
+    public IReadOnlyDictionary<string, object?>? Extensions { get; init; }
+
+    /// <summary>A copy of this error carrying one extra Problem Details member.</summary>
+    public Error WithExtension(string name, object? value)
+    {
+        var extensions = Extensions is null
+            ? new Dictionary<string, object?>(StringComparer.Ordinal)
+            : new Dictionary<string, object?>(Extensions, StringComparer.Ordinal);
+        extensions[name] = value;
+        return this with { Extensions = extensions };
+    }
+
     public static Error Validation(string code, string title, string? detail = null) =>
         new(code, title, ErrorType.Validation, detail);
 

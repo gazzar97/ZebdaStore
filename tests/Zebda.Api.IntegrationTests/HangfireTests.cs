@@ -78,7 +78,7 @@ public class HangfireTests(ZebdaApiFactory factory)
     [Fact]
     public async Task Dashboard_IsNotMappedOutsideDevelopment()
     {
-        await using var production = factory.WithWebHostBuilder(builder => builder.UseEnvironment("Production"));
+        await using var production = factory.WithWebHostBuilder(ZebdaApiFactory.UseProduction);
 
         var response = await production.CreateClient().GetAsync("/hangfire", TestContext.Current.CancellationToken);
 

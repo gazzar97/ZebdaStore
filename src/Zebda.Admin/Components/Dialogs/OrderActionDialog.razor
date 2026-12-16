@@ -1,0 +1,61 @@
+@* A06 status action: confirmation with an optional reason (forward status) or a required reason 1–300 (cancel, return).
+   Returns the trimmed reason (null when empty and optional). *@
+<MudDialog Class="order-action-dialog">
+    <TitleContent>
+        <MudText Typo="Typo.h6">@Title</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudText Class="mb-2 order-action-question">@Question</MudText>
+        <MudTextField T="string" @bind-Value="_reason" Label="@(ReasonRequired ? "السبب (مطلوب)" : "السبب (اختياري)")" Lines="2" MaxLength="MaxReasonLength"
+                      Counter="MaxReasonLength" Class="field-reason" Error="@(_error is not null)" ErrorText="@_error" />
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel" Class="cancel-action">تراجع</MudButton>
+        <MudButton Color="@(Destructive ? Color.Error : Color.Primary)" Variant="Variant.Filled" OnClick="Confirm" Class="confirm-action">@ConfirmText</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    public const int MaxReasonLength = 300;
+    public const string ReasonMissing = "اكتب سبب الإجراء";
+
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter]
+    public string Title { get; set; } = string.Empty;
+
+    [Parameter]
+    public string Question { get; set; } = string.Empty;
+
+    [Parameter]
+    public string ConfirmText { get; set; } = "تأكيد";
+
+    [Parameter]
+    public bool ReasonRequired { get; set; }
+
+    [Parameter]
+    public bool Destructive { get; set; }
+
+    private string? _reason;
+    private string? _error;
+
+    private void Confirm()
+    {
+        var reason = _reason?.Trim();
+        if (string.IsNullOrEmpty(reason))
+        {
+            if (ReasonRequired)
+            {
+                _error = ReasonMissing;
+                return;
+            }
+
+            reason = null;
+        }
+
+        MudDialog.Close(DialogResult.Ok(reason));
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+}

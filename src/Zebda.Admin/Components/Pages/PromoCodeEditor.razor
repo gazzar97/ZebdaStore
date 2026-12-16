@@ -47,7 +47,8 @@ else
         <MudAlert Severity="Severity.Info" Class="mb-4 ended-notice">كود الخصم منتهي ولا يمكن تعديله</MudAlert>
     }
 
-    <MudPaper Outlined="true" Class="pa-4">
+    RenderFragment form =
+        @<MudPaper Outlined="true" Class="pa-4">
         <MudTextField @bind-Value="_codeText" Label="الكود (اتركه فارغاً لإنشائه تلقائياً)" ReadOnly="ReadOnly" Disabled="CodeLocked" Class="field-code ltr-input"
                       HelperText="@(CodeLocked ? "لا يمكن تغيير الكود بعد التفعيل" : "من 3 إلى 20 حرفاً إنجليزياً أو رقماً")"
                       Error="@_errors.Has("code")" ErrorText="@_errors.Of("code")" />
@@ -62,7 +63,21 @@ else
         {
             <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="_saving" Class="mt-4 save-promo-code">حفظ</MudButton>
         }
-    </MudPaper>
+        </MudPaper>;
+
+    @if (_code is null)
+    {
+        @form
+    }
+    else
+    {
+        <MudTabs Outlined="true" Rounded="true" TabPanelsClass="pt-4" Class="promo-code-tabs">
+            <MudTabPanel Text="البيانات" Class="tab-details">@form</MudTabPanel>
+            <MudTabPanel Text="الاستخدامات" Class="tab-redemptions">
+                <PromoCodeRedemptions PromoCodeId="_code.Id" CanOpenOrders="_user.HasPermission(AdminPermissions.OrdersRead)" />
+            </MudTabPanel>
+        </MudTabs>
+    }
 }
 
 @code {

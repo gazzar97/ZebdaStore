@@ -33,6 +33,15 @@ public static class ResultHttpExtensions
         ArgumentNullException.ThrowIfNull(error);
 
         var extensions = new Dictionary<string, object?> { [ProblemDetailsSetup.CodeKey] = error.Code };
+        if (error.Extensions is { } extra)
+        {
+            foreach (var (name, value) in extra)
+            {
+                // The reserved members (code, traceId, errors, RFC fields) always win.
+                extensions.TryAdd(name, value);
+            }
+        }
+
         IResult problem = error.FieldErrors is { Count: > 0 } fieldErrors
             ? TypedResults.ValidationProblem(
                 fieldErrors.ToDictionary(e => e.Key, e => e.Value, StringComparer.Ordinal),

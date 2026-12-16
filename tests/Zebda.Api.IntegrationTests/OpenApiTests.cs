@@ -40,7 +40,7 @@ public class OpenApiTests(ZebdaApiFactory factory)
     [Fact]
     public async Task Scalar_Returns404InProduction()
     {
-        await using var production = factory.WithWebHostBuilder(builder => builder.UseEnvironment("Production"));
+        await using var production = factory.WithWebHostBuilder(ZebdaApiFactory.UseProduction);
 
         var response = await production.CreateClient().GetAsync("/scalar", TestContext.Current.CancellationToken);
 

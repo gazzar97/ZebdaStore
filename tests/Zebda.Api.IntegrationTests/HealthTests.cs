@@ -24,7 +24,7 @@ public class HealthTests(ZebdaApiFactory factory)
     {
         await using var unreachable = factory.WithWebHostBuilder(builder =>
         {
-            builder.UseEnvironment("Production");
+            ZebdaApiFactory.UseProduction(builder);
             builder.UseSetting("ConnectionStrings:Zebda", "Host=127.0.0.1;Port=1;Database=none;Username=none;Password=none;Timeout=3");
             builder.UseSetting("Database:MigrateOnStartup", "false");
             builder.UseSetting("Hangfire:ServerEnabled", hangfireServerEnabled);

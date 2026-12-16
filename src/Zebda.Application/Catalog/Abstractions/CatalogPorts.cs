@@ -75,6 +75,9 @@ public interface IProductVariantRepository
 
     Task<int> NextSortOrderAsync(Guid productId, CancellationToken cancellationToken);
 
+    /// <summary>The current <c>stock_qty</c>, or <c>null</c> for an unknown variant (no tracking).</summary>
+    Task<int?> GetStockAsync(Guid id, CancellationToken cancellationToken);
+
     /// <summary>Sets the <c>version</c> the update must match (<c>If-Match</c>, D-041).</summary>
     void SetExpectedVersion(ProductVariant variant, int version);
 }
@@ -92,6 +95,19 @@ public interface IStockLedger
         StockMovementReason reason,
         string? note,
         Guid? referenceId,
+        Guid? adminUserId,
+        CancellationToken cancellationToken);
+
+    /// <summary>
+    /// An admin adjustment: as <see cref="TryApplyAsync"/> without a reference id, and the conditional update also
+    /// requires <c>stock_qty + delta &lt;= </c><see cref="StockAdjustmentRules.MaxStock"/> (05 §3.2, D-054).
+    /// </summary>
+    /// <returns>The saved movement, or <c>null</c> when the variant does not exist or the result would leave 0…100 000 000.</returns>
+    Task<StockMovement?> TryAdjustAsync(
+        Guid variantId,
+        int delta,
+        StockMovementReason reason,
+        string? note,
         Guid? adminUserId,
         CancellationToken cancellationToken);
 }

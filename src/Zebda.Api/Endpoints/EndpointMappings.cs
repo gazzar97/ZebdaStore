@@ -5,6 +5,7 @@ using Scalar.AspNetCore;
 using Zebda.Api.Endpoints.Cart;
 using Zebda.Api.Endpoints.Catalog;
 using Zebda.Api.Endpoints.Identity;
+using Zebda.Api.Endpoints.Ordering;
 using Zebda.Api.Endpoints.Platform;
 using Zebda.Api.Endpoints.Pricing;
 
@@ -56,6 +57,8 @@ public static class EndpointMappings
         api.MapAdminImageEndpoints();
         api.MapCartEndpoints();
         api.MapAdminPricingEndpoints();
+        api.MapOrderEndpoints();
+        api.MapAdminOrderEndpoints();
         api.MapAdminSettingsEndpoints();
 
         foreach (var contributor in app.Services.GetServices<IApiEndpointsContributor>())

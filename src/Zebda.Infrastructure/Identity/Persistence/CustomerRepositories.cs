@@ -18,6 +18,12 @@ internal sealed class CustomerRepository(ZebdaDbContext dbContext) : ICustomerRe
     public Task<Customer?> GetWithDevicesAsync(Guid id, CancellationToken cancellationToken) =>
         dbContext.Customers.Include(c => c.Devices).FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
 
+    public async Task<Customer?> GetWithDevicesForUpdateAsync(Guid id, CancellationToken cancellationToken)
+    {
+        await dbContext.Database.ExecuteSqlAsync($"SELECT 1 FROM identity.customers WHERE id = {id} FOR UPDATE", cancellationToken);
+        return await dbContext.Customers.Include(c => c.Devices).FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+    }
+
     public Task<Customer?> GetWithAddressesAsync(Guid id, CancellationToken cancellationToken) =>
         dbContext.Customers.AsNoTracking().Include(c => c.Addresses).FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
 
@@ -60,6 +66,11 @@ internal sealed class CustomerRepository(ZebdaDbContext dbContext) : ICustomerRe
         dbContext.CustomerDevices
             .Where(d => d.FcmToken == fcmToken && d.CustomerId != customerId)
             .ExecuteUpdateAsync(s => s.SetProperty(d => d.FcmToken, (string?)null), cancellationToken);
+
+    public Task SetFirstDeliveredOrderAtAsync(Guid customerId, DateTimeOffset deliveredAt, CancellationToken cancellationToken) =>
+        dbContext.Customers
+            .Where(c => c.Id == customerId && c.FirstDeliveredOrderAt == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(c => c.FirstDeliveredOrderAt, deliveredAt), cancellationToken);
 }
 
 internal sealed class OtpChallengeRepository(ZebdaDbContext dbContext) : IOtpChallengeRepository

@@ -30,7 +30,7 @@ internal sealed class CartQuoteCalculator(
     public const string NotApplicableMessage = "كود الخصم لا ينطبق على سلتك الحالية";
     public const string NotCombinableMessage = "لا يمكن استخدام كود الخصم مع العروض الحالية، طبّقنا الخصم الأفضل لك";
 
-    public async Task<Quote> QuoteAsync(CartQuoteInput input, CancellationToken cancellationToken)
+    public async Task<PricedQuote> PriceAsync(CartQuoteInput input, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(input);
 
@@ -58,7 +58,7 @@ internal sealed class CartQuoteCalculator(
             cap.MaxPercentBp));
 
         var promoCode = code is null ? null : Describe(code, earlyStatus, result.PromoCodeOutcome);
-        return new Quote(
+        var quote = new Quote(
             ordered.Select(l => new QuoteLine(
                 l.VariantId,
                 l.ProductId,
@@ -84,6 +84,21 @@ internal sealed class CartQuoteCalculator(
             result.MeetsMinimumOrder,
             result.MeetsMinimumOrder && ordered.All(l => l.Issue is null),
             promoCode);
+
+        var variantByPosition = priced.ToDictionary(l => l.Position, l => l.VariantId);
+        var lineDiscounts = new Dictionary<Guid, long>();
+        foreach (var (position, amount) in result.Discounts.SelectMany(d => d.LineAmounts))
+        {
+            var variantId = variantByPosition[position];
+            lineDiscounts[variantId] = lineDiscounts.GetValueOrDefault(variantId) + amount;
+        }
+
+        var applied = promoCode?.Status == QuotePromoCodeStatus.Applied ? rule : null;
+        return new PricedQuote(
+            quote,
+            lineDiscounts,
+            applied?.Id,
+            applied is null ? 0 : result.Discounts.Where(d => d.Source == DomainDiscountSource.PromoCode).Sum(d => d.Amount));
     }
 
     /// <summary>The status checks that run before the engine; a <c>null</c> status means "let the engine decide".</summary>

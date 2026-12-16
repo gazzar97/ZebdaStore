@@ -110,7 +110,7 @@ public class PromoCodeTests
     {
         var redemption = PromoCodeRedemption.Create(Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), 500, Now);
 
-        redemption.Status.ShouldBe(RedemptionStatus.Applied);
+        redemption.Status.ShouldBe(PromoCodeRedemptionStatus.Applied);
         redemption.Amount.ShouldBe(500);
         Should.Throw<ArgumentOutOfRangeException>(() => PromoCodeRedemption.Create(Guid.Empty, Guid.Empty, Guid.Empty, 0, Now));
     }

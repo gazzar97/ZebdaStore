@@ -43,7 +43,6 @@ internal sealed class CustomerConfiguration : IEntityTypeConfiguration<Customer>
         builder.Navigation(c => c.Addresses).UsePropertyAccessMode(PropertyAccessMode.Field);
         builder.Navigation(c => c.Devices).UsePropertyAccessMode(PropertyAccessMode.Field);
 
-        builder.Ignore(c => c.DomainEvents);
         builder.Ignore(c => c.ProfileComplete);
         builder.Ignore(c => c.PasswordSet);
         builder.Ignore(c => c.DefaultAddress);

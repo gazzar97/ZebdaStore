@@ -34,6 +34,7 @@ internal static class CatalogInfrastructure
         services.AddScoped<ICatalogAdminReader, CatalogAdminReader>();
         services.AddScoped<ICatalogVariantReader, CatalogVariantReader>();
         services.AddScoped<ICatalogLookup, CatalogLookup>();
+        services.AddScoped<IOrderStock, OrderStock>();
         services.AddScoped<IImageStore, DbImageStore>();
         services.AddSingleton<IImageProcessor, SkiaImageProcessor>();
         services.AddScoped<CatalogDemoSeeder>();

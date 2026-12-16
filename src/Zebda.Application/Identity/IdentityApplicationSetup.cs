@@ -11,6 +11,7 @@ internal static class IdentityApplicationSetup
     public static IServiceCollection AddIdentityApplication(this IServiceCollection services)
     {
         services.AddScoped<IIdentityAccessGuard, IdentityAccessGuard>();
+        services.AddScoped<PiiMasking>();
         services.AddSingleton<ITemporaryPasswordGenerator, TemporaryPasswordGenerator>();
         services.AddSingleton<IOtpSettingsDefaults, OtpSettingsDefaults>();
         services.AddScoped<CustomerSessionStarter>();

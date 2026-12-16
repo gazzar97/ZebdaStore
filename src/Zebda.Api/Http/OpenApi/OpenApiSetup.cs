@@ -30,6 +30,8 @@ public static class OpenApiSetup
             options.AddOperationTransformer(AddIdempotencyHeader);
             options.AddOperationTransformer(CatalogOpenApi.TransformAsync);
             options.AddOperationTransformer(PricingOpenApi.TransformAsync);
+            options.AddOperationTransformer(OrderingOpenApi.TransformAsync);
+            options.AddDocumentTransformer(OrderingOpenApi.TransformDocumentAsync);
             options.AddSchemaTransformer(DescribeEnumsAndProblems);
         });
 

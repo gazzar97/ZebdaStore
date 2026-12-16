@@ -35,7 +35,7 @@ public sealed record AdminProductListItem(
     int VariantCount,
     long? MinPrice,
     long? MaxPrice,
-    int TotalStock,
+    long TotalStock,
     bool IsActive,
     bool HasActiveSale,
     StockStatus? StockStatus,

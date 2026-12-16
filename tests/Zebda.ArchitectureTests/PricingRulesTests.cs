@@ -75,7 +75,7 @@ public partial class PricingRulesTests
     }
 
     [Fact]
-    public void LaterModuleStubs_AreResolvedFromDi()
+    public void ContractImplementations_AreRegistered()
     {
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?> { ["ConnectionStrings:Zebda"] = "Host=localhost;Database=di_only" })
@@ -83,11 +83,9 @@ public partial class PricingRulesTests
         var services = new ServiceCollection().AddLogging();
         services.AddInfrastructure(configuration, runtimeServices: false);
 
-        using var provider = services.BuildServiceProvider();
-        using var scope = provider.CreateScope();
-
-        scope.ServiceProvider.GetRequiredService<ICustomerOrderHistory>().GetType().Name.ShouldBe("NoOrderHistory");
-        scope.ServiceProvider.GetRequiredService<IRewardCreditReader>().GetType().Name.ShouldBe("ZeroRewardCredit");
+        // The real order history (P4) replaced the P3 stub; rewards credit stays a stub until P5.
+        services.Single(d => d.ServiceType == typeof(ICustomerOrderHistory)).ImplementationType!.Name.ShouldBe("CustomerOrderHistory");
+        services.Single(d => d.ServiceType == typeof(IRewardCreditReader)).ImplementationType!.Name.ShouldBe("ZeroRewardCredit");
     }
 
     [Fact]

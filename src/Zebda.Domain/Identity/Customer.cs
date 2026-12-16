@@ -17,7 +17,6 @@ public sealed partial class Customer : Entity, IAuditable
 
     private readonly List<CustomerAddress> _addresses = [];
     private readonly List<CustomerDevice> _devices = [];
-    private readonly List<IDomainEvent> _domainEvents = [];
 
     private Customer()
     {
@@ -64,9 +63,6 @@ public sealed partial class Customer : Entity, IAuditable
     public IReadOnlyList<CustomerAddress> Addresses => _addresses;
 
     public IReadOnlyList<CustomerDevice> Devices => _devices;
-
-    /// <summary>Events raised by this aggregate and not yet written to the outbox.</summary>
-    public IReadOnlyList<IDomainEvent> DomainEvents => _domainEvents;
 
     public bool ProfileComplete => !string.IsNullOrWhiteSpace(FullName);
 
@@ -204,7 +200,8 @@ public sealed partial class Customer : Entity, IAuditable
 
     /// <summary>
     /// PendingDeletion for at least <see cref="DeletionGracePeriod"/> → Deleted: tombstone phone, placeholder name,
-    /// no e-mail, no password or lockout, no addresses or devices (verification is kept). Raises <see cref="CustomerAnonymized"/>.
+    /// no e-mail, no password or lockout, no addresses or devices (verification is kept). The caller publishes
+    /// <c>Identity.Contracts.CustomerAnonymized</c> (D-052).
     /// </summary>
     public bool Anonymize(DateTimeOffset now)
     {
@@ -225,11 +222,8 @@ public sealed partial class Customer : Entity, IAuditable
         _addresses.Clear();
         _devices.Clear();
         UpdatedAt = now;
-        _domainEvents.Add(new CustomerAnonymized(Id));
         return true;
     }
-
-    public void ClearDomainEvents() => _domainEvents.Clear();
 
     /// <summary>
     /// <c>deleted:</c> + the customer id as a lower-case UUID (docs/05 §3.1). Unique, frees the number, and carries

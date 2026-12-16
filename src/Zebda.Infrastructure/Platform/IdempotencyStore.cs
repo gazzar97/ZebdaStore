@@ -8,14 +8,17 @@ namespace Zebda.Infrastructure.Platform;
 /// <summary>EF Core implementation of <see cref="IIdempotencyStore"/> over <c>platform.idempotency_keys</c>.</summary>
 /// <remarks>
 /// A stale in-progress row (the process died before completing, D-047) is taken over by a request with the same hash
-/// with one conditional <c>UPDATE</c>, so two takeovers cannot both win.
+/// with one conditional <c>UPDATE</c>, so two takeovers cannot both win. The row's <c>created_at</c> written by the
+/// request that owns it is its token: completing or abandoning matches it, so the original request finishing late
+/// changes nothing after a takeover (P3 F3 edge).
 /// </remarks>
 internal sealed class IdempotencyStore(ZebdaDbContext dbContext, TimeProvider timeProvider, IOptions<IdempotencyOptions> options)
     : IIdempotencyStore
 {
     public async Task<IdempotencyBeginResult> TryBeginAsync(string scope, string key, string requestHash, CancellationToken cancellationToken)
     {
-        var now = timeProvider.GetUtcNow();
+        // PostgreSQL keeps microseconds: the token must equal the stored value exactly.
+        var now = TruncateToMicroseconds(timeProvider.GetUtcNow());
 
         // An expired key behaves like a new one.
         await dbContext.IdempotencyKeys
@@ -33,7 +36,7 @@ internal sealed class IdempotencyStore(ZebdaDbContext dbContext, TimeProvider ti
 
         if (inserted == 1)
         {
-            return new IdempotencyBeginResult(IdempotencyBeginStatus.Started);
+            return new IdempotencyBeginResult(IdempotencyBeginStatus.Started, Token: now);
         }
 
         var existing = await dbContext.IdempotencyKeys
@@ -63,7 +66,7 @@ internal sealed class IdempotencyStore(ZebdaDbContext dbContext, TimeProvider ti
                 cancellationToken);
             if (takenOver == 1)
             {
-                return new IdempotencyBeginResult(IdempotencyBeginStatus.Started);
+                return new IdempotencyBeginResult(IdempotencyBeginStatus.Started, Token: now);
             }
         }
 
@@ -72,15 +75,18 @@ internal sealed class IdempotencyStore(ZebdaDbContext dbContext, TimeProvider ti
             : new IdempotencyBeginResult(IdempotencyBeginStatus.InProgress);
     }
 
-    public Task CompleteAsync(string scope, string key, int responseStatus, string? responseBody, CancellationToken cancellationToken) =>
+    public Task CompleteAsync(string scope, string key, DateTimeOffset token, int responseStatus, string? responseBody, CancellationToken cancellationToken) =>
         dbContext.IdempotencyKeys
-            .Where(r => r.Scope == scope && r.Key == key)
+            .Where(r => r.Scope == scope && r.Key == key && r.CreatedAt == token && r.ResponseStatus == null)
             .ExecuteUpdateAsync(
                 s => s.SetProperty(r => r.ResponseStatus, responseStatus).SetProperty(r => r.ResponseBody, responseBody),
                 cancellationToken);
 
-    public Task AbandonAsync(string scope, string key, CancellationToken cancellationToken) =>
+    public Task AbandonAsync(string scope, string key, DateTimeOffset token, CancellationToken cancellationToken) =>
         dbContext.IdempotencyKeys
-            .Where(r => r.Scope == scope && r.Key == key && r.ResponseStatus == null)
+            .Where(r => r.Scope == scope && r.Key == key && r.CreatedAt == token && r.ResponseStatus == null)
             .ExecuteDeleteAsync(cancellationToken);
+
+    internal static DateTimeOffset TruncateToMicroseconds(DateTimeOffset value) =>
+        new(value.UtcTicks - (value.UtcTicks % 10), TimeSpan.Zero);
 }

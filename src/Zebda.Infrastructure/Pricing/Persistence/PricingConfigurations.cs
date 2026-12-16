@@ -88,7 +88,7 @@ internal sealed class PromoCodeRedemptionConfiguration : IEntityTypeConfiguratio
         builder.ToTable("promo_code_redemptions", Schemas.Pricing, table =>
         {
             table.HasCheckConstraint("ck_promo_code_redemptions_amount", "amount > 0");
-            table.HasCheckConstraint("ck_promo_code_redemptions_status", PricingChecks.In<RedemptionStatus>("status"));
+            table.HasCheckConstraint("ck_promo_code_redemptions_status", PricingChecks.In<PromoCodeRedemptionStatus>("status"));
         });
         builder.HasKey(r => r.Id);
         builder.Property(r => r.Id).ValueGeneratedNever();

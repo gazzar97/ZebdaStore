@@ -61,3 +61,12 @@ internal static class PricingValidation
         validator.RuleFor(pageSize).InclusiveBetween(1, Paging.MaxPageSize).WithMessage($"حجم الصفحة يجب أن يكون بين 1 و{Paging.MaxPageSize}");
     }
 }
+
+public sealed class AdminListPromoCodeRedemptionsQueryValidator : AbstractValidator<AdminListPromoCodeRedemptionsQuery>
+{
+    public AdminListPromoCodeRedemptionsQueryValidator()
+    {
+        RuleFor(q => q.Status).Must(s => RedemptionStatusFilter.TryParse(s, out _)).WithMessage("الحالة يجب أن تكون مطبّق أو ملغي");
+        PricingValidation.AddPaging(this, q => q.Page, q => q.PageSize);
+    }
+}

@@ -396,13 +396,15 @@ public class VariantHandlerTests : CatalogHandlerTestBase
 
         (await handler.HandleAsync(new AdjustStockCommand(variantId, new StockAdjustmentRequest(-100, StockMovementReason.Damaged)), CancellationToken.None))
             .Error.ShouldBe(CatalogErrors.NotFound);
-        Variants.ExistsAsync(variantId, Arg.Any<CancellationToken>()).Returns(true);
+        Variants.GetStockAsync(variantId, Arg.Any<CancellationToken>()).Returns(50);
         (await handler.HandleAsync(new AdjustStockCommand(variantId, new StockAdjustmentRequest(-100, StockMovementReason.Damaged)), CancellationToken.None))
             .Error.ShouldBe(CatalogErrors.StockNegative);
+        (await handler.HandleAsync(new AdjustStockCommand(variantId, new StockAdjustmentRequest(StockAdjustmentRules.MaxAbsDelta, StockMovementReason.Restock)), CancellationToken.None))
+            .Error.FieldErrors!["delta"].ShouldBe([StockAdjustmentRules.MaxStockMessage]);
         await Transaction.DidNotReceive().CommitAsync(Arg.Any<CancellationToken>());
 
         var movement = StockMovement.ForAdjustment(variantId, 24, StockMovementReason.Restock, null, AdminId, 31, Time.GetUtcNow());
-        _ledger.TryApplyAsync(variantId, 24, StockMovementReason.Restock, null, null, AdminId, Arg.Any<CancellationToken>()).Returns(movement);
+        _ledger.TryAdjustAsync(variantId, 24, StockMovementReason.Restock, null, AdminId, Arg.Any<CancellationToken>()).Returns(movement);
         _directory.GetByIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, AdminUserSummary> { [AdminId] = new(AdminId, "a@zebda.test", "مدير المخزن") });
 

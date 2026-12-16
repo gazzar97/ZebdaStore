@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Zebda.Application.Abstractions;
 using Zebda.Application.Identity.Abstractions;
+using Zebda.Application.Identity.Contracts;
 using Zebda.Domain.Identity;
 using Zebda.Infrastructure.Persistence;
 
@@ -9,7 +10,7 @@ namespace Zebda.Infrastructure.Identity.Jobs;
 
 /// <summary>
 /// Daily: customers in <c>PendingDeletion</c> for 30 days are anonymised (tombstone phone, placeholder name, no
-/// e-mail/addresses/devices/refresh tokens) and <c>CustomerAnonymized</c> is written to the outbox in the same
+/// e-mail/addresses/devices/refresh tokens) and the integration event <c>Identity.Contracts.CustomerAnonymized</c> (D-052) is written to the outbox in the same
 /// transaction (docs/05 §5). Idempotent.
 /// <para>
 /// Each customer is processed in its own transaction under the per-phone advisory lock that OTP verification also
@@ -81,12 +82,7 @@ public sealed partial class AnonymiseCustomersJob(
                 .SingleOrDefaultAsync(c => c.Id == id, cancellationToken);
             if (customer is not null && customer.Anonymize(now))
             {
-                foreach (var domainEvent in customer.DomainEvents)
-                {
-                    outbox.Enqueue(domainEvent);
-                }
-
-                customer.ClearDomainEvents();
+                outbox.Enqueue(new CustomerAnonymized(customer.Id));
                 await dbContext.RefreshTokens.Where(t => t.CustomerId == id).ExecuteDeleteAsync(cancellationToken);
                 await dbContext.SaveChangesAsync(cancellationToken);
                 anonymised++;

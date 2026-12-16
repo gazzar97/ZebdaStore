@@ -33,7 +33,7 @@ internal sealed class UpdateMeHandler(ICustomerRepository customers, IUnitOfWork
     }
 }
 
-/// <summary><c>DELETE /me</c>: asks every <see cref="IAccountDeletionBlocker"/>, then PendingDeletion, revokes sessions and push tokens.</summary>
+/// <summary><c>DELETE /me</c>: locks the customer row, asks every <see cref="IAccountDeletionBlocker"/>, then PendingDeletion, revokes sessions and push tokens.</summary>
 internal sealed class DeleteMeHandler(
     ICustomerRepository customers,
     IRefreshTokenRepository refreshTokens,
@@ -43,19 +43,21 @@ internal sealed class DeleteMeHandler(
 {
     public async Task<Result> HandleAsync(DeleteMeCommand command, CancellationToken cancellationToken)
     {
+        // P1 F7: lock the customer row first, then ask the blockers inside the same transaction, so a concurrent checkout
+        // (which locks the same row before inserting its order) either commits first or sees PendingDeletion.
+        await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
+        var customer = await customers.GetWithDevicesForUpdateAsync(command.CustomerId, cancellationToken);
+        if (customer is null)
+        {
+            return IdentityErrors.NotFound;
+        }
+
         foreach (var blocker in blockers)
         {
             if (await blocker.IsBlockingAsync(command.CustomerId, cancellationToken))
             {
                 return IdentityErrors.DeletionBlocked;
             }
-        }
-
-        await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
-        var customer = await customers.GetWithDevicesAsync(command.CustomerId, cancellationToken);
-        if (customer is null)
-        {
-            return IdentityErrors.NotFound;
         }
 
         var now = timeProvider.GetUtcNow();
