@@ -38,8 +38,8 @@ public sealed class ZebdaApiFactory : WebApplicationFactory<Program>, IAsyncLife
 
     /// <summary>
     /// A Production host derived from this factory: the console push provider is refused in Production (P4 Part B
-    /// AC 7), so it gets syntactically valid FCM settings. Nothing is sent: no push sender exists before B2, and tests
-    /// replace the sender with a fake from then on.
+    /// AC 7), so it gets syntactically valid FCM settings (the JSON <c>{}</c> is never parsed: the credential is built on
+    /// the first send, and every factory host uses <see cref="FakePushSender"/>).
     /// </summary>
     public static void UseProduction(IWebHostBuilder builder)
     {
@@ -57,6 +57,8 @@ public sealed class ZebdaApiFactory : WebApplicationFactory<Program>, IAsyncLife
     public EventRecorder Events { get; } = new();
 
     public FakeSmsSender Sms { get; } = new();
+
+    public FakePushSender Push { get; } = new();
 
     public TestClock Clock { get; } = new();
 
@@ -154,6 +156,10 @@ public sealed class ZebdaApiFactory : WebApplicationFactory<Program>, IAsyncLife
             services.RemoveAll<IValidateOptions<SmsOptions>>();
             services.RemoveAll<ISmsSender>();
             services.AddSingleton<ISmsSender>(Sms);
+
+            // No test reaches Google: every host (incl. the Production and FCM-configured ones) gets the fake sender.
+            services.RemoveAll<Zebda.Application.Notifications.Abstractions.IPushSender>();
+            services.AddSingleton<Zebda.Application.Notifications.Abstractions.IPushSender>(Push);
             services.AddSingleton<TimeProvider>(Clock);
             services.AddSingleton<Zebda.Application.Identity.Contracts.IAccountDeletionBlocker>(DeletionBlocker);
             services.AddSingleton<IStartupFilter, TestClientIpStartupFilter>();

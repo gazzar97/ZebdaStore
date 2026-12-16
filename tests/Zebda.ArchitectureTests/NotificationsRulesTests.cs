@@ -33,4 +33,30 @@ public class NotificationsRulesTests
 
         result.IsSuccessful.ShouldBeTrue(string.Join(", ", result.FailingTypeNames ?? []));
     }
+
+    /// <summary>B2 / AC 11: Google.Apis.Auth (FCM access tokens) is referenced by Infrastructure only.</summary>
+    [Fact]
+    public void GoogleApisAuth_IsReferencedByInfrastructureOnly()
+    {
+        foreach (var assembly in Assemblies.All.Where(a => a != Assemblies.Infrastructure))
+        {
+            assembly.GetReferencedAssemblies().Select(a => a.Name).ShouldNotContain(n => n != null && n.StartsWith("Google.Apis", StringComparison.Ordinal), assembly.GetName().Name);
+            Types.InAssembly(assembly).ShouldNot().HaveDependencyOn("Google.Apis").GetResult().IsSuccessful.ShouldBeTrue(assembly.GetName().Name);
+        }
+
+        Assemblies.Infrastructure.GetReferencedAssemblies().Select(a => a.Name).ShouldContain("Google.Apis.Auth");
+
+        var projects = Directory.GetFiles(Path.Combine(RepositoryRoot.Path, "src"), "*.csproj", SearchOption.AllDirectories)
+            .Where(p => File.ReadAllText(p).Contains("\"Google.Apis.Auth\"", StringComparison.Ordinal))
+            .Select(Path.GetFileNameWithoutExtension);
+        projects.ShouldBe(["Zebda.Infrastructure"]);
+    }
+
+    /// <summary>B2: the push port lives in Notifications; the push target is Identity's contract (Identity owns the tokens).</summary>
+    [Fact]
+    public void PushTypes_LiveWhereTheModuleRulesAllow()
+    {
+        typeof(Zebda.Application.Notifications.Abstractions.IPushSender).Namespace.ShouldBe("Zebda.Application.Notifications.Abstractions");
+        typeof(Zebda.Application.Identity.Contracts.PushTarget).Namespace.ShouldBe("Zebda.Application.Identity.Contracts");
+    }
 }

@@ -1,9 +1,10 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using Zebda.Application.Notifications.Abstractions;
 
 namespace Zebda.Infrastructure.Notifications;
 
-/// <summary>Notifications module (P4 Part B). B1: configuration only; senders, handlers and the purge job follow.</summary>
+/// <summary>Notifications module (P4 Part B): options (B1) and the push sender chosen by <c>Notifications:Push:Provider</c> (B2).</summary>
 internal static class NotificationsInfrastructure
 {
     public static IServiceCollection AddNotificationsInfrastructure(this IServiceCollection services, bool runtimeServices)
@@ -14,6 +15,22 @@ internal static class NotificationsInfrastructure
             services.AddSingleton<IValidateOptions<NotificationsOptions>, NotificationsOptionsValidator>();
             options.ValidateOnStart();
         }
+
+        services.AddSingleton<ConsolePushSender>();
+
+        // The credential is a singleton built on the first send; it caches the access token for every FcmPushSender.
+        services.AddSingleton<IFcmAccessTokenSource, GoogleFcmAccessTokenSource>();
+        services.AddHttpClient<FcmPushSender>((sp, client) =>
+        {
+            client.BaseAddress = new Uri(FcmPushSender.BaseAddress);
+            client.Timeout = TimeSpan.FromSeconds(sp.GetRequiredService<IOptions<NotificationsOptions>>().Value.Push.Fcm.TimeoutSeconds);
+        });
+
+        // Chosen when resolved (not at registration), so test hosts and settings overrides apply.
+        services.AddTransient<IPushSender>(sp =>
+            string.Equals(sp.GetRequiredService<IOptions<NotificationsOptions>>().Value.Push.Provider, PushOptions.FcmProvider, StringComparison.OrdinalIgnoreCase)
+                ? sp.GetRequiredService<FcmPushSender>()
+                : sp.GetRequiredService<ConsolePushSender>());
 
         return services;
     }
