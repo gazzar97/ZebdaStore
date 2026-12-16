@@ -5,8 +5,13 @@ import 'routes.dart';
 /// guest browsing P3.7 / D-048).
 ///
 /// Returns the location to go to, or `null` to stay on [location].
-/// The intended destination travels in `?from=` through splash, login and
-/// complete-profile; it is only honoured when it is a local path.
+/// The intended destination travels in `?from=` through splash, login,
+/// create-password and complete-profile; it is only honoured when it is a
+/// local path.
+///
+/// A signed-in customer who still needs a password (none yet, or a pending
+/// forgot-password reset; D-055) is kept on `/create-password` (M03a)
+/// whatever was requested, then continues to M04 or the destination.
 ///
 /// Signed-out users are guests: guest-open routes (catalog, `/account`
 /// guest view, server status, join) stay; every other route is
@@ -32,7 +37,8 @@ String? authRedirect(AuthState state, Uri location) {
             ? destination
             : AppRoutes.withFrom(AppRoutes.login, destination);
       }
-      if (path == AppRoutes.completeProfile) {
+      if (path == AppRoutes.completeProfile ||
+          path == AppRoutes.createPassword) {
         return AppRoutes.home;
       }
       if (_isEntryPath(path) || _isGuestOpen(path)) {
@@ -41,6 +47,15 @@ String? authRedirect(AuthState state, Uri location) {
       return signedOut
           ? AppRoutes.home
           : AppRoutes.withFrom(AppRoutes.login, location.toString());
+
+    case Authenticated(needsPassword: true):
+      if (path == AppRoutes.createPassword) {
+        return null;
+      }
+      return AppRoutes.withFrom(
+        AppRoutes.createPassword,
+        _destination(location),
+      );
 
     case Authenticated(profileComplete: false):
       if (path == AppRoutes.completeProfile || _isJoin(path)) {
@@ -86,11 +101,13 @@ String? safeFrom(Uri location) {
 String? _destination(Uri location) =>
     _isEntryPath(location.path) ? safeFrom(location) : location.toString();
 
-/// Splash, login and complete-profile: never a destination after sign-in.
+/// Splash, login (M02, M02a, M03), create-password and complete-profile:
+/// never a destination after sign-in.
 bool _isEntryPath(String path) =>
     path == AppRoutes.splash ||
     path == AppRoutes.login ||
     path.startsWith('${AppRoutes.login}/') ||
+    path == AppRoutes.createPassword ||
     path == AppRoutes.completeProfile;
 
 /// Routes a guest may open (07 "Guest browsing"): Home, categories, one

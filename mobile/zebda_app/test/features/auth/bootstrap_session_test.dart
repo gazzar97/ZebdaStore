@@ -43,6 +43,7 @@ ResponseBody _tokenPair() => _json({
     'fullName': 'أحمد علي',
     'profileComplete': true,
     'isNew': false,
+    'passwordSet': true,
   },
 });
 
@@ -52,6 +53,7 @@ ResponseBody _me() => _json({
   'fullName': 'أحمد علي',
   'email': null,
   'profileComplete': true,
+  'passwordSet': true,
   'createdAt': '2026-12-10T14:03:00Z',
 });
 

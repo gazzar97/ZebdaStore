@@ -57,6 +57,7 @@ final class ApiProfileRepository implements ProfileRepository {
     fullName: r.fullName,
     email: r.email,
     profileComplete: r.profileComplete,
+    passwordSet: r.passwordSet,
     createdAtUtc: r.createdAt.toUtc(),
   );
 

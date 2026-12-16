@@ -5,14 +5,46 @@ import 'package:zebda_app/features/auth/domain/auth_state.dart';
 const _unknown = AuthUnknown();
 const _guest = Unauthenticated();
 const _sessionEnded = Unauthenticated(signedOut: true);
-const _incomplete = Authenticated(customerId: 'c', profileComplete: false);
+const _incomplete = Authenticated(
+  customerId: 'c',
+  profileComplete: false,
+  passwordSet: true,
+);
 const _complete = Authenticated(
   customerId: 'c',
   profileComplete: true,
+  passwordSet: true,
+  fullName: 'x',
+);
+
+/// Signed in without a password (new customer, profile incomplete).
+const _noPasswordNew = Authenticated(
+  customerId: 'c',
+  profileComplete: false,
+  passwordSet: false,
+);
+
+/// Existing customer, profile complete, no password yet.
+const _noPassword = Authenticated(
+  customerId: 'c',
+  profileComplete: true,
+  passwordSet: false,
+  fullName: 'x',
+);
+
+/// Forgot password: signed in by OTP, new password not saved yet.
+const _reset = Authenticated(
+  customerId: 'c',
+  profileComplete: true,
+  passwordSet: true,
+  passwordResetPending: true,
   fullName: 'x',
 );
 
 String _enc(String from) => Uri.encodeQueryComponent(from);
+
+String _createPassword(String? from) =>
+    from == null ? '/create-password' : '/create-password?from=${_enc(from)}';
 
 String _login(String from) => '/login?from=${_enc(from)}';
 
@@ -109,6 +141,27 @@ List<(String, AuthState, String, String?)> _guestCases() {
       ('$label on login with from', state, _login('/cart'), null),
       ('$label on otp', state, '/login/otp', null),
       ('$label on otp with from', state, '/login/otp?from=%2Fcart', null),
+      ('$label on password login', state, '/login/password', null),
+      (
+        '$label on password login with from',
+        state,
+        '/login/password?from=%2Fcart',
+        null,
+      ),
+      // Create-password -> home (no session).
+      ('$label on create-password', state, '/create-password', '/home'),
+      (
+        '$label on create-password with from',
+        state,
+        '/create-password?from=%2Fcart',
+        '/home',
+      ),
+      (
+        '$label on splash with a create-password from',
+        state,
+        '/?from=${_enc('/create-password')}',
+        '/home',
+      ),
       // Complete-profile -> home.
       ('$label on complete-profile', state, '/complete-profile', '/home'),
       (
@@ -268,7 +321,134 @@ final _cases = <(String, AuthState, String, String?)>[
     '/login?from=%2Flogin',
     '/home',
   ),
+  (
+    'rejects create-password as from (no loop)',
+    _complete,
+    '/login?from=%2Fcreate-password',
+    '/home',
+  ),
+  ..._needsPasswordCases(),
 ];
+
+/// P1.9 AC 27: a customer who needs a password is kept on M03a whatever is
+/// requested; `from` travels on through M03a to M04 or the destination.
+List<(String, AuthState, String, String?)> _needsPasswordCases() {
+  const everyClass = [
+    ..._guestOpen,
+    ..._customerOnly,
+    '/complete-profile',
+    '/login',
+  ];
+  final cases = <(String, AuthState, String, String?)>[];
+  for (final (label, state) in [
+    ('no password (new)', _noPasswordNew),
+    ('no password', _noPassword),
+    ('reset pending', _reset),
+  ]) {
+    cases.addAll([
+      ('$label on create-password stays', state, '/create-password', null),
+      (
+        '$label on create-password with from stays',
+        state,
+        '/create-password?from=%2Fcart',
+        null,
+      ),
+      ('$label on splash', state, '/', _createPassword(null)),
+      (
+        '$label on splash with from',
+        state,
+        '/?from=${_enc('/cart')}',
+        _createPassword('/cart'),
+      ),
+      ('$label on otp', state, '/login/otp', _createPassword(null)),
+      (
+        '$label on otp with from',
+        state,
+        '/login/otp?from=${_enc('/products/p?addToCart=v')}',
+        _createPassword('/products/p?addToCart=v'),
+      ),
+      (
+        '$label on otp with a join from',
+        state,
+        '/login/otp?from=%2Fg%2FABC',
+        _createPassword('/g/ABC'),
+      ),
+      (
+        '$label on login with from',
+        state,
+        _login('/cart'),
+        _createPassword('/cart'),
+      ),
+      (
+        '$label on password login with from',
+        state,
+        '/login/password?from=%2Fcart',
+        _createPassword('/cart'),
+      ),
+      (
+        '$label on complete-profile with from',
+        state,
+        '/complete-profile?from=%2Fcart',
+        _createPassword('/cart'),
+      ),
+      for (final location in everyClass)
+        (
+          '$label on $location',
+          state,
+          location,
+          location == '/complete-profile' || location == '/login'
+              ? _createPassword(null)
+              : _createPassword(location),
+        ),
+    ]);
+  }
+  cases.addAll([
+    // from carried through create-password -> M04 -> destination.
+    (
+      'password saved, incomplete: create-password -> M04 with from',
+      _incomplete,
+      _createPassword('/products/p?addToCart=v'),
+      '/complete-profile?from=${_enc('/products/p?addToCart=v')}',
+    ),
+    (
+      'password saved, incomplete: create-password without from -> M04',
+      _incomplete,
+      '/create-password',
+      '/complete-profile',
+    ),
+    (
+      'password saved, incomplete: create-password with a join from -> join',
+      _incomplete,
+      _createPassword('/g/ABC'),
+      '/g/ABC',
+    ),
+    (
+      'password saved, complete: create-password -> from',
+      _complete,
+      _createPassword('/cart'),
+      '/cart',
+    ),
+    (
+      'password saved, complete: create-password without from -> home',
+      _complete,
+      '/create-password',
+      '/home',
+    ),
+    (
+      'password saved, complete: create-password with a join from -> join',
+      _complete,
+      _createPassword('/g/ABC'),
+      '/g/ABC',
+    ),
+    (
+      'unknown on create-password keeps its from',
+      _unknown,
+      _createPassword('/cart'),
+      '/?from=${_enc('/cart')}',
+    ),
+  ]);
+  return cases;
+}
 
 void main() {
   for (final (name, state, location, expected) in _cases) {

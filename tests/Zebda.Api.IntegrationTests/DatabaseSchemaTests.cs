@@ -144,10 +144,11 @@ public class DatabaseSchemaTests(ZebdaApiFactory factory)
     {
         var migrations = await factory.QueryAsync("SELECT migration_id FROM platform.__ef_migrations_history", r => r.GetString(0));
 
-        migrations.Count.ShouldBe(4);
+        migrations.Count.ShouldBe(5);
         migrations.ShouldContain(m => m.EndsWith("_InitialPlatform", StringComparison.Ordinal));
         migrations.ShouldContain(m => m.EndsWith("_AddIdentity", StringComparison.Ordinal));
         migrations.ShouldContain(m => m.EndsWith("_AddCatalog", StringComparison.Ordinal));
         migrations.ShouldContain(m => m.EndsWith("_AddCartAndPricing", StringComparison.Ordinal));
+        migrations.ShouldContain(m => m.EndsWith("_AddCustomerPasswordAndVerification", StringComparison.Ordinal));
     }
 }

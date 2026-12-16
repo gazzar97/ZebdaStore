@@ -27,10 +27,20 @@ public interface IRefreshTokenGenerator
 /// <summary>A signed access token and its expiry.</summary>
 public sealed record AccessToken(string Token, DateTimeOffset ExpiresAt);
 
+/// <summary>How a customer session was started (<c>amr</c> claim, D-055).</summary>
+public enum CustomerSignInMethod
+{
+    Otp,
+    Password,
+}
+
 /// <summary>Issues ES256 access tokens (docs/04 §4.8).</summary>
 public interface IAccessTokenIssuer
 {
-    AccessToken IssueCustomer(Guid customerId, Guid sessionId);
+    /// <param name="signIn">
+    /// Set only for the token returned by a sign-in: adds <c>amr</c> and <c>auth_time</c>. Refreshed tokens pass <c>null</c>.
+    /// </param>
+    AccessToken IssueCustomer(Guid customerId, Guid sessionId, CustomerSignInMethod? signIn = null);
 
     AccessToken IssueAdmin(Guid adminUserId, Guid sessionId, IReadOnlyCollection<string> permissions);
 }
@@ -42,7 +52,7 @@ public enum PasswordCheck
     SuccessRehashNeeded,
 }
 
-/// <summary>Admin password hashing (Infrastructure wraps ASP.NET Core Identity's <c>PasswordHasher</c>).</summary>
+/// <summary>Password hashing for admins and customers (Infrastructure wraps ASP.NET Core Identity's <c>PasswordHasher</c>).</summary>
 public interface IPasswordHasher
 {
     string Hash(string password);

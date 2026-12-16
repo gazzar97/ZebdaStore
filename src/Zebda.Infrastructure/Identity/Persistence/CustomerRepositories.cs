@@ -27,6 +27,21 @@ internal sealed class CustomerRepository(ZebdaDbContext dbContext) : ICustomerRe
         return await dbContext.Customers.Include(c => c.Addresses).FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
     }
 
+    public async Task<Customer?> GetForUpdateAsync(Guid id, CancellationToken cancellationToken)
+    {
+        await dbContext.Database.ExecuteSqlAsync($"SELECT 1 FROM identity.customers WHERE id = {id} FOR UPDATE", cancellationToken);
+        return await dbContext.Customers.FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+    }
+
+    public async Task<Customer?> GetByPhoneWithDevicesForUpdateAsync(string phoneE164, CancellationToken cancellationToken)
+    {
+        await dbContext.Database.ExecuteSqlAsync($"SELECT 1 FROM identity.customers WHERE phone_e164 = {phoneE164} FOR UPDATE", cancellationToken);
+        return await dbContext.Customers.Include(c => c.Devices).FirstOrDefaultAsync(c => c.PhoneE164 == phoneE164, cancellationToken);
+    }
+
+    public Task<bool> HasPasswordByPhoneAsync(string phoneE164, CancellationToken cancellationToken) =>
+        dbContext.Customers.AsNoTracking().AnyAsync(c => c.PhoneE164 == phoneE164 && c.PasswordHash != null, cancellationToken);
+
     public async Task<CustomerAccess?> GetAccessAsync(Guid id, CancellationToken cancellationToken)
     {
         var row = await dbContext.Customers.AsNoTracking()
@@ -83,5 +98,10 @@ internal sealed class RefreshTokenRepository(ZebdaDbContext dbContext) : IRefres
     public Task RevokeAllAsync(Guid customerId, DateTimeOffset now, CancellationToken cancellationToken) =>
         dbContext.RefreshTokens
             .Where(t => t.CustomerId == customerId && t.RevokedAt == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, now), cancellationToken);
+
+    public Task RevokeOthersAsync(Guid customerId, Guid keepFamilyId, DateTimeOffset now, CancellationToken cancellationToken) =>
+        dbContext.RefreshTokens
+            .Where(t => t.CustomerId == customerId && t.FamilyId != keepFamilyId && t.RevokedAt == null)
             .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, now), cancellationToken);
 }

@@ -25,6 +25,8 @@ internal sealed class CustomerConfiguration : IEntityTypeConfiguration<Customer>
         {
             table.HasCheckConstraint("ck_customers_status", IdentityConversions.CheckIn("status", Enum.GetNames<CustomerStatus>()));
             table.HasCheckConstraint("ck_customers_signup_channel", IdentityConversions.CheckIn("signup_channel", Enum.GetNames<SignupChannel>()));
+            table.HasCheckConstraint("ck_customers_verified", "is_verified = (verified_at IS NOT NULL)");
+            table.HasCheckConstraint("ck_customers_password_set", "(password_hash IS NULL) = (password_set_at IS NULL)");
         });
         builder.HasKey(c => c.Id);
         builder.Property(c => c.Id).ValueGeneratedNever();
@@ -33,6 +35,8 @@ internal sealed class CustomerConfiguration : IEntityTypeConfiguration<Customer>
         builder.Property(c => c.Status).HasConversion<string>().IsRequired();
         builder.Property(c => c.SignupChannel).HasConversion<string>().IsRequired();
         builder.HasIndex(c => new { c.Status, c.DeletionRequestedAt });
+        builder.Property(c => c.IsVerified).HasDefaultValue(false);
+        builder.Property(c => c.FailedLoginCount).HasDefaultValue(0);
 
         builder.HasMany(c => c.Addresses).WithOne().HasForeignKey(a => a.CustomerId).OnDelete(DeleteBehavior.Cascade);
         builder.HasMany(c => c.Devices).WithOne().HasForeignKey(d => d.CustomerId).OnDelete(DeleteBehavior.Cascade);
@@ -41,6 +45,7 @@ internal sealed class CustomerConfiguration : IEntityTypeConfiguration<Customer>
 
         builder.Ignore(c => c.DomainEvents);
         builder.Ignore(c => c.ProfileComplete);
+        builder.Ignore(c => c.PasswordSet);
         builder.Ignore(c => c.DefaultAddress);
     }
 }

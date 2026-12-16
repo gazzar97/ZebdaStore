@@ -3,6 +3,9 @@
 export 'auth/auth_client.dart';
 export 'auth/models/auth_customer.dart';
 export 'auth/models/customer_auth_response.dart';
+export 'auth/models/login_options_request.dart';
+export 'auth/models/login_options_response.dart';
+export 'auth/models/password_login_request.dart';
 export 'auth/models/refresh_token_request.dart';
 export 'auth/models/request_otp_request.dart';
 export 'auth/models/request_otp_response.dart';
@@ -35,5 +38,6 @@ export 'profile/models/address_response.dart';
 export 'profile/models/device_platform.dart';
 export 'profile/models/me_response.dart';
 export 'profile/models/register_device_request.dart';
+export 'profile/models/set_my_password_request.dart';
 export 'profile/models/update_me_request.dart';
 export 'profile/profile_client.dart';

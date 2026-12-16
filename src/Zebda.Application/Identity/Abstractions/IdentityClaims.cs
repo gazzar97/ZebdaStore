@@ -18,4 +18,16 @@ public static class IdentityClaims
     public const string SessionId = "sid";
 
     public const string Permission = "perm";
+
+    /// <summary>RFC 8176 authentication methods (array); only on tokens returned by a sign-in (D-055).</summary>
+    public const string AuthMethods = "amr";
+
+    /// <summary>NumericDate of the sign-in; only on tokens returned by a sign-in (D-055).</summary>
+    public const string AuthTime = "auth_time";
+
+    /// <summary><c>amr</c> value of a token from <c>/auth/otp/verify</c>.</summary>
+    public const string OtpMethod = "otp";
+
+    /// <summary><c>amr</c> value of a token from <c>/auth/password/login</c>.</summary>
+    public const string PasswordMethod = "pwd";
 }

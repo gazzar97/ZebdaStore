@@ -193,4 +193,68 @@ public class OtpVerifyTests(ZebdaApiFactory factory)
         customer.Status.ShouldBe(CustomerStatus.Active);
         customer.DeletionRequestedAt.ShouldBeNull();
     }
+
+    [Fact]
+    public async Task Verify_MarksTheCustomerVerified_Once_AndReportsNoPassword()
+    {
+        // AUTH (D-055) AC 2.
+        using var travel = factory.Clock.Travel(TimeSpan.Zero);
+        var (challengeId, code, phone) = await NewChallengeAsync();
+        var verifiedAt = factory.Clock.GetUtcNow();
+
+        var response = await factory.VerifyOtpAsync(challengeId, code, "device-v");
+
+        var customer = (await response.JsonAsync()).GetProperty("customer");
+        customer.GetProperty("isNew").GetBoolean().ShouldBeTrue();
+        customer.GetProperty("passwordSet").GetBoolean().ShouldBeFalse();
+        var id = customer.GetProperty("id").GetGuid();
+        Customer stored;
+        await using (var db = factory.CreateDbContext())
+        {
+            stored = await db.Customers.AsNoTracking().SingleAsync(c => c.Id == id, Ct);
+        }
+
+        stored.IsVerified.ShouldBeTrue();
+        stored.VerifiedAt!.Value.ShouldBeInRange(verifiedAt, verifiedAt.AddSeconds(10));
+        stored.PasswordHash.ShouldBeNull();
+
+        // A later verification keeps the first verified_at.
+        factory.Clock.Advance(TimeSpan.FromMinutes(5));
+        var again = await factory.SignInCustomerAsync(phone);
+        again.CustomerId.ShouldBe(id);
+        await using var after = factory.CreateDbContext();
+        (await after.Customers.AsNoTracking().SingleAsync(c => c.Id == id, Ct)).VerifiedAt.ShouldBe(stored.VerifiedAt);
+    }
+
+    [Fact]
+    public async Task VerifyToken_CarriesOtpAmrAndAuthTime()
+    {
+        // AUTH (D-055) AC 3.
+        var session = await factory.SignInCustomerAsync();
+
+        var payload = IdentityTestHelpers.JwtPayload(session.AccessToken);
+
+        payload.GetProperty("amr").ValueKind.ShouldBe(System.Text.Json.JsonValueKind.Array);
+        payload.GetProperty("amr").EnumerateArray().Select(a => a.GetString()).ShouldBe(["otp"]);
+        payload.GetProperty("auth_time").GetInt64().ShouldBe(payload.GetProperty("iat").GetInt64());
+        await using var db = factory.CreateDbContext();
+        var verifiedAt = (await db.Customers.AsNoTracking().SingleAsync(c => c.Id == session.CustomerId, Ct)).VerifiedAt!.Value;
+        payload.GetProperty("auth_time").GetInt64().ShouldBeInRange(verifiedAt.ToUnixTimeSeconds(), verifiedAt.ToUnixTimeSeconds() + 1);
+    }
+
+    [Fact]
+    public async Task Verify_DoesNotTouchThePasswordOrItsLockout()
+    {
+        var session = await factory.SignInCustomerWithPasswordAsync("Kept-Pass-1");
+        await factory.PasswordLoginAsync(session.Phone, "Wrong-Pass-1");
+        using var travel = factory.Clock.Travel(TimeSpan.FromSeconds(61));
+
+        await factory.SignInCustomerAsync(session.Phone);
+
+        await using var db = factory.CreateDbContext();
+        var stored = await db.Customers.AsNoTracking().SingleAsync(c => c.Id == session.CustomerId, Ct);
+        stored.PasswordHash.ShouldNotBeNull();
+        stored.FailedLoginCount.ShouldBe(1);
+        (await factory.PasswordLoginAsync(session.Phone, "Kept-Pass-1")).StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
 }

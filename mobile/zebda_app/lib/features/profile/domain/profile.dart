@@ -4,6 +4,7 @@ final class Me {
     required this.id,
     required this.phone,
     required this.profileComplete,
+    required this.passwordSet,
     required this.createdAtUtc,
     this.fullName,
     this.email,
@@ -18,6 +19,9 @@ final class Me {
 
   /// Decided by the API.
   final bool profileComplete;
+
+  /// Whether the customer has a password (decided by the API, D-055).
+  final bool passwordSet;
   final DateTime createdAtUtc;
 }
 

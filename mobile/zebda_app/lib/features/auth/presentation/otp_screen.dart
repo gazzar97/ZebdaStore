@@ -46,7 +46,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
   @override
   void initState() {
     super.initState();
-    final challenge = ref.read(loginFlowControllerProvider);
+    final challenge = ref.read(loginFlowControllerProvider).challenge;
     if (challenge != null) {
       _startCountdown(challenge.resendAfterSeconds);
     }
@@ -178,7 +178,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final textTheme = Theme.of(context).textTheme;
-    final challenge = ref.watch(loginFlowControllerProvider);
+    final challenge = ref.watch(loginFlowControllerProvider).challenge;
 
     final List<Widget> children;
     if (challenge == null) {

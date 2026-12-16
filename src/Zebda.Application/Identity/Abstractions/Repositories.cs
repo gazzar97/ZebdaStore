@@ -24,6 +24,15 @@ public interface ICustomerRepository
     /// <summary>Locks the customer row (<c>FOR UPDATE</c>, needs a transaction) and loads the addresses.</summary>
     Task<Customer?> GetWithAddressesForUpdateAsync(Guid id, CancellationToken cancellationToken);
 
+    /// <summary>Locks the customer row (<c>FOR UPDATE</c>, needs a transaction); no collections loaded.</summary>
+    Task<Customer?> GetForUpdateAsync(Guid id, CancellationToken cancellationToken);
+
+    /// <summary>Locks the customer row by phone (<c>FOR UPDATE</c>, needs a transaction) and loads the devices.</summary>
+    Task<Customer?> GetByPhoneWithDevicesForUpdateAsync(string phoneE164, CancellationToken cancellationToken);
+
+    /// <summary>Whether a customer with this phone has a password (no tracking; tombstoned phones never match).</summary>
+    Task<bool> HasPasswordByPhoneAsync(string phoneE164, CancellationToken cancellationToken);
+
     Task<CustomerAccess?> GetAccessAsync(Guid id, CancellationToken cancellationToken);
 
     /// <summary>Unsets the default flag of every address of the customer (run before saving a default move).</summary>
@@ -54,6 +63,9 @@ public interface IRefreshTokenRepository
     Task RevokeFamilyAsync(Guid customerId, Guid familyId, DateTimeOffset now, CancellationToken cancellationToken);
 
     Task RevokeAllAsync(Guid customerId, DateTimeOffset now, CancellationToken cancellationToken);
+
+    /// <summary>Revokes every active refresh token of the customer except those of <paramref name="keepFamilyId"/> (D-055).</summary>
+    Task RevokeOthersAsync(Guid customerId, Guid keepFamilyId, DateTimeOffset now, CancellationToken cancellationToken);
 }
 
 public interface IAdminRefreshTokenRepository

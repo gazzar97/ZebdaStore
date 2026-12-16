@@ -77,6 +77,7 @@ public sealed class TestEndpoints : IApiEndpointsContributor
     {
         nameof(IdentityErrors.OtpRateLimited) => IdentityErrors.OtpRateLimited(TimeSpan.FromSeconds(42.2)),
         nameof(IdentityErrors.AdminLockedOut) => IdentityErrors.AdminLockedOut(TimeSpan.FromMinutes(14)),
+        nameof(IdentityErrors.CustomerLockedOut) => IdentityErrors.CustomerLockedOut(TimeSpan.FromMinutes(14)),
         _ => (Error)typeof(IdentityErrors).GetField(name, BindingFlags.Public | BindingFlags.Static)!.GetValue(null)!,
     };
 }

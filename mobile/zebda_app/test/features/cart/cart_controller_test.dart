@@ -23,7 +23,11 @@ class _FakeAuth extends AuthController {
   void emit(AuthState next) => state = next;
 }
 
-const _customer = Authenticated(customerId: 'c-1', profileComplete: true);
+const _customer = Authenticated(
+  customerId: 'c-1',
+  profileComplete: true,
+  passwordSet: true,
+);
 
 /// P3 AC 5: serialised actions, one quote per action with the current promo
 /// code, failures re-quote, logout resets.
@@ -77,7 +81,11 @@ void main() {
       for (final initial in const [
         AuthUnknown(),
         Unauthenticated(),
-        Authenticated(customerId: 'c-1', profileComplete: false),
+        Authenticated(
+          customerId: 'c-1',
+          profileComplete: false,
+          passwordSet: true,
+        ),
       ]) {
         make(initial: initial);
         final state = await loaded();

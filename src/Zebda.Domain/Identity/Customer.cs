@@ -40,6 +40,23 @@ public sealed partial class Customer : Entity, IAuditable
 
     public DateTimeOffset? DeletionRequestedAt { get; private set; }
 
+    /// <summary><c>true</c> once the customer proved the phone with an OTP (D-055); never reset.</summary>
+    public bool IsVerified { get; private set; }
+
+    /// <summary>First successful OTP verification (kept on later verifications and on anonymisation).</summary>
+    public DateTimeOffset? VerifiedAt { get; private set; }
+
+    /// <summary>ASP.NET Core Identity <c>PasswordHasher</c> format; <c>null</c> until the customer creates a password (D-055).</summary>
+    [AuditIgnore]
+    public string? PasswordHash { get; private set; }
+
+    public DateTimeOffset? PasswordSetAt { get; private set; }
+
+    /// <summary>Consecutive wrong passwords since the last success or lockout.</summary>
+    public int FailedLoginCount { get; private set; }
+
+    public DateTimeOffset? LockoutUntil { get; private set; }
+
     public DateTimeOffset CreatedAt { get; private set; }
 
     public DateTimeOffset UpdatedAt { get; private set; }
@@ -52,6 +69,9 @@ public sealed partial class Customer : Entity, IAuditable
     public IReadOnlyList<IDomainEvent> DomainEvents => _domainEvents;
 
     public bool ProfileComplete => !string.IsNullOrWhiteSpace(FullName);
+
+    /// <summary>Whether the customer can sign in with a password.</summary>
+    public bool PasswordSet => PasswordHash is not null;
 
     public CustomerAddress? DefaultAddress => _addresses.FirstOrDefault(a => a.IsDefault);
 
@@ -118,9 +138,73 @@ public sealed partial class Customer : Entity, IAuditable
         return true;
     }
 
+    /// <summary>Records the first successful OTP verification; later calls change nothing (D-055).</summary>
+    public void MarkVerified(DateTimeOffset now)
+    {
+        if (IsVerified)
+        {
+            return;
+        }
+
+        IsVerified = true;
+        VerifiedAt = now;
+        UpdatedAt = now;
+    }
+
+    /// <summary>Creates, resets or changes the password and clears any lockout.</summary>
+    public void SetPassword(string passwordHash, DateTimeOffset now)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(passwordHash);
+
+        PasswordHash = passwordHash;
+        PasswordSetAt = now;
+        FailedLoginCount = 0;
+        LockoutUntil = null;
+        UpdatedAt = now;
+    }
+
+    /// <summary>Replaces the stored hash with an upgraded hash of the same password (keeps <see cref="PasswordSetAt"/>).</summary>
+    public void RehashPassword(string passwordHash, DateTimeOffset now)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(passwordHash);
+        if (PasswordHash is null)
+        {
+            throw new InvalidOperationException("The customer has no password to re-hash.");
+        }
+
+        PasswordHash = passwordHash;
+        UpdatedAt = now;
+    }
+
+    public bool IsLockedOut(DateTimeOffset now) => LockoutUntil is { } until && until > now;
+
+    public TimeSpan RemainingLockout(DateTimeOffset now) =>
+        IsLockedOut(now) ? LockoutUntil!.Value - now : TimeSpan.Zero;
+
+    /// <summary>Counts a wrong password; the <paramref name="maxFailures"/>-th consecutive failure starts a lockout and resets the counter.</summary>
+    /// <returns><c>true</c> when this failure started a lockout.</returns>
+    public bool RecordFailedLogin(DateTimeOffset now, int maxFailures, TimeSpan lockout)
+    {
+        FailedLoginCount++;
+        if (FailedLoginCount < maxFailures)
+        {
+            return false;
+        }
+
+        FailedLoginCount = 0;
+        LockoutUntil = now + lockout;
+        return true;
+    }
+
+    public void RecordSuccessfulLogin()
+    {
+        FailedLoginCount = 0;
+        LockoutUntil = null;
+    }
+
     /// <summary>
     /// PendingDeletion for at least <see cref="DeletionGracePeriod"/> → Deleted: tombstone phone, placeholder name,
-    /// no e-mail, no addresses or devices. Raises <see cref="CustomerAnonymized"/>.
+    /// no e-mail, no password or lockout, no addresses or devices (verification is kept). Raises <see cref="CustomerAnonymized"/>.
     /// </summary>
     public bool Anonymize(DateTimeOffset now)
     {
@@ -133,6 +217,10 @@ public sealed partial class Customer : Entity, IAuditable
         FullName = DeletedFullName;
         Email = null;
         BlockedReason = null;
+        PasswordHash = null;
+        PasswordSetAt = null;
+        FailedLoginCount = 0;
+        LockoutUntil = null;
         Status = CustomerStatus.Deleted;
         _addresses.Clear();
         _devices.Clear();

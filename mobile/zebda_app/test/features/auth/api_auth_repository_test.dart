@@ -23,6 +23,7 @@ const _authResponse = {
     'fullName': null,
     'profileComplete': false,
     'isNew': true,
+    'passwordSet': true,
   },
 };
 
@@ -34,13 +35,15 @@ Object? _body(RequestOptions o) {
 void main() {
   late FakeHttpClientAdapter adapter;
   late ApiAuthRepository repository;
+  late FakeSessionRefresher refresher;
 
   void withAdapter(FakeHttpClientAdapter a) {
     adapter = a;
+    refresher = FakeSessionRefresher();
     final dio = createDio(
       _base,
       InMemoryTokenStore(accessToken: 'stored'),
-      refresher: FakeSessionRefresher(),
+      refresher: refresher,
     )..httpClientAdapter = adapter;
     repository = ApiAuthRepository(ZebdaApiClient(dio));
   }
@@ -106,6 +109,7 @@ void main() {
       expect(session.customer.fullName, isNull);
       expect(session.customer.profileComplete, isFalse);
       expect(session.customer.isNew, isTrue);
+      expect(session.customer.passwordSet, isTrue);
       expect(session.toString(), isNot(contains('acc')));
     });
   }
@@ -162,5 +166,183 @@ void main() {
             ]),
       ),
     );
+  });
+
+  group('OTP then password (P1.9)', () {
+    FakeHttpClientAdapter noContent() => FakeHttpClientAdapter(
+      (_) => textResponse('', status: 204, contentType: 'text/plain'),
+    );
+
+    for (final passwordSet in [true, false]) {
+      test('loginOptions: raw phone, anonymous, maps $passwordSet', () async {
+        withAdapter(FakeHttpClientAdapter.json({'passwordSet': passwordSet}));
+
+        final result = await repository.loginOptions('٠١٠٠ 123');
+
+        final request = adapter.requests.single;
+        expect(request.path, '/api/v1/auth/login/options');
+        expect(request.method, 'POST');
+        expect(_body(request), {'phone': '٠١٠٠ 123'});
+        expect(request.extra[anonymousExtraKey], isTrue);
+        expect(request.headers.containsKey('Authorization'), isFalse);
+        expect(result, passwordSet);
+      });
+    }
+
+    for (final (platform, wire) in [
+      (AppPlatform.android, 'Android'),
+      (AppPlatform.ios, 'iOS'),
+    ]) {
+      test(
+        'passwordLogin sends $wire anonymously and maps the session',
+        () async {
+          withAdapter(
+            FakeHttpClientAdapter.json({
+              ..._authResponse,
+              'customer': {
+                'id': 'c-2',
+                'fullName': 'منى',
+                'profileComplete': true,
+                'isNew': false,
+                'passwordSet': true,
+              },
+            }),
+          );
+
+          final session = await repository.passwordLogin(
+            phone: ' 0100 ',
+            password: ' pass٢٠٢٦ ',
+            deviceId: 'dev-1',
+            platform: platform,
+          );
+
+          final request = adapter.requests.single;
+          expect(request.path, '/api/v1/auth/password/login');
+          expect(request.method, 'POST');
+          expect(_body(request), {
+            'phone': ' 0100 ',
+            'password': ' pass٢٠٢٦ ',
+            'deviceId': 'dev-1',
+            'platform': wire,
+          });
+          expect(request.extra[anonymousExtraKey], isTrue);
+          expect(request.headers.containsKey('Authorization'), isFalse);
+          expect(session.accessToken, 'acc');
+          expect(session.customer.id, 'c-2');
+          expect(session.customer.isNew, isFalse);
+          expect(session.customer.passwordSet, isTrue);
+        },
+      );
+    }
+
+    test('passwordSet false is mapped from the token response', () async {
+      withAdapter(
+        FakeHttpClientAdapter.json({
+          ..._authResponse,
+          'customer': {
+            'id': 'c-1',
+            'fullName': null,
+            'profileComplete': false,
+            'isNew': true,
+            'passwordSet': false,
+          },
+        }),
+      );
+
+      final session = await repository.refresh(
+        refreshToken: 'r',
+        deviceId: 'd',
+      );
+
+      expect(session.customer.passwordSet, isFalse);
+    });
+
+    test('401 auth.invalid_credentials never triggers a token refresh '
+        '(AC 24)', () async {
+      withAdapter(
+        FakeHttpClientAdapter.json(
+          {
+            'title': 'رقم الموبايل أو كلمة المرور غير صحيحة',
+            'status': 401,
+            'code': 'auth.invalid_credentials',
+          },
+          status: 401,
+          contentType: 'application/problem+json',
+        ),
+      );
+
+      await expectLater(
+        repository.passwordLogin(
+          phone: '0100',
+          password: 'x',
+          deviceId: 'd',
+          platform: AppPlatform.android,
+        ),
+        throwsA(
+          isA<ApiProblem>()
+              .having((p) => p.code, 'code', 'auth.invalid_credentials')
+              .having((p) => p.status, 'status', 401),
+        ),
+      );
+      expect(refresher.calls, 0);
+      expect(adapter.requests, hasLength(1));
+    });
+
+    test(
+      'setPassword: authenticated PUT without currentPassword (AC 25)',
+      () async {
+        withAdapter(noContent());
+
+        await repository.setPassword(newPassword: 'new-pass-1');
+
+        final request = adapter.requests.single;
+        expect(request.path, '/api/v1/me/password');
+        expect(request.method, 'PUT');
+        expect(request.headers['Authorization'], 'Bearer stored');
+        expect(request.extra[anonymousExtraKey], isNot(true));
+        final body = _body(request)! as Map<String, Object?>;
+        expect(body, {'newPassword': 'new-pass-1'});
+        expect(body.containsKey('currentPassword'), isFalse);
+      },
+    );
+
+    test('setPassword with currentPassword sends both', () async {
+      withAdapter(noContent());
+
+      await repository.setPassword(
+        newPassword: 'new-pass-1',
+        currentPassword: 'old-pass-1',
+      );
+
+      expect(_body(adapter.requests.single), {
+        'newPassword': 'new-pass-1',
+        'currentPassword': 'old-pass-1',
+      });
+    });
+
+    test('setPassword 422 surfaces as ApiProblem', () async {
+      withAdapter(
+        FakeHttpClientAdapter.json(
+          {
+            'title': 'أدخل كلمة المرور الحالية',
+            'status': 422,
+            'code': 'auth.current_password_required',
+          },
+          status: 422,
+          contentType: 'application/problem+json',
+        ),
+      );
+
+      await expectLater(
+        repository.setPassword(newPassword: 'new-pass-1'),
+        throwsA(
+          isA<ApiProblem>().having(
+            (p) => p.code,
+            'code',
+            'auth.current_password_required',
+          ),
+        ),
+      );
+    });
   });
 }

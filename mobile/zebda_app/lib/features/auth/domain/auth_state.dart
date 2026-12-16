@@ -9,9 +9,10 @@ sealed class AuthState {
 /// Whether the state is a customer session that may use the cart.
 extension CustomerSession on AuthState {
   /// Signed in with a complete profile (the cart endpoints need one, 06
-  /// §2.4). Cart entry points treat anything else as a guest.
+  /// §2.4) and no password step pending (M03a, D-055). Cart entry points
+  /// treat anything else as a guest.
   bool get isCustomer => switch (this) {
-    Authenticated(profileComplete: true) => true,
+    Authenticated(profileComplete: true, needsPassword: false) => true,
     _ => false,
   };
 }
@@ -39,7 +40,9 @@ final class Authenticated extends AuthState {
   const Authenticated({
     required this.customerId,
     required this.profileComplete,
+    required this.passwordSet,
     this.fullName,
+    this.passwordResetPending = false,
   });
 
   final String customerId;
@@ -47,4 +50,16 @@ final class Authenticated extends AuthState {
   /// As reported by the API; the app never decides completeness itself.
   final bool profileComplete;
   final String? fullName;
+
+  /// Whether the customer has a password, as reported by the API (token
+  /// responses, `GET /me`). Without one the router requires M03a (D-055).
+  final bool passwordSet;
+
+  /// Signed in through "forgot password" (OTP) and the new password is
+  /// not saved yet. In memory only: never restored on restart.
+  final bool passwordResetPending;
+
+  /// The router keeps the customer on M03a (`/create-password`) until a
+  /// password is saved.
+  bool get needsPassword => !passwordSet || passwordResetPending;
 }

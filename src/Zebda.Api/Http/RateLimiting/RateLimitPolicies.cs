@@ -2,13 +2,21 @@ namespace Zebda.Api.Http.RateLimiting;
 
 /// <summary>
 /// Named rate-limit policies (docs/06 §5). P1 implements the per-IP policies <see cref="OtpRequest"/>,
-/// <see cref="OtpVerify"/> and <see cref="AdminLogin"/>, P2 adds <see cref="Images"/>, P3 the per-customer <see cref="CartAndQuote"/>; the others are reserved for later phases.
+/// <see cref="OtpVerify"/> and <see cref="AdminLogin"/>, P2 adds <see cref="Images"/>, P3 the per-customer <see cref="CartAndQuote"/>,
+/// P1.9 (D-055) <see cref="LoginOptions"/> and <see cref="PasswordLogin"/>; the others are reserved for later phases.
 /// </summary>
 public static class RateLimitPolicies
 {
     public const string OtpRequest = "otp-request";
     public const string OtpVerify = "otp-verify";
     public const string AdminLogin = "admin-login";
+
+    /// <summary><c>POST /auth/login/options</c> (D-055).</summary>
+    public const string LoginOptions = "login-options";
+
+    /// <summary><c>POST /auth/password/login</c> (D-055); the per-customer lockout is a separate business rule.</summary>
+    public const string PasswordLogin = "password-login";
+
     public const string GroupInviteLookup = "group-invite-lookup";
     public const string GroupJoin = "group-join";
     public const string CartAndQuote = "cart-quote";
@@ -24,6 +32,8 @@ public static class RateLimitPolicies
             [OtpRequest] = (20, 3600),
             [OtpVerify] = (30, 3600),
             [AdminLogin] = (10, 900),
+            [LoginOptions] = (30, 3600),
+            [PasswordLogin] = (20, 900),
             [Images] = (1200, 60),
         };
 

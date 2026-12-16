@@ -38,6 +38,7 @@ Map<String, Object?> _tokenPair(String access, String refresh) => {
     'fullName': 'أحمد',
     'profileComplete': true,
     'isNew': false,
+    'passwordSet': true,
   },
 };
 

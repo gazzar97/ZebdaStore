@@ -9,14 +9,21 @@ part of 'auth_customer.dart';
 AuthCustomer _$AuthCustomerFromJson(Map<String, dynamic> json) {
   $checkKeys(
     json,
-    requiredKeys: const ['id', 'fullName', 'profileComplete', 'isNew'],
-    disallowNullValues: const ['id', 'profileComplete', 'isNew'],
+    requiredKeys: const [
+      'id',
+      'fullName',
+      'profileComplete',
+      'isNew',
+      'passwordSet',
+    ],
+    disallowNullValues: const ['id', 'profileComplete', 'isNew', 'passwordSet'],
   );
   return AuthCustomer(
     id: json['id'] as String,
     fullName: json['fullName'] as String?,
     profileComplete: json['profileComplete'] as bool,
     isNew: json['isNew'] as bool,
+    passwordSet: json['passwordSet'] as bool,
     additionalProperties:
         AuthCustomer._extras(json, 'additionalProperties') == null
         ? const {}
@@ -32,4 +39,5 @@ Map<String, dynamic> _$AuthCustomerToJson(AuthCustomer instance) =>
       'fullName': instance.fullName,
       'profileComplete': instance.profileComplete,
       'isNew': instance.isNew,
+      'passwordSet': instance.passwordSet,
     };

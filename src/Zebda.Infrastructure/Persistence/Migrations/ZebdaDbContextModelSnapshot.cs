@@ -697,6 +697,12 @@ namespace Zebda.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("email");
 
+                    b.Property<int>("FailedLoginCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("failed_login_count");
+
                     b.Property<DateTimeOffset?>("FirstDeliveredOrderAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("first_delivered_order_at");
@@ -704,6 +710,24 @@ namespace Zebda.Infrastructure.Persistence.Migrations
                     b.Property<string>("FullName")
                         .HasColumnType("text")
                         .HasColumnName("full_name");
+
+                    b.Property<bool>("IsVerified")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_verified");
+
+                    b.Property<DateTimeOffset?>("LockoutUntil")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("lockout_until");
+
+                    b.Property<string>("PasswordHash")
+                        .HasColumnType("text")
+                        .HasColumnName("password_hash");
+
+                    b.Property<DateTimeOffset?>("PasswordSetAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("password_set_at");
 
                     b.Property<string>("PhoneE164")
                         .IsRequired()
@@ -724,6 +748,10 @@ namespace Zebda.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
+                    b.Property<DateTimeOffset?>("VerifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("verified_at");
+
                     b.HasKey("Id")
                         .HasName("pk_customers");
 
@@ -736,9 +764,13 @@ namespace Zebda.Infrastructure.Persistence.Migrations
 
                     b.ToTable("customers", "identity", t =>
                         {
+                            t.HasCheckConstraint("ck_customers_password_set", "(password_hash IS NULL) = (password_set_at IS NULL)");
+
                             t.HasCheckConstraint("ck_customers_signup_channel", "signup_channel IN ('App', 'Web')");
 
                             t.HasCheckConstraint("ck_customers_status", "status IN ('Active', 'Blocked', 'PendingDeletion', 'Deleted')");
+
+                            t.HasCheckConstraint("ck_customers_verified", "is_verified = (verified_at IS NOT NULL)");
                         });
                 });
 

@@ -11,10 +11,12 @@ import 'login_flow_controller.dart';
 
 /// M02: phone number entry. Sends the number exactly as typed; the API
 /// normalises and validates it (errors come back as `errors.phone`).
+/// `POST /auth/login/options` decides the next step: M02a (password) when
+/// the number has a password, else an OTP is requested and M03 opens.
 class PhoneEntryScreen extends ConsumerStatefulWidget {
   const PhoneEntryScreen({this.from, super.key});
 
-  /// Where to go after signing in (forwarded to M03).
+  /// Where to go after signing in (forwarded to M02a / M03).
   final String? from;
 
   @override
@@ -49,14 +51,21 @@ class _PhoneEntryScreenState extends ConsumerState<PhoneEntryScreen> {
       _phoneError = null;
     });
     try {
-      await ref
-          .read(loginFlowControllerProvider.notifier)
-          .requestOtp(_phone.text);
+      final flow = ref.read(loginFlowControllerProvider.notifier);
+      final passwordSet = await flow.checkPhone(_phone.text);
+      if (!passwordSet) {
+        await flow.requestOtp(_phone.text);
+      }
       if (!mounted) {
         return;
       }
       setState(() => _loading = false);
-      await context.push(AppRoutes.withFrom(AppRoutes.otp, widget.from));
+      await context.push(
+        AppRoutes.withFrom(
+          passwordSet ? AppRoutes.loginPassword : AppRoutes.otp,
+          widget.from,
+        ),
+      );
     } on Object catch (error) {
       if (!mounted) {
         return;
@@ -117,7 +126,7 @@ class _PhoneEntryScreenState extends ConsumerState<PhoneEntryScreen> {
                 onPressed: _canSubmit ? _submit : null,
                 child: _loading
                     ? const ButtonProgress()
-                    : Text(l10n.phoneSendCode),
+                    : Text(l10n.phoneContinue),
               ),
               const SizedBox(height: AppSpacing.space4),
               Text(

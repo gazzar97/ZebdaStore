@@ -33,6 +33,15 @@ public static class IdentityErrors
     public static readonly Error AddressLimitReached =
         Error.Conflict("address.limit_reached", "وصلت للحد الأقصى لعدد العناوين");
 
+    public static readonly Error InvalidCredentials =
+        Error.Unauthorized("auth.invalid_credentials", "رقم الموبايل أو كلمة المرور غير صحيحة");
+
+    public static readonly Error CurrentPasswordInvalid =
+        Error.Unprocessable("auth.current_password_invalid", "كلمة المرور الحالية غير صحيحة");
+
+    public static readonly Error CurrentPasswordRequired =
+        Error.Unprocessable("auth.current_password_required", "أدخل كلمة المرور الحالية، أو سجّل الدخول برمز التحقق مرة أخرى");
+
     public static readonly Error AdminInvalidCredentials =
         Error.Unauthorized("admin.invalid_credentials", "البريد الإلكتروني أو كلمة المرور غير صحيحة");
 
@@ -72,6 +81,14 @@ public static class IdentityErrors
     public const string LockedOutCode = "admin.locked_out";
 
     public const string LockedOutTitle = "تم إيقاف تسجيل الدخول مؤقتاً بسبب محاولات خاطئة متكررة";
+
+    public const string CustomerLockedOutCode = "auth.locked_out";
+
+    public const string CustomerLockedOutTitle = "تم إيقاف الدخول بكلمة المرور مؤقتاً بسبب محاولات خاطئة متكررة، حاول بعد قليل أو استخدم «نسيت كلمة المرور»";
+
+    /// <summary><c>auth.locked_out</c> (429) with the remaining customer password lockout (D-055).</summary>
+    public static Error CustomerLockedOut(TimeSpan retryAfter) =>
+        Error.TooManyRequests(CustomerLockedOutCode, CustomerLockedOutTitle, retryAfter);
 
     /// <summary><c>auth.rate_limited</c> (429) with the time until the next OTP may be requested.</summary>
     public static Error OtpRateLimited(TimeSpan retryAfter) =>

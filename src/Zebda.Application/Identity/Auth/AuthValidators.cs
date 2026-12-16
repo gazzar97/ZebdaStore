@@ -28,6 +28,33 @@ public sealed class VerifyOtpRequestValidator : AbstractValidator<VerifyOtpReque
     }
 }
 
+public sealed class LoginOptionsRequestValidator : AbstractValidator<LoginOptionsRequest>
+{
+    public LoginOptionsRequestValidator()
+    {
+        RuleFor(r => r.Phone)
+            .Must(phone => PhoneNumber.Parse(phone).IsSuccess)
+            .WithMessage(PhoneNumber.InvalidMessage);
+    }
+}
+
+public sealed class PasswordLoginRequestValidator : AbstractValidator<PasswordLoginRequest>
+{
+    public PasswordLoginRequestValidator()
+    {
+        RuleFor(r => r.Phone)
+            .Must(phone => PhoneNumber.Parse(phone).IsSuccess)
+            .WithMessage(PhoneNumber.InvalidMessage);
+        RuleFor(r => r.Password)
+            .Must(password => !string.IsNullOrEmpty(password)).WithMessage("كلمة المرور مطلوبة")
+            .MaximumLength(CustomerPassword.MaxLength).WithMessage("كلمة المرور طويلة جداً");
+        RuleFor(r => r.DeviceId)
+            .NotEmpty().WithMessage("معرّف الجهاز مطلوب")
+            .MaximumLength(100).WithMessage("معرّف الجهاز طويل جداً");
+        RuleFor(r => r.Platform).IsInEnum().WithMessage("نوع الجهاز غير صحيح");
+    }
+}
+
 public sealed class RefreshTokenRequestValidator : AbstractValidator<RefreshTokenRequest>
 {
     public RefreshTokenRequestValidator()
@@ -56,14 +83,8 @@ public static class OtpCode
         var count = 0;
         foreach (var c in input.Trim())
         {
-            var digit = c switch
-            {
-                >= '0' and <= '9' => c,
-                >= '٠' and <= '٩' => (char)('0' + (c - '٠')),
-                >= '۰' and <= '۹' => (char)('0' + (c - '۰')),
-                _ => '\0',
-            };
-            if (digit == '\0' || count == Length)
+            var digit = ArabicDigits.ToAscii(c);
+            if (digit is < '0' or > '9' || count == Length)
             {
                 return null;
             }

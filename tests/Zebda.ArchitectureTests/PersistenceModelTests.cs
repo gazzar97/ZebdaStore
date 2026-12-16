@@ -33,7 +33,7 @@ public class PersistenceModelTests
         secrets.Select(s => $"{s.Entity.ClrType.Name}.{s.Property.Name}").ShouldBe(
             [
                 "OtpChallenge.CodeHash", "RefreshToken.TokenHash", "AdminRefreshToken.TokenHash", "AdminUser.PasswordHash",
-                "AdminUser.TotpSecretEncrypted", "CustomerDevice.DeviceIdHash", "IdempotencyRecord.RequestHash",
+                "AdminUser.TotpSecretEncrypted", "CustomerDevice.DeviceIdHash", "IdempotencyRecord.RequestHash", "Customer.PasswordHash",
             ],
             ignoreOrder: true);
 

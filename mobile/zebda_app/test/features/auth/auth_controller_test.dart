@@ -334,4 +334,102 @@ void main() {
       expect(tokens.refreshToken, isNull);
     },
   );
+
+  group('password state (P1.9, D-055)', () {
+    Authenticated current() => state() as Authenticated;
+
+    test('signedIn without a password needs one (no reset mode)', () async {
+      build(store: InMemoryTokenStore());
+
+      await controller().signedIn(testSession(passwordSet: false));
+
+      expect(current().passwordSet, isFalse);
+      expect(current().passwordResetPending, isFalse);
+      expect(current().needsPassword, isTrue);
+      expect(state().isCustomer, isFalse);
+    });
+
+    test('signedIn with a password: no step, unless reset mode', () async {
+      build(store: InMemoryTokenStore());
+
+      await controller().signedIn(testSession(profileComplete: true));
+      expect(current().needsPassword, isFalse);
+      expect(state().isCustomer, isTrue);
+
+      await controller().signedIn(
+        testSession(profileComplete: true),
+        passwordReset: true,
+      );
+      expect(current().passwordResetPending, isTrue);
+      expect(current().needsPassword, isTrue);
+      expect(state().isCustomer, isFalse);
+    });
+
+    test('reset requested for a customer without a password is just the '
+        'first password', () async {
+      build(store: InMemoryTokenStore());
+
+      await controller().signedIn(
+        testSession(passwordSet: false),
+        passwordReset: true,
+      );
+
+      expect(current().passwordResetPending, isFalse);
+      expect(current().needsPassword, isTrue);
+    });
+
+    test('passwordSaved sets the password and clears reset mode', () async {
+      build(store: InMemoryTokenStore());
+      await controller().signedIn(
+        testSession(profileComplete: true, fullName: 'منى'),
+        passwordReset: true,
+      );
+
+      controller().passwordSaved();
+
+      expect(current().passwordSet, isTrue);
+      expect(current().passwordResetPending, isFalse);
+      expect(current().needsPassword, isFalse);
+      expect(current().profileComplete, isTrue);
+      expect(current().fullName, 'منى');
+      expect(current().customerId, 'c-1');
+    });
+
+    test('passwordSaved is ignored when not signed in', () {
+      build();
+      controller().passwordSaved();
+      expect(state(), isA<AuthUnknown>());
+    });
+
+    test(
+      'profileUpdated keeps reset mode and takes passwordSet from Me',
+      () async {
+        build(store: InMemoryTokenStore());
+        await controller().signedIn(testSession(), passwordReset: true);
+
+        controller().profileUpdated(testMe());
+        expect(current().passwordResetPending, isTrue);
+        expect(current().passwordSet, isTrue);
+
+        controller().profileUpdated(testMe(passwordSet: false));
+        expect(current().passwordSet, isFalse);
+      },
+    );
+
+    test('bootstrap takes passwordSet from GetMe; reset mode never restored '
+        '(AC 28)', () async {
+      build();
+      when(() => profile.getMe())
+          .thenAnswer((_) async => testMe(passwordSet: false));
+
+      await controller().bootstrap();
+      expect(current().passwordSet, isFalse);
+      expect(current().passwordResetPending, isFalse);
+
+      when(() => profile.getMe()).thenAnswer((_) async => testMe());
+      await controller().bootstrap();
+      expect(current().passwordSet, isTrue);
+      expect(current().needsPassword, isFalse);
+    });
+  });
 }

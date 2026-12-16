@@ -196,7 +196,7 @@ abstract class AppLocalizations {
   /// Headline above the phone field on M02.
   ///
   /// In ar, this message translates to:
-  /// **'أدخل رقم موبايلك وهنبعتلك رمز تحقق'**
+  /// **'أدخل رقم موبايلك عشان تسجّل دخولك'**
   String get phoneHeadline;
 
   /// Label of the phone number field (M02) and of the read-only phone on M22.
@@ -211,11 +211,101 @@ abstract class AppLocalizations {
   /// **'01xxxxxxxxx'**
   String get phoneFieldHint;
 
-  /// M02 button that calls POST /auth/otp/request.
+  /// M02 button: asks the API which sign-in method the number uses (POST /auth/login/options), then opens M02a (password) or M03 (OTP).
   ///
   /// In ar, this message translates to:
-  /// **'إرسال الرمز'**
-  String get phoneSendCode;
+  /// **'متابعة'**
+  String get phoneContinue;
+
+  /// Headline of the password sign-in screen (M02a).
+  ///
+  /// In ar, this message translates to:
+  /// **'أدخل كلمة المرور'**
+  String get passwordHeadline;
+
+  /// Label of the password field on M02a and app bar title of the create-password screen (M03a).
+  ///
+  /// In ar, this message translates to:
+  /// **'كلمة المرور'**
+  String get passwordLabel;
+
+  /// M02a button that signs in with phone + password (POST /auth/password/login).
+  ///
+  /// In ar, this message translates to:
+  /// **'دخول'**
+  String get passwordLoginAction;
+
+  /// M02a link: requests an OTP for the same number to reset the password.
+  ///
+  /// In ar, this message translates to:
+  /// **'نسيت كلمة المرور؟'**
+  String get forgotPassword;
+
+  /// Tooltip and semantics label of the password visibility toggle while the password is hidden.
+  ///
+  /// In ar, this message translates to:
+  /// **'إظهار كلمة المرور'**
+  String get showPassword;
+
+  /// Tooltip and semantics label of the password visibility toggle while the password is visible.
+  ///
+  /// In ar, this message translates to:
+  /// **'إخفاء كلمة المرور'**
+  String get hidePassword;
+
+  /// M03a headline after the first OTP sign-in (no password yet).
+  ///
+  /// In ar, this message translates to:
+  /// **'اعمل كلمة مرور'**
+  String get createPasswordTitle;
+
+  /// M03a headline in reset mode (after forgot password).
+  ///
+  /// In ar, this message translates to:
+  /// **'اعمل كلمة مرور جديدة'**
+  String get resetPasswordTitle;
+
+  /// M03a explanation under the headline.
+  ///
+  /// In ar, this message translates to:
+  /// **'هتستخدمها المرة الجاية لما تسجّل دخولك بدل رمز التحقق.'**
+  String get createPasswordMessage;
+
+  /// Label of the new-password field on M03a.
+  ///
+  /// In ar, this message translates to:
+  /// **'كلمة المرور الجديدة'**
+  String get newPasswordLabel;
+
+  /// Label of the confirm-password field on M03a.
+  ///
+  /// In ar, this message translates to:
+  /// **'تأكيد كلمة المرور'**
+  String get confirmPasswordLabel;
+
+  /// Helper text under the new-password field on M03a (the length rule itself is the API's).
+  ///
+  /// In ar, this message translates to:
+  /// **'8 حروف أو أرقام على الأقل'**
+  String get passwordHint;
+
+  /// M03a error when the confirmation differs from the new password (the only client-side check).
+  ///
+  /// In ar, this message translates to:
+  /// **'كلمة المرور وتأكيدها مش متطابقين'**
+  String get passwordMismatch;
+
+  /// M03a button that saves the password (PUT /me/password).
+  ///
+  /// In ar, this message translates to:
+  /// **'حفظ كلمة المرور'**
+  String get savePassword;
+
+  /// Snackbar after the password was saved on M03a.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم حفظ كلمة المرور'**
+  String get passwordSaved;
 
   /// Consent sentence under the M02 button (no link until P7.7).
   ///

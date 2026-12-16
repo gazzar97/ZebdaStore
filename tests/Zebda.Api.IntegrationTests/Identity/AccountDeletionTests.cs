@@ -242,5 +242,45 @@ public class AccountDeletionTests(ZebdaApiFactory factory)
         jobs.Where(j => j.Id == jobId).ShouldHaveSingleItem().Cron.ShouldBe(Cron.Daily());
     }
 
+    [Fact]
+    public async Task AnonymiseJob_ClearsPasswordAndLockout_AndKeepsVerification()
+    {
+        // AUTH (D-055) AC 17.
+        var session = await factory.SignInCustomerWithPasswordAsync("Anon-Pass-1");
+        for (var i = 0; i < 5; i++)
+        {
+            await factory.PasswordLoginAsync(session.Phone, "Wrong-Pass-1");
+        }
+
+        (await factory.Client(session.AccessToken).DeleteAsync("/api/v1/me", Ct)).StatusCode.ShouldBe(HttpStatusCode.Accepted);
+        DateTimeOffset? verifiedAt;
+        await using (var before = factory.CreateDbContext())
+        {
+            var pending = await before.Customers.AsNoTracking().SingleAsync(c => c.Id == session.CustomerId, Ct);
+            pending.LockoutUntil.ShouldNotBeNull();
+            verifiedAt = pending.VerifiedAt;
+        }
+
+        using (factory.Clock.Travel(TimeSpan.FromDays(30).Add(TimeSpan.FromMinutes(1))))
+        {
+            await RunAsync<AnonymiseCustomersJob>(j => j.RunAsync(Ct));
+        }
+
+        var row = (await factory.QueryAsync(
+            $"""
+            SELECT status, password_hash IS NULL, password_set_at IS NULL, lockout_until IS NULL, failed_login_count, is_verified, verified_at
+            FROM identity.customers WHERE id = '{session.CustomerId}'
+            """,
+            r => (Status: r.GetString(0), NoHash: r.GetBoolean(1), NoSetAt: r.GetBoolean(2), NoLockout: r.GetBoolean(3), Count: r.GetInt32(4),
+                Verified: r.GetBoolean(5), VerifiedAt: r.GetFieldValue<DateTimeOffset>(6)))).Single();
+        row.Status.ShouldBe("Deleted");
+        row.NoHash.ShouldBeTrue();
+        row.NoSetAt.ShouldBeTrue();
+        row.NoLockout.ShouldBeTrue();
+        row.Count.ShouldBe(0);
+        row.Verified.ShouldBeTrue();
+        row.VerifiedAt.ShouldBe(verifiedAt!.Value);
+    }
+
     private static System.Net.Http.Json.JsonContent JsonContent(object value) => System.Net.Http.Json.JsonContent.Create(value);
 }

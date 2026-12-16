@@ -4,12 +4,14 @@ using Zebda.Domain.Identity;
 namespace Zebda.Application.Identity.Profile;
 
 /// <summary><c>GET /me</c> (docs/06 §2.2); <c>phone</c> is the caller's own number, unmasked.</summary>
-public sealed record MeResponse(Guid Id, string Phone, string? FullName, string? Email, bool ProfileComplete, DateTime CreatedAt)
+/// <param name="PasswordSet">Whether the customer has a password (D-055); lets the app restore its "create password" guard.</param>
+public sealed record MeResponse(Guid Id, string Phone, string? FullName, string? Email, bool ProfileComplete, bool PasswordSet, DateTime CreatedAt)
 {
     public static MeResponse From(Customer customer)
     {
         ArgumentNullException.ThrowIfNull(customer);
-        return new MeResponse(customer.Id, customer.PhoneE164, customer.FullName, customer.Email, customer.ProfileComplete, customer.CreatedAt.UtcDateTime);
+        return new MeResponse(
+            customer.Id, customer.PhoneE164, customer.FullName, customer.Email, customer.ProfileComplete, customer.PasswordSet, customer.CreatedAt.UtcDateTime);
     }
 }
 
@@ -90,3 +92,15 @@ public sealed record UpdateAddressCommand(Guid CustomerId, Guid AddressId, Addre
 public sealed record DeleteAddressCommand(Guid CustomerId, Guid AddressId);
 
 public sealed record RegisterDeviceCommand(Guid CustomerId, RegisterDeviceRequest Request);
+
+/// <summary><c>PUT /me/password</c> body (D-055). <c>currentPassword</c> is optional in the contract, hence last with a default.</summary>
+/// <param name="NewPassword">8–128 characters, used as sent (not trimmed); Arabic-Indic digits are stored as ASCII.</param>
+/// <param name="CurrentPassword">
+/// Needed only when the customer already has a password and the session was not started by OTP verify in the last
+/// 10 minutes; otherwise ignored. At most 128 characters.
+/// </param>
+public sealed record SetMyPasswordRequest(string NewPassword, string? CurrentPassword = null);
+
+/// <param name="SessionId">The calling session (<c>sid</c>), kept when the other sessions are revoked.</param>
+/// <param name="OtpSignedInAt">The token's <c>auth_time</c> when its <c>amr</c> contains <c>otp</c>, else <c>null</c>.</param>
+public sealed record SetMyPasswordCommand(Guid CustomerId, Guid SessionId, DateTimeOffset? OtpSignedInAt, SetMyPasswordRequest Request);

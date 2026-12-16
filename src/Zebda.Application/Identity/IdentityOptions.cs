@@ -38,6 +38,22 @@ public sealed class AdminLockoutOptions
     public int Minutes { get; set; } = 15;
 }
 
+/// <summary>Customer password lockout and reset window (section <c>Identity:CustomerPassword</c>, D-055).</summary>
+public sealed class CustomerPasswordOptions
+{
+    public const string SectionName = "Identity:CustomerPassword";
+
+    [Range(1, 100)]
+    public int MaxFailures { get; set; } = 5;
+
+    [Range(1, 1440)]
+    public int LockoutMinutes { get; set; } = 15;
+
+    /// <summary>How long after an OTP sign-in <c>PUT /me/password</c> accepts a new password without the current one.</summary>
+    [Range(1, 60)]
+    public int OtpFreshMinutes { get; set; } = 10;
+}
+
 /// <summary>JWT and refresh-token settings (section <c>Jwt</c>, D-031).</summary>
 public sealed class JwtOptions
 {

@@ -19,6 +19,7 @@ const _me = {
   'fullName': 'أحمد علي',
   'email': null,
   'profileComplete': true,
+  'passwordSet': true,
   'createdAt': '2026-12-10T14:03:00Z',
 };
 
@@ -76,6 +77,7 @@ void main() {
     expect(me.fullName, 'أحمد علي');
     expect(me.email, isNull);
     expect(me.profileComplete, isTrue);
+    expect(me.passwordSet, isTrue);
     expect(me.createdAtUtc, DateTime.utc(2026, 12, 10, 14, 3));
     expect(me.createdAtUtc.isUtc, isTrue);
   });
@@ -255,5 +257,13 @@ void main() {
     withAdapter(FakeHttpClientAdapter.json({'id': 1}));
 
     await expectLater(repository.getMe(), throwsA(isA<UnexpectedFailure>()));
+  });
+
+  test('getMe maps passwordSet false (P1.9 AC 28)', () async {
+    withAdapter(FakeHttpClientAdapter.json({..._me, 'passwordSet': false}));
+
+    final me = await repository.getMe();
+
+    expect(me.passwordSet, isFalse);
   });
 }

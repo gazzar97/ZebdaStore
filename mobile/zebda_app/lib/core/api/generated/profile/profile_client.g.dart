@@ -214,6 +214,55 @@ class _ProfileClient extends ProfileClient {
   }
 
   @override
+  Future<void> setMyPassword({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"Customer": []},
+      ],
+      "openapi.securitySchemes": {
+        "Customer": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "JWT",
+          "description": "رمز دخول العميل (zebda-customer)",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required SetMyPasswordRequest body,
+  }) async {
+    final _extra = <String, dynamic>{};
+    _extra.addAll(extra);
+    final queryParameters = <String, dynamic>{};
+    queryParameters.removeWhere((k, v) => v == null);
+    final _headers = <String, dynamic>{
+      r'Accept': 'application/json',
+      r'Content-Type': 'application/json',
+    };
+    _headers.removeWhere((k, v) => v == null);
+    final _data = <String, dynamic>{};
+    _data.addAll(body.toJson());
+    final _options = _setStreamType<void>(
+      Options(
+            method: 'PUT',
+            headers: _headers,
+            extra: _extra,
+            contentType: 'application/json',
+          )
+          .compose(
+            _dio.options,
+            '/api/v1/me/password',
+            queryParameters: queryParameters,
+            data: _data,
+            cancelToken: cancelToken,
+          )
+          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
+    );
+    await _dio.fetch<void>(_options);
+  }
+
+  @override
   Future<AddressResponse> createAddress({
     Map<String, Object?> extra = const {
       "openapi.security": [

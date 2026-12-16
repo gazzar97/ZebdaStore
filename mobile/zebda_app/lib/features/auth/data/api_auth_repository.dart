@@ -5,13 +5,23 @@ import '../../../core/platform/app_platform.dart';
 import '../domain/auth_repository.dart';
 
 /// [AuthRepository] over the generated `Auth` client. DTO <-> domain mapping
-/// only; OTP request/verify and refresh are sent anonymously.
+/// only; login options, OTP request/verify, password login and refresh are
+/// sent anonymously (a `401` there never triggers a token refresh).
 final class ApiAuthRepository implements AuthRepository {
   const ApiAuthRepository(this._client);
 
   final ZebdaApiClient _client;
 
   static const _anonymous = <String, Object?>{anonymousExtraKey: true};
+
+  @override
+  Future<bool> loginOptions(String phone) => guardApi(() async {
+    final response = await _client.auth.getLoginOptions(
+      extra: _anonymous,
+      body: LoginOptionsRequest(phone: phone),
+    );
+    return response.passwordSet;
+  });
 
   @override
   Future<OtpChallenge> requestOtp(String phone) => guardApi(() async {
@@ -40,10 +50,7 @@ final class ApiAuthRepository implements AuthRepository {
         challengeId: challengeId,
         code: code,
         deviceId: deviceId,
-        platform: switch (platform) {
-          AppPlatform.android => DevicePlatform.android,
-          AppPlatform.ios => DevicePlatform.iOS,
-        },
+        platform: _platform(platform),
       ),
     );
     return _session(response);
@@ -62,6 +69,38 @@ final class ApiAuthRepository implements AuthRepository {
   });
 
   @override
+  Future<AuthSession> passwordLogin({
+    required String phone,
+    required String password,
+    required String deviceId,
+    required AppPlatform platform,
+  }) => guardApi(() async {
+    final response = await _client.auth.passwordLogin(
+      extra: _anonymous,
+      body: PasswordLoginRequest(
+        phone: phone,
+        password: password,
+        deviceId: deviceId,
+        platform: _platform(platform),
+      ),
+    );
+    return _session(response);
+  });
+
+  @override
+  Future<void> setPassword({
+    required String newPassword,
+    String? currentPassword,
+  }) => guardApi(
+    () => _client.profile.setMyPassword(
+      body: SetMyPasswordRequest(
+        newPassword: newPassword,
+        currentPassword: currentPassword,
+      ),
+    ),
+  );
+
+  @override
   Future<void> logout() => guardApi(() => _client.auth.logout());
 
   static AuthSession _session(CustomerAuthResponse response) => AuthSession(
@@ -74,6 +113,12 @@ final class ApiAuthRepository implements AuthRepository {
       fullName: response.customer.fullName,
       profileComplete: response.customer.profileComplete,
       isNew: response.customer.isNew,
+      passwordSet: response.customer.passwordSet,
     ),
   );
+
+  static DevicePlatform _platform(AppPlatform platform) => switch (platform) {
+    AppPlatform.android => DevicePlatform.android,
+    AppPlatform.ios => DevicePlatform.iOS,
+  };
 }

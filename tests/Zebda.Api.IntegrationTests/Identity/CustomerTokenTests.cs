@@ -175,4 +175,24 @@ public class CustomerTokenTests(ZebdaApiFactory factory)
     {
         await (await factory.Client().PostAsync("/api/v1/auth/logout", null, Ct)).ShouldBeProblemAsync(HttpStatusCode.Unauthorized, "common.unauthorized");
     }
+
+    [Fact]
+    public async Task RefreshedToken_HasNoAmrOrAuthTime_AndReportsPasswordSet()
+    {
+        // AUTH (D-055) AC 3, 16.
+        var session = await factory.SignInCustomerAsync();
+
+        var response = await RefreshAsync(session.RefreshToken, session.DeviceId);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var body = await response.JsonAsync();
+        body.GetProperty("customer").GetProperty("passwordSet").GetBoolean().ShouldBeFalse();
+        var payload = IdentityTestHelpers.JwtPayload(body.GetProperty("accessToken").GetString()!);
+        payload.TryGetProperty("amr", out _).ShouldBeFalse();
+        payload.TryGetProperty("auth_time", out _).ShouldBeFalse();
+        payload.GetProperty("sub").GetString().ShouldBe(session.CustomerId.ToString());
+        payload.GetProperty("sid").GetString().ShouldBe(IdentityTestHelpers.JwtPayload(session.AccessToken).GetProperty("sid").GetString());
+        payload.GetProperty("aud").GetString().ShouldBe("zebda-customer");
+        payload.GetProperty("actor_kind").GetString().ShouldBe("customer");
+    }
 }

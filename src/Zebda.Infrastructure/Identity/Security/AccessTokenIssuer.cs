@@ -11,13 +11,14 @@ internal sealed class AccessTokenIssuer(JwtSigningKeyProvider keys, IOptions<Jwt
 {
     private static readonly JsonWebTokenHandler Handler = new() { SetDefaultTimesOnTokenCreation = false };
 
-    public AccessToken IssueCustomer(Guid customerId, Guid sessionId) =>
-        Issue(IdentityClaims.CustomerAudience, IdentityClaims.CustomerActor, customerId, sessionId, permissions: null);
+    public AccessToken IssueCustomer(Guid customerId, Guid sessionId, CustomerSignInMethod? signIn = null) =>
+        Issue(IdentityClaims.CustomerAudience, IdentityClaims.CustomerActor, customerId, sessionId, permissions: null, signIn);
 
     public AccessToken IssueAdmin(Guid adminUserId, Guid sessionId, IReadOnlyCollection<string> permissions) =>
-        Issue(IdentityClaims.AdminAudience, IdentityClaims.AdminActor, adminUserId, sessionId, permissions);
+        Issue(IdentityClaims.AdminAudience, IdentityClaims.AdminActor, adminUserId, sessionId, permissions, signIn: null);
 
-    private AccessToken Issue(string audience, string actorKind, Guid subject, Guid sessionId, IReadOnlyCollection<string>? permissions)
+    private AccessToken Issue(
+        string audience, string actorKind, Guid subject, Guid sessionId, IReadOnlyCollection<string>? permissions, CustomerSignInMethod? signIn)
     {
         var settings = options.Value;
         var now = timeProvider.GetUtcNow();
@@ -33,6 +34,13 @@ internal sealed class AccessTokenIssuer(JwtSigningKeyProvider keys, IOptions<Jwt
         if (permissions is { Count: > 0 })
         {
             claims[IdentityClaims.Permission] = permissions.ToArray();
+        }
+
+        if (signIn is { } method)
+        {
+            // RFC 8176 "amr" is always an array; "auth_time" is a NumericDate (D-055).
+            claims[IdentityClaims.AuthMethods] = new[] { method == CustomerSignInMethod.Otp ? IdentityClaims.OtpMethod : IdentityClaims.PasswordMethod };
+            claims[IdentityClaims.AuthTime] = now.ToUnixTimeSeconds();
         }
 
         var token = Handler.CreateToken(new SecurityTokenDescriptor

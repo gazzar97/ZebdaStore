@@ -1,4 +1,5 @@
 using FluentValidation;
+using Zebda.Application.Identity.Auth;
 using Zebda.Domain.Identity;
 
 namespace Zebda.Application.Identity.Profile;
@@ -66,6 +67,19 @@ public sealed class AddressRequestValidator : AbstractValidator<AddressRequest>
     private void Optional(System.Linq.Expressions.Expression<Func<AddressRequest, string?>> field, int maxLength, string name) =>
         RuleFor(field)
             .Must(value => value is null || value.Trim().Length <= maxLength).WithMessage($"{name} يجب ألا يزيد عن {maxLength} حرفاً");
+}
+
+public sealed class SetMyPasswordRequestValidator : AbstractValidator<SetMyPasswordRequest>
+{
+    public SetMyPasswordRequestValidator()
+    {
+        RuleFor(r => r.NewPassword)
+            .Must(password => password is { Length: >= CustomerPassword.MinLength and <= CustomerPassword.MaxLength })
+            .WithMessage("كلمة المرور يجب أن تكون من 8 إلى 128 حرفاً");
+        RuleFor(r => r.CurrentPassword)
+            .MaximumLength(CustomerPassword.MaxLength).WithMessage("كلمة المرور طويلة جداً")
+            .When(r => r.CurrentPassword is not null);
+    }
 }
 
 public sealed class RegisterDeviceRequestValidator : AbstractValidator<RegisterDeviceRequest>

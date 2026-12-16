@@ -11,7 +11,9 @@ import 'package:zebda_app/core/platform/app_platform.dart';
 import 'package:zebda_app/features/auth/data/token_refresher.dart';
 import 'package:zebda_app/features/auth/domain/auth_state.dart';
 import 'package:zebda_app/features/auth/presentation/auth_controller.dart';
+import 'package:zebda_app/features/auth/presentation/create_password_screen.dart';
 import 'package:zebda_app/features/auth/presentation/otp_screen.dart';
+import 'package:zebda_app/features/auth/presentation/password_login_screen.dart';
 import 'package:zebda_app/features/auth/presentation/phone_entry_screen.dart';
 import 'package:zebda_app/features/cart/presentation/cart_screen.dart';
 import 'package:zebda_app/features/catalog/presentation/home_screen.dart';
@@ -38,6 +40,8 @@ void main() {
     auth = MockAuthRepository();
     profile = MockProfileRepository();
     tokens = InMemoryTokenStore();
+    // Journeys through M02 take the OTP branch (no password yet).
+    when(() => auth.loginOptions(any())).thenAnswer((_) async => false);
   });
 
   testWidgets('journey: login -> OTP -> complete profile -> home -> account', (
@@ -624,6 +628,263 @@ void main() {
       await tester.ensureVisible(logout);
       await tester.pumpAndSettle();
       expect(tester.widget<ListTile>(logout).enabled, isTrue);
+    });
+
+    group('OTP then password (P1.9)', () {
+      void verifyOtpWithoutPassword({required bool complete}) =>
+          when(
+            () => auth.verifyOtp(
+              challengeId: any(named: 'challengeId'),
+              code: any(named: 'code'),
+              deviceId: any(named: 'deviceId'),
+              platform: any(named: 'platform'),
+            ),
+          ).thenAnswer(
+            (_) async => testSession(
+              profileComplete: complete,
+              fullName: complete ? 'أحمد علي' : null,
+              passwordSet: false,
+              isNew: !complete,
+            ),
+          );
+
+      void stubSetPassword() =>
+          when(() => auth.setPassword(newPassword: any(named: 'newPassword')))
+              .thenAnswer((_) async {});
+
+      Future<void> savePassword(WidgetTester tester, String password) async {
+        expect(find.byType(CreatePasswordScreen), findsOneWidget);
+        await tester.enterText(
+          find.byKey(const Key('create-password-new')),
+          password,
+        );
+        await tester.enterText(
+          find.byKey(const Key('create-password-confirm')),
+          password,
+        );
+        await tester.pump();
+        await tester.tap(find.byKey(const Key('create-password-submit')));
+        await tester.pumpAndSettle();
+      }
+
+      final pendingAdd = Uri.encodeQueryComponent(
+        '/products/p-1?addToCart=v-2',
+      );
+
+      testWidgets('new customer: OTP -> create password -> M04 -> M08 with '
+          'the pending add applied once (AC 21, 29)', (tester) async {
+        verifyOtpWithoutPassword(complete: false);
+        stubSetPassword();
+        when(() => profile.updateMe(fullName: 'منى', email: ''))
+            .thenAnswer((_) async => testMe(fullName: 'منى'));
+        final container = await guestColdStart(tester);
+
+        await addAsGuest(tester, container);
+        await logIn(tester);
+
+        verify(() => auth.loginOptions('0100')).called(1);
+        // The login prompt was pushed: the pushed-top hook applies the guard.
+        expect(currentLocation(container), '/create-password?from=$pendingAdd');
+        expect(find.text('اعمل كلمة مرور'), findsOneWidget);
+        verifyNever(() => cart.getCart());
+
+        await savePassword(tester, 'abc12345');
+
+        verify(() => auth.setPassword(newPassword: 'abc12345')).called(1);
+        expect(find.byType(CompleteProfileScreen), findsOneWidget);
+        expect(
+          currentLocation(container),
+          '/complete-profile?from=$pendingAdd',
+        );
+
+        await tester.enterText(
+          find.byKey(const Key('profile-full-name')),
+          'منى',
+        );
+        await tester.pump();
+        await tester.tap(find.byKey(const Key('profile-submit')));
+        await tester.pumpAndSettle();
+
+        expectAddedOnce(tester, container);
+      });
+
+      testWidgets('pushed login prompt over Home: OTP without password -> '
+          '/create-password?from=%2Fcart -> /cart (AC 29)', (tester) async {
+        verifyOtpWithoutPassword(complete: true);
+        stubSetPassword();
+        final container = await guestColdStart(tester);
+
+        await tester.tap(find.byKey(const Key('nav-cart')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('login-prompt-login')));
+        await tester.pumpAndSettle();
+        expect(currentLocation(container), '/login?from=%2Fcart');
+        await logIn(tester);
+
+        expect(currentLocation(container), '/create-password?from=%2Fcart');
+        await savePassword(tester, 'abc12345');
+
+        expect(currentLocation(container), AppRoutes.cart);
+        expect(find.byType(CartScreen), findsOneWidget);
+      });
+
+      testWidgets('existing customer without password (complete profile): '
+          'OTP -> create password -> from, no M04 (AC 22)', (tester) async {
+        verifyOtpWithoutPassword(complete: true);
+        stubSetPassword();
+        final container = await guestColdStart(tester);
+
+        container.read(routerProvider).go(AppRoutes.cart);
+        await tester.pumpAndSettle();
+        await logIn(tester);
+
+        expect(currentLocation(container), '/create-password?from=%2Fcart');
+        await savePassword(tester, 'abc12345');
+
+        expect(find.byType(CompleteProfileScreen), findsNothing);
+        expect(currentLocation(container), AppRoutes.cart);
+      });
+
+      testWidgets('password sign-in: M02a (no OTP request), typed number LTR, '
+          'lands on from (AC 23)', (tester) async {
+        when(() => auth.loginOptions(any())).thenAnswer((_) async => true);
+        when(
+          () => auth.passwordLogin(
+            phone: '0100 123',
+            password: 'secret-1',
+            deviceId: 'device-1',
+            platform: AppPlatform.android,
+          ),
+        ).thenAnswer((_) async => testSession(profileComplete: true));
+        final container = await guestColdStart(tester);
+
+        container.read(routerProvider).go(AppRoutes.cart);
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byKey(const Key('phone-field')),
+          '0100 123',
+        );
+        await tester.pump();
+        await tester.tap(find.byKey(const Key('phone-submit')));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(PasswordLoginScreen), findsOneWidget);
+        expect(currentLocation(container), '/login/password?from=%2Fcart');
+        final phone = tester.widget<Text>(
+          find.byKey(const Key('password-phone')),
+        );
+        expect(phone.data, '0100 123');
+        expect(phone.textDirection, TextDirection.ltr);
+        verifyNever(() => auth.requestOtp(any()));
+
+        await tester.enterText(
+          find.byKey(const Key('password-field')),
+          'secret-1',
+        );
+        await tester.pump();
+        await tester.tap(find.byKey(const Key('password-submit')));
+        await tester.pumpAndSettle();
+
+        expect(currentLocation(container), AppRoutes.cart);
+        expect(find.byType(CartScreen), findsOneWidget);
+      });
+
+      testWidgets('forgot password: M02a -> OTP for the same number -> M03a '
+          'reset mode -> save without current password -> from (AC 25)', (
+        tester,
+      ) async {
+        when(() => auth.loginOptions(any())).thenAnswer((_) async => true);
+        when(
+          () => auth.verifyOtp(
+            challengeId: any(named: 'challengeId'),
+            code: any(named: 'code'),
+            deviceId: any(named: 'deviceId'),
+            platform: any(named: 'platform'),
+          ),
+        ).thenAnswer(
+          (_) async => testSession(profileComplete: true, fullName: 'منى'),
+        );
+        stubSetPassword();
+        final container = await guestColdStart(tester);
+
+        container.read(routerProvider).go(AppRoutes.cart);
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byKey(const Key('phone-field')), '0100');
+        await tester.pump();
+        await tester.tap(find.byKey(const Key('phone-submit')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('password-forgot')));
+        await tester.pumpAndSettle();
+
+        verify(() => auth.requestOtp('0100')).called(1);
+        expect(find.byType(OtpScreen), findsOneWidget);
+        expect(currentLocation(container), '/login/otp?from=%2Fcart');
+        await tester.enterText(find.byKey(const Key('otp-field')), '123456');
+        await tester.pumpAndSettle();
+
+        expect(currentLocation(container), '/create-password?from=%2Fcart');
+        expect(find.text('اعمل كلمة مرور جديدة'), findsOneWidget);
+        await savePassword(tester, 'new-pass-1');
+
+        verify(() => auth.setPassword(newPassword: 'new-pass-1')).called(1);
+        expect(currentLocation(container), AppRoutes.cart);
+        final state = container.read(authControllerProvider) as Authenticated;
+        expect(state.passwordResetPending, isFalse);
+        expect(state.isCustomer, isTrue);
+      });
+    });
+
+    testWidgets('restart with GET /me passwordSet false: M01 -> create '
+        'password -> M04 (AC 28)', (tester) async {
+      when(() => auth.setPassword(newPassword: any(named: 'newPassword')))
+          .thenAnswer((_) async {});
+      stubSignedIn(profile, me: testMe(fullName: null, passwordSet: false));
+      final container = await pumpZebdaApp(
+        tester,
+        authRepository: auth,
+        profileRepository: profile,
+        tokenStore: InMemoryTokenStore(accessToken: 'a', refreshToken: 'r'),
+        catalogRepository: catalog,
+        cartRepository: cart,
+      );
+      await tester.pumpAndSettle();
+
+      expect(currentLocation(container), '/create-password');
+      expect(find.byType(CreatePasswordScreen), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const Key('create-password-new')),
+        'p1',
+      );
+      await tester.enterText(
+        find.byKey(const Key('create-password-confirm')),
+        'p1',
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('create-password-submit')));
+      await tester.pumpAndSettle();
+
+      expect(currentLocation(container), '/complete-profile');
+      expect(find.byType(CompleteProfileScreen), findsOneWidget);
+    });
+
+    testWidgets('restart with a deep link and passwordSet false keeps the '
+        'destination through M03a (AC 28)', (tester) async {
+      stubSignedIn(profile, me: testMe(passwordSet: false));
+      final container = await pumpZebdaApp(
+        tester,
+        authRepository: auth,
+        profileRepository: profile,
+        tokenStore: InMemoryTokenStore(accessToken: 'a', refreshToken: 'r'),
+        catalogRepository: catalog,
+        cartRepository: cart,
+        location: AppRoutes.joinPath('ABC'),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        currentLocation(container),
+        '/create-password?from=${Uri.encodeQueryComponent('/g/ABC')}',
+      );
     });
   });
 

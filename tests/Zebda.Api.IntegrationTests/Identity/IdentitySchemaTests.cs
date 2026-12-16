@@ -19,6 +19,8 @@ public class IdentitySchemaTests(ZebdaApiFactory factory)
                 "id uuid NO", "phone_e164 text NO", "full_name text YES", "email text YES", "status text NO",
                 $"first_delivered_order_at {Tz} YES", "signup_channel text NO", "blocked_reason text YES",
                 $"deletion_requested_at {Tz} YES", $"created_at {Tz} NO", $"updated_at {Tz} NO",
+                "is_verified boolean NO", $"verified_at {Tz} YES", "password_hash text YES", $"password_set_at {Tz} YES",
+                "failed_login_count integer NO", $"lockout_until {Tz} YES",
             ]
         },
         {
@@ -101,10 +103,12 @@ public class IdentitySchemaTests(ZebdaApiFactory factory)
         var defaults = await factory.QueryAsync(
             """
             SELECT table_name || '.' || column_name || '=' || column_default FROM information_schema.columns
-            WHERE table_schema = 'identity' AND column_name IN ('attempts', 'failed_login_count')
+            WHERE table_schema = 'identity' AND column_name IN ('attempts', 'failed_login_count', 'is_verified')
             """,
             r => r.GetString(0));
-        defaults.ShouldBe(["otp_challenges.attempts=0", "admin_users.failed_login_count=0"], ignoreOrder: true);
+        defaults.ShouldBe(
+            ["otp_challenges.attempts=0", "admin_users.failed_login_count=0", "customers.failed_login_count=0", "customers.is_verified=false"],
+            ignoreOrder: true);
     }
 
     [Fact]
@@ -120,7 +124,10 @@ public class IdentitySchemaTests(ZebdaApiFactory factory)
             .ToDictionary(c => c.Name, c => c.Definition);
 
         checks.Keys.ShouldBe(
-            ["ck_customers_status", "ck_customers_signup_channel", "ck_customer_addresses_coordinates", "ck_customer_devices_platform"],
+            [
+                "ck_customers_status", "ck_customers_signup_channel", "ck_customers_verified", "ck_customers_password_set",
+                "ck_customer_addresses_coordinates", "ck_customer_devices_platform",
+            ],
             ignoreOrder: true);
         foreach (var value in new[] { "Active", "Blocked", "PendingDeletion", "Deleted" })
         {
@@ -131,6 +138,8 @@ public class IdentitySchemaTests(ZebdaApiFactory factory)
         checks["ck_customers_signup_channel"].ShouldContain("'Web'");
         checks["ck_customer_devices_platform"].ShouldContain("'iOS'");
         checks["ck_customer_addresses_coordinates"].ShouldContain("latitude IS NULL");
+        checks["ck_customers_verified"].ShouldBe("CHECK ((is_verified = (verified_at IS NOT NULL)))");
+        checks["ck_customers_password_set"].ShouldBe("CHECK (((password_hash IS NULL) = (password_set_at IS NULL)))");
     }
 
     [Fact]

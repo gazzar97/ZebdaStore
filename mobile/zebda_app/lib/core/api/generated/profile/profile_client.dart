@@ -22,6 +22,7 @@ import 'models/address_request.dart' show AddressRequest;
 import 'models/address_response.dart' show AddressResponse;
 import 'models/me_response.dart' show MeResponse;
 import 'models/register_device_request.dart' show RegisterDeviceRequest;
+import 'models/set_my_password_request.dart' show SetMyPasswordRequest;
 import 'models/update_me_request.dart' show UpdateMeRequest;
 
 part 'profile_client.g.dart';
@@ -255,6 +256,66 @@ abstract class ProfileClient {
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
+  });
+  Future<void> _setMyPasswordWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"Customer": []},
+      ],
+      "openapi.securitySchemes": {
+        "Customer": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "JWT",
+          "description": "رمز دخول العميل (zebda-customer)",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required SetMyPasswordRequest body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "PUT",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+    );
+    await _transport.request<dynamic>(
+      "/api/v1/me/password",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+  }
+
+  /// إنشاء أو تغيير كلمة المرور
+  @PUT('/api/v1/me/password')
+  @Headers({'Content-Type': 'application/json'})
+  Future<void> setMyPassword({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"Customer": []},
+      ],
+      "openapi.securitySchemes": {
+        "Customer": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "JWT",
+          "description": "رمز دخول العميل (zebda-customer)",
+        },
+      },
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+    @Body() required SetMyPasswordRequest body,
   });
 
   /// عناويني
@@ -596,6 +657,40 @@ class _ProfileClientWithOptions extends _ProfileClient {
             extra: extra,
             cancelToken: cancelToken,
             options: options,
+          );
+  }
+
+  @override
+  Future<void> setMyPassword({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"Customer": []},
+      ],
+      "openapi.securitySchemes": {
+        "Customer": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "JWT",
+          "description": "رمز دخول العميل (zebda-customer)",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required SetMyPasswordRequest body,
+  }) {
+    return options == null
+        ? super.setMyPassword(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            body: body,
+          )
+        : _setMyPasswordWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            body: body,
           );
   }
 

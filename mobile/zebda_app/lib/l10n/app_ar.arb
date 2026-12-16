@@ -74,7 +74,7 @@
   "@phoneTitle": {
     "description": "App bar title of the phone entry screen (M02)."
   },
-  "phoneHeadline": "أدخل رقم موبايلك وهنبعتلك رمز تحقق",
+  "phoneHeadline": "أدخل رقم موبايلك عشان تسجّل دخولك",
   "@phoneHeadline": {
     "description": "Headline above the phone field on M02."
   },
@@ -86,9 +86,69 @@
   "@phoneFieldHint": {
     "description": "Hint inside the phone field on M02 (Egyptian mobile format, shown LTR)."
   },
-  "phoneSendCode": "إرسال الرمز",
-  "@phoneSendCode": {
-    "description": "M02 button that calls POST /auth/otp/request."
+  "phoneContinue": "متابعة",
+  "@phoneContinue": {
+    "description": "M02 button: asks the API which sign-in method the number uses (POST /auth/login/options), then opens M02a (password) or M03 (OTP)."
+  },
+  "passwordHeadline": "أدخل كلمة المرور",
+  "@passwordHeadline": {
+    "description": "Headline of the password sign-in screen (M02a)."
+  },
+  "passwordLabel": "كلمة المرور",
+  "@passwordLabel": {
+    "description": "Label of the password field on M02a and app bar title of the create-password screen (M03a)."
+  },
+  "passwordLoginAction": "دخول",
+  "@passwordLoginAction": {
+    "description": "M02a button that signs in with phone + password (POST /auth/password/login)."
+  },
+  "forgotPassword": "نسيت كلمة المرور؟",
+  "@forgotPassword": {
+    "description": "M02a link: requests an OTP for the same number to reset the password."
+  },
+  "showPassword": "إظهار كلمة المرور",
+  "@showPassword": {
+    "description": "Tooltip and semantics label of the password visibility toggle while the password is hidden."
+  },
+  "hidePassword": "إخفاء كلمة المرور",
+  "@hidePassword": {
+    "description": "Tooltip and semantics label of the password visibility toggle while the password is visible."
+  },
+  "createPasswordTitle": "اعمل كلمة مرور",
+  "@createPasswordTitle": {
+    "description": "M03a headline after the first OTP sign-in (no password yet)."
+  },
+  "resetPasswordTitle": "اعمل كلمة مرور جديدة",
+  "@resetPasswordTitle": {
+    "description": "M03a headline in reset mode (after forgot password)."
+  },
+  "createPasswordMessage": "هتستخدمها المرة الجاية لما تسجّل دخولك بدل رمز التحقق.",
+  "@createPasswordMessage": {
+    "description": "M03a explanation under the headline."
+  },
+  "newPasswordLabel": "كلمة المرور الجديدة",
+  "@newPasswordLabel": {
+    "description": "Label of the new-password field on M03a."
+  },
+  "confirmPasswordLabel": "تأكيد كلمة المرور",
+  "@confirmPasswordLabel": {
+    "description": "Label of the confirm-password field on M03a."
+  },
+  "passwordHint": "8 حروف أو أرقام على الأقل",
+  "@passwordHint": {
+    "description": "Helper text under the new-password field on M03a (the length rule itself is the API's)."
+  },
+  "passwordMismatch": "كلمة المرور وتأكيدها مش متطابقين",
+  "@passwordMismatch": {
+    "description": "M03a error when the confirmation differs from the new password (the only client-side check)."
+  },
+  "savePassword": "حفظ كلمة المرور",
+  "@savePassword": {
+    "description": "M03a button that saves the password (PUT /me/password)."
+  },
+  "passwordSaved": "تم حفظ كلمة المرور",
+  "@passwordSaved": {
+    "description": "Snackbar after the password was saved on M03a."
   },
   "phoneConsent": "بالمتابعة، أنت توافق على الشروط والأحكام وسياسة الخصوصية",
   "@phoneConsent": {

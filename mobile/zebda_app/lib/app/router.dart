@@ -4,7 +4,9 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../features/auth/domain/auth_state.dart';
 import '../features/auth/presentation/auth_controller.dart';
+import '../features/auth/presentation/create_password_screen.dart';
 import '../features/auth/presentation/otp_screen.dart';
+import '../features/auth/presentation/password_login_screen.dart';
 import '../features/auth/presentation/phone_entry_screen.dart';
 import '../features/auth/presentation/splash_screen.dart';
 import '../features/cart/presentation/cart_screen.dart';
@@ -60,7 +62,19 @@ GoRouter router(Ref ref) {
         ),
         routes: [
           GoRoute(path: 'otp', builder: (context, state) => const OtpScreen()),
+          GoRoute(
+            path: 'password',
+            builder: (context, state) => PasswordLoginScreen(
+              from: state.uri.queryParameters[AppRoutes.fromParam],
+            ),
+          ),
         ],
+      ),
+      GoRoute(
+        path: AppRoutes.createPassword,
+        builder: (context, state) => CreatePasswordScreen(
+          from: state.uri.queryParameters[AppRoutes.fromParam],
+        ),
       ),
       GoRoute(
         path: AppRoutes.completeProfile,
@@ -182,7 +196,8 @@ GoRouter router(Ref ref) {
 /// pushes `/login?from=X` over the screen the guest was on (so back returns
 /// there), and M22 pushes the address screens; when the session changes
 /// there, the same rules must apply to what is on top: `/login/otp?from=X`
-/// leaves for `X` (or M04), a customer-only screen leaves for guest Home.
+/// or `/login/password?from=X` leaves for `X` (or M03a/M04), a
+/// customer-only screen leaves for guest Home.
 void _redirectPushedTop(GoRouter router, AuthState state, Uri top) {
   final target = authRedirect(state, top);
   if (target != null) {

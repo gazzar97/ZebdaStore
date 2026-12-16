@@ -32,6 +32,25 @@ public static class ProfileEndpoints
             .Produces<MeResponse>()
             .ProducesCustomerProblems();
 
+        me.MapPut("/password", async (
+                SetMyPasswordRequest request,
+                HttpContext http,
+                ICommandHandler<SetMyPasswordCommand, Result> handler,
+                CancellationToken cancellationToken) =>
+            {
+                var command = new SetMyPasswordCommand(
+                    http.User.GetSubjectId()!.Value, http.User.GetSessionId()!.Value, http.User.GetOtpSignInTime(), request);
+                return (await handler.HandleAsync(command, cancellationToken)).ToHttpResult();
+            })
+            .WithName("SetMyPassword")
+            .WithSummary("إنشاء أو تغيير كلمة المرور")
+            .RequireCustomer(requireCompleteProfile: false)
+            .WithValidation<SetMyPasswordRequest>()
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesCustomerProblems()
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests);
+
         me.MapDelete("/", async (HttpContext http, ICommandHandler<DeleteMeCommand, Result> handler, CancellationToken cancellationToken) =>
                 (await handler.HandleAsync(new DeleteMeCommand(http.User.GetSubjectId()!.Value), cancellationToken))
                     .ToHttpResult(() => TypedResults.Accepted((string?)null)))

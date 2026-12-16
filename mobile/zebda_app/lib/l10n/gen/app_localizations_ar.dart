@@ -63,7 +63,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get phoneTitle => 'تسجيل الدخول';
 
   @override
-  String get phoneHeadline => 'أدخل رقم موبايلك وهنبعتلك رمز تحقق';
+  String get phoneHeadline => 'أدخل رقم موبايلك عشان تسجّل دخولك';
 
   @override
   String get phoneFieldLabel => 'رقم الموبايل';
@@ -72,7 +72,53 @@ class AppLocalizationsAr extends AppLocalizations {
   String get phoneFieldHint => '01xxxxxxxxx';
 
   @override
-  String get phoneSendCode => 'إرسال الرمز';
+  String get phoneContinue => 'متابعة';
+
+  @override
+  String get passwordHeadline => 'أدخل كلمة المرور';
+
+  @override
+  String get passwordLabel => 'كلمة المرور';
+
+  @override
+  String get passwordLoginAction => 'دخول';
+
+  @override
+  String get forgotPassword => 'نسيت كلمة المرور؟';
+
+  @override
+  String get showPassword => 'إظهار كلمة المرور';
+
+  @override
+  String get hidePassword => 'إخفاء كلمة المرور';
+
+  @override
+  String get createPasswordTitle => 'اعمل كلمة مرور';
+
+  @override
+  String get resetPasswordTitle => 'اعمل كلمة مرور جديدة';
+
+  @override
+  String get createPasswordMessage =>
+      'هتستخدمها المرة الجاية لما تسجّل دخولك بدل رمز التحقق.';
+
+  @override
+  String get newPasswordLabel => 'كلمة المرور الجديدة';
+
+  @override
+  String get confirmPasswordLabel => 'تأكيد كلمة المرور';
+
+  @override
+  String get passwordHint => '8 حروف أو أرقام على الأقل';
+
+  @override
+  String get passwordMismatch => 'كلمة المرور وتأكيدها مش متطابقين';
+
+  @override
+  String get savePassword => 'حفظ كلمة المرور';
+
+  @override
+  String get passwordSaved => 'تم حفظ كلمة المرور';
 
   @override
   String get phoneConsent =>

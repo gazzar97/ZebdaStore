@@ -34,6 +34,8 @@ void main() {
     auth = MockAuthRepository();
     profile = MockProfileRepository();
     tokens = InMemoryTokenStore();
+    // Journeys through M02 take the OTP branch (no password yet).
+    when(() => auth.loginOptions(any())).thenAnswer((_) async => false);
     ticker = FakeTicker();
     when(() => auth.requestOtp(any()))
         .thenAnswer((_) async => testChallenge(resendAfterSeconds: 3));
@@ -343,7 +345,7 @@ void main() {
       location: AppRoutes.otp,
     );
     await tester.pumpAndSettle();
-    expect(container.read(loginFlowControllerProvider), isNull);
+    expect(container.read(loginFlowControllerProvider).challenge, isNull);
     expect(find.byKey(const Key('otp-no-challenge')), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('otp-change-number')));

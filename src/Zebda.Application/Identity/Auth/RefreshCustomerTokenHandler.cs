@@ -72,7 +72,7 @@ internal sealed partial class RefreshCustomerTokenHandler(
             access.ExpiresAt.UtcDateTime,
             refreshToken,
             next.ExpiresAt.UtcDateTime,
-            new AuthCustomer(customer.Id, customer.FullName, customer.ProfileComplete, IsNew: false));
+            new AuthCustomer(customer.Id, customer.FullName, customer.ProfileComplete, IsNew: false, customer.PasswordSet));
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Refresh token reuse detected; family {FamilyId} revoked")]

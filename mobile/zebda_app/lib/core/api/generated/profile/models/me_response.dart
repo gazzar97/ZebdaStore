@@ -23,6 +23,9 @@ class const MeResponse({
   @JsonKey(required: true, disallowNullValue: true)
   required final bool profileComplete,
 
+  @JsonKey(required: true, disallowNullValue: true)
+  required final bool passwordSet,
+
   @JsonKey(
     required: true,
     disallowNullValue: true,
@@ -44,6 +47,7 @@ class const MeResponse({
     "fullName",
     "email",
     "profileComplete",
+    "passwordSet",
     "createdAt",
   };
 

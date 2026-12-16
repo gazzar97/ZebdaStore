@@ -8,6 +8,9 @@ import 'package:retrofit/retrofit.dart'
     show RestApi, Extras, CancelRequest, POST, ParseErrorLogger, Body, Headers;
 
 import 'models/customer_auth_response.dart' show CustomerAuthResponse;
+import 'models/login_options_request.dart' show LoginOptionsRequest;
+import 'models/login_options_response.dart' show LoginOptionsResponse;
+import 'models/password_login_request.dart' show PasswordLoginRequest;
 import 'models/refresh_token_request.dart' show RefreshTokenRequest;
 import 'models/request_otp_request.dart' show RequestOtpRequest;
 import 'models/request_otp_response.dart' show RequestOtpResponse;
@@ -94,6 +97,78 @@ abstract class AuthClient {
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
     @Body() required VerifyOtpRequest body,
+  });
+  Future<LoginOptionsResponse> _getLoginOptionsWithOptions({
+    Map<String, Object?> extra = const {},
+    CancelToken? cancelToken,
+    Options? options,
+    required LoginOptionsRequest body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/auth/login/options",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return LoginOptionsResponse.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// طرق تسجيل الدخول المتاحة لرقم الموبايل
+  @POST('/api/v1/auth/login/options')
+  @Headers({'Content-Type': 'application/json'})
+  Future<LoginOptionsResponse> getLoginOptions({
+    @Extras() Map<String, Object?> extra = const {},
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+    @Body() required LoginOptionsRequest body,
+  });
+  Future<CustomerAuthResponse> _passwordLoginWithOptions({
+    Map<String, Object?> extra = const {},
+    CancelToken? cancelToken,
+    Options? options,
+    required PasswordLoginRequest body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/auth/password/login",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return CustomerAuthResponse.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// تسجيل الدخول بكلمة المرور
+  @POST('/api/v1/auth/password/login')
+  @Headers({'Content-Type': 'application/json'})
+  Future<CustomerAuthResponse> passwordLogin({
+    @Extras() Map<String, Object?> extra = const {},
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+    @Body() required PasswordLoginRequest body,
   });
   Future<CustomerAuthResponse> _refreshTokenWithOptions({
     Map<String, Object?> extra = const {},
@@ -223,6 +298,50 @@ class _AuthClientWithOptions extends _AuthClient {
             body: body,
           )
         : _verifyOtpWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            body: body,
+          );
+  }
+
+  @override
+  Future<LoginOptionsResponse> getLoginOptions({
+    Map<String, Object?> extra = const {},
+    CancelToken? cancelToken,
+    Options? options,
+    required LoginOptionsRequest body,
+  }) {
+    return options == null
+        ? super.getLoginOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            body: body,
+          )
+        : _getLoginOptionsWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            body: body,
+          );
+  }
+
+  @override
+  Future<CustomerAuthResponse> passwordLogin({
+    Map<String, Object?> extra = const {},
+    CancelToken? cancelToken,
+    Options? options,
+    required PasswordLoginRequest body,
+  }) {
+    return options == null
+        ? super.passwordLogin(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            body: body,
+          )
+        : _passwordLoginWithOptions(
             extra: extra,
             cancelToken: cancelToken,
             options: options,

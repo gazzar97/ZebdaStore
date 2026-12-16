@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using Zebda.Application.Identity.Abstractions;
 using Zebda.Application.Identity.Contracts;
@@ -68,6 +69,32 @@ public static class AccessEndpointExtensions
     /// <summary>The <c>sid</c> claim (refresh-token family) as a GUID.</summary>
     public static Guid? GetSessionId(this ClaimsPrincipal user) =>
         Guid.TryParse(user?.FindFirstValue(IdentityClaims.SessionId), out var id) ? id : null;
+
+    /// <summary>
+    /// The <c>auth_time</c> of a token returned by OTP verify (some <c>amr</c> claim equals <c>otp</c>), else <c>null</c>
+    /// (password sign-in, refreshed tokens, missing or malformed claims; D-055).
+    /// </summary>
+    public static DateTimeOffset? GetOtpSignInTime(this ClaimsPrincipal user)
+    {
+        if (user is null || !user.FindAll(IdentityClaims.AuthMethods).Any(c => string.Equals(c.Value, IdentityClaims.OtpMethod, StringComparison.Ordinal)))
+        {
+            return null;
+        }
+
+        if (!long.TryParse(user.FindFirstValue(IdentityClaims.AuthTime), NumberStyles.None, CultureInfo.InvariantCulture, out var seconds))
+        {
+            return null;
+        }
+
+        try
+        {
+            return DateTimeOffset.FromUnixTimeSeconds(seconds);
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            return null;
+        }
+    }
 
     internal static IResult ToProblem(this AccessCheck check) => check switch
     {

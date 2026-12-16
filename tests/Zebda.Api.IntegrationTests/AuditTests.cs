@@ -83,6 +83,37 @@ public class AuditTests(ZebdaApiFactory factory)
     }
 
     [Fact]
+    public async Task AdminSaveOfACustomerWithAPassword_NeverWritesThePasswordHash()
+    {
+        // AUTH (D-055) AC 18.
+        var session = await factory.SignInCustomerWithPasswordAsync("Audit-Pass-1");
+        var options = new DbContextOptionsBuilder<ZebdaDbContext>();
+        ZebdaDbContext.ConfigureNpgsql(options, factory.ConnectionString);
+        options.AddInterceptors(new AuditSaveChangesInterceptor(Actor(ActorKind.Admin, Guid.CreateVersion7()), TimeProvider.System));
+        string oldHash;
+        await using (var db = new ZebdaDbContext(options.Options))
+        {
+            var customer = await db.Customers.SingleAsync(c => c.Id == session.CustomerId, TestContext.Current.CancellationToken);
+            oldHash = customer.PasswordHash!;
+            customer.UpdateProfile("عميل التدقيق", null, DateTimeOffset.UtcNow);
+            customer.SetPassword("AQAAAAIAAYagAAAAEAuditNewHashValue", DateTimeOffset.UtcNow);
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        var logs = await LoadLogsAsync(session.CustomerId);
+
+        var update = logs.ShouldHaveSingleItem();
+        update.Action.ShouldBe("customer.update");
+        Json(update.After)["fullName"].GetString().ShouldBe("عميل التدقيق");
+        foreach (var json in new[] { update.Before!, update.After! })
+        {
+            Json(json).ShouldNotContainKey("passwordHash");
+            json.ShouldNotContain(oldHash);
+            json.ShouldNotContain("AuditNewHashValue");
+        }
+    }
+
+    [Fact]
     public async Task AdminWithoutId_Throws()
     {
         await using var db = CreateContext(Actor(ActorKind.Admin, null));

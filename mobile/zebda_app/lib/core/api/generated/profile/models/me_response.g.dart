@@ -15,9 +15,16 @@ MeResponse _$MeResponseFromJson(Map<String, dynamic> json) {
       'fullName',
       'email',
       'profileComplete',
+      'passwordSet',
       'createdAt',
     ],
-    disallowNullValues: const ['id', 'phone', 'profileComplete', 'createdAt'],
+    disallowNullValues: const [
+      'id',
+      'phone',
+      'profileComplete',
+      'passwordSet',
+      'createdAt',
+    ],
   );
   return MeResponse(
     id: json['id'] as String,
@@ -25,6 +32,7 @@ MeResponse _$MeResponseFromJson(Map<String, dynamic> json) {
     fullName: json['fullName'] as String?,
     email: json['email'] as String?,
     profileComplete: json['profileComplete'] as bool,
+    passwordSet: json['passwordSet'] as bool,
     createdAt: MeResponse._read_createdAt(json['createdAt']),
     additionalProperties:
         MeResponse._extras(json, 'additionalProperties') == null
@@ -42,5 +50,6 @@ Map<String, dynamic> _$MeResponseToJson(MeResponse instance) =>
       'fullName': instance.fullName,
       'email': instance.email,
       'profileComplete': instance.profileComplete,
+      'passwordSet': instance.passwordSet,
       'createdAt': ?MeResponse._write_createdAt(instance.createdAt),
     };

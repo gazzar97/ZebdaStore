@@ -85,6 +85,44 @@ public static class IdentityTestHelpers
         return session;
     }
 
+    public static Task<HttpResponseMessage> LoginOptionsAsync(this ZebdaApiFactory factory, string phone, string? ip = null) =>
+        factory.Client(ip: ip).PostAsJsonAsync("/api/v1/auth/login/options", new { phone }, Ct);
+
+    public static Task<HttpResponseMessage> PasswordLoginAsync(
+        this ZebdaApiFactory factory, string phone, string password, string? deviceId = null, string platform = "Android", string? ip = null) =>
+        factory.Client(ip: ip).PostAsJsonAsync(
+            "/api/v1/auth/password/login", new { phone, password, deviceId = deviceId ?? "device-" + Guid.NewGuid().ToString("N"), platform }, Ct);
+
+    public static Task<HttpResponseMessage> SetPasswordAsync(this ZebdaApiFactory factory, string accessToken, string newPassword, string? currentPassword = null) =>
+        factory.Client(accessToken).PutAsJsonAsync("/api/v1/me/password", new { newPassword, currentPassword }, Ct);
+
+    public static Task<HttpResponseMessage> RefreshCustomerAsync(this ZebdaApiFactory factory, string refreshToken, string deviceId) =>
+        factory.Client().PostAsJsonAsync("/api/v1/auth/token/refresh", new { refreshToken, deviceId }, Ct);
+
+    /// <summary>OTP sign-in followed by <c>PUT /me/password</c> (D-055).</summary>
+    public static async Task<CustomerSession> SignInCustomerWithPasswordAsync(this ZebdaApiFactory factory, string password, string? phone = null)
+    {
+        var session = await factory.SignInCustomerAsync(phone);
+        var response = await factory.SetPasswordAsync(session.AccessToken, password);
+        response.StatusCode.ShouldBe(HttpStatusCode.NoContent, await response.Content.ReadAsStringAsync(Ct));
+        return session;
+    }
+
+    /// <summary>Password login that must succeed; returns the session.</summary>
+    public static async Task<CustomerSession> PasswordSignInAsync(this ZebdaApiFactory factory, string phone, string password, string? deviceId = null)
+    {
+        deviceId ??= "device-" + Guid.NewGuid().ToString("N");
+        var response = await factory.PasswordLoginAsync(phone, password, deviceId);
+        response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
+        var body = await response.JsonAsync();
+        return new CustomerSession(
+            body.GetProperty("customer").GetProperty("id").GetGuid(),
+            phone,
+            deviceId,
+            body.GetProperty("accessToken").GetString()!,
+            body.GetProperty("refreshToken").GetString()!);
+    }
+
     public static async Task SetCustomerStatusAsync(this ZebdaApiFactory factory, Guid customerId, CustomerStatus status, DateTimeOffset? deletionRequestedAt = null)
     {
         await using var db = factory.CreateDbContext();

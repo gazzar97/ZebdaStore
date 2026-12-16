@@ -8,8 +8,15 @@ abstract final class AppRoutes {
   /// M02 phone entry.
   static const login = '/login';
 
-  /// M03 OTP entry (needs a challenge from M02).
+  /// M03 OTP entry (needs a challenge from M02 or M02a).
   static const otp = '/login/otp';
+
+  /// M02a password sign-in (needs the phone from M02).
+  static const loginPassword = '/login/password';
+
+  /// M03a create password (signed in without a password, or after
+  /// "forgot password"; D-055).
+  static const createPassword = '/create-password';
 
   /// M04 complete profile.
   static const completeProfile = '/complete-profile';

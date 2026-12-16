@@ -17,12 +17,14 @@ public static class ObservabilitySetup
     {
         ArgumentNullException.ThrowIfNull(builder);
 
-        // Sinks registered in DI as ILogEventSink (e.g. by tests) are picked up by ReadFrom.Services.
+        // Sinks registered in DI as ILogEventSink (e.g. by tests) are picked up by ReadFrom.Services. preserveStaticLogger keeps each
+        // host on its own logger: with the static Log.Logger, disposing one host (tests create several) silenced the others.
         builder.Services.AddSerilog((services, logger) => logger
             .ReadFrom.Configuration(builder.Configuration)
             .ReadFrom.Services(services)
             .Enrich.FromLogContext()
-            .WriteTo.Console(new RenderedCompactJsonFormatter()));
+            .WriteTo.Console(new RenderedCompactJsonFormatter()),
+            preserveStaticLogger: true);
 
         var telemetry = builder.Services.AddOpenTelemetry()
             .ConfigureResource(resource => resource.AddService("zebda-api"))

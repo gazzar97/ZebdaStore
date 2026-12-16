@@ -8,7 +8,7 @@ part of 'login_flow_controller.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// Holds the current [LoginChallenge] (`null` before M02 succeeds).
+/// Holds the current [LoginFlowState] (empty before M02 succeeds).
 ///
 /// Every method throws `ApiFailure` to the calling screen, which shows the
 /// server `title` and branches on `code`.
@@ -16,13 +16,13 @@ part of 'login_flow_controller.dart';
 @ProviderFor(LoginFlowController)
 final loginFlowControllerProvider = LoginFlowControllerProvider._();
 
-/// Holds the current [LoginChallenge] (`null` before M02 succeeds).
+/// Holds the current [LoginFlowState] (empty before M02 succeeds).
 ///
 /// Every method throws `ApiFailure` to the calling screen, which shows the
 /// server `title` and branches on `code`.
 final class LoginFlowControllerProvider
-    extends $NotifierProvider<LoginFlowController, LoginChallenge?> {
-  /// Holds the current [LoginChallenge] (`null` before M02 succeeds).
+    extends $NotifierProvider<LoginFlowController, LoginFlowState> {
+  /// Holds the current [LoginFlowState] (empty before M02 succeeds).
   ///
   /// Every method throws `ApiFailure` to the calling screen, which shows the
   /// server `title` and branches on `code`.
@@ -45,33 +45,33 @@ final class LoginFlowControllerProvider
   LoginFlowController create() => LoginFlowController();
 
   /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(LoginChallenge? value) {
+  Override overrideWithValue(LoginFlowState value) {
     return $ProviderOverride(
       origin: this,
-      providerOverride: $SyncValueProvider<LoginChallenge?>(value),
+      providerOverride: $SyncValueProvider<LoginFlowState>(value),
     );
   }
 }
 
 String _$loginFlowControllerHash() =>
-    r'a2afcaadfcffaafc223fb1cebef7fa9c8d703118';
+    r'f7d9582a98983140b8047d5b50dcbe81aa33426d';
 
-/// Holds the current [LoginChallenge] (`null` before M02 succeeds).
+/// Holds the current [LoginFlowState] (empty before M02 succeeds).
 ///
 /// Every method throws `ApiFailure` to the calling screen, which shows the
 /// server `title` and branches on `code`.
 
-abstract class _$LoginFlowController extends $Notifier<LoginChallenge?> {
-  LoginChallenge? build();
+abstract class _$LoginFlowController extends $Notifier<LoginFlowState> {
+  LoginFlowState build();
   @$mustCallSuper
   @override
   WhenComplete runBuild() {
-    final ref = this.ref as $Ref<LoginChallenge?, LoginChallenge?>;
+    final ref = this.ref as $Ref<LoginFlowState, LoginFlowState>;
     final element =
         ref.element
             as $ClassProviderElement<
-              AnyNotifier<LoginChallenge?, LoginChallenge?>,
-              LoginChallenge?,
+              AnyNotifier<LoginFlowState, LoginFlowState>,
+              LoginFlowState,
               Object?,
               Object?
             >;

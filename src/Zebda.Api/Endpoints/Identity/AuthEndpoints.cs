@@ -48,6 +48,34 @@ public static class AuthEndpoints
             .ProducesProblem(StatusCodes.Status422UnprocessableEntity)
             .ProducesProblem(StatusCodes.Status429TooManyRequests);
 
+        auth.MapPost("/login/options", async (
+                LoginOptionsRequest request,
+                IQueryHandler<LoginOptionsRequest, Result<LoginOptionsResponse>> handler,
+                CancellationToken cancellationToken) =>
+                (await handler.HandleAsync(request, cancellationToken)).ToHttpResult())
+            .WithName("GetLoginOptions")
+            .WithSummary("طرق تسجيل الدخول المتاحة لرقم الموبايل")
+            .AllowAnonymous()
+            .RequireRateLimiting(RateLimitPolicies.LoginOptions)
+            .WithValidation<LoginOptionsRequest>()
+            .Produces<LoginOptionsResponse>()
+            .ProducesProblem(StatusCodes.Status429TooManyRequests);
+
+        auth.MapPost("/password/login", async (
+                PasswordLoginRequest request,
+                ICommandHandler<PasswordLoginRequest, Result<CustomerAuthResponse>> handler,
+                CancellationToken cancellationToken) =>
+                (await handler.HandleAsync(request, cancellationToken)).ToHttpResult())
+            .WithName("PasswordLogin")
+            .WithSummary("تسجيل الدخول بكلمة المرور")
+            .AllowAnonymous()
+            .RequireRateLimiting(RateLimitPolicies.PasswordLogin)
+            .WithValidation<PasswordLoginRequest>()
+            .Produces<CustomerAuthResponse>()
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests);
+
         auth.MapPost("/token/refresh", async (
                 RefreshTokenRequest request,
                 ICommandHandler<RefreshTokenRequest, Result<CustomerAuthResponse>> handler,

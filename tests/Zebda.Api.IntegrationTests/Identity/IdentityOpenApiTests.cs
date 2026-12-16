@@ -11,6 +11,9 @@ public class IdentityOpenApiTests
         { "post", "/api/v1/auth/otp/request", "Auth", "RequestOtp", null },
         { "post", "/api/v1/auth/otp/verify", "Auth", "VerifyOtp", null },
         { "post", "/api/v1/auth/token/refresh", "Auth", "RefreshToken", null },
+        { "post", "/api/v1/auth/login/options", "Auth", "GetLoginOptions", null },
+        { "post", "/api/v1/auth/password/login", "Auth", "PasswordLogin", null },
+        { "put", "/api/v1/me/password", "Profile", "SetMyPassword", "Customer" },
         { "post", "/api/v1/auth/logout", "Auth", "Logout", "Customer" },
         { "get", "/api/v1/me", "Profile", "GetMe", "Customer" },
         { "put", "/api/v1/me", "Profile", "UpdateMe", "Customer" },
@@ -109,7 +112,7 @@ public class IdentityOpenApiTests
         platform.GetProperty("type").GetString().ShouldBe("string");
         platform.GetProperty("enum").EnumerateArray().Select(e => e.GetString()).ShouldBe(["Android", "iOS", "Web"]);
 
-        Required("AuthCustomer").ShouldBe(["id", "fullName", "profileComplete", "isNew"], ignoreOrder: true);
+        Required("AuthCustomer").ShouldBe(["id", "fullName", "profileComplete", "isNew", "passwordSet"], ignoreOrder: true);
         Required("MeResponse").ShouldContain("email");
         Nullable("MeResponse", "email").ShouldBeTrue();
         Nullable("MeResponse", "fullName").ShouldBeTrue();
@@ -123,6 +126,31 @@ public class IdentityOpenApiTests
         problem.TryGetProperty("code", out _).ShouldBeTrue();
         problem.TryGetProperty("traceId", out _).ShouldBeTrue();
     }
+
+    [Fact]
+    public void CustomerPassword_SchemasAndProblemStatuses_MatchTheContract()
+    {
+        // AUTH (D-055) AC 19.
+        foreach (var schema in new[] { "AuthCustomer", "MeResponse", "LoginOptionsResponse" })
+        {
+            Required(schema).ShouldContain("passwordSet", schema);
+            Schemas.GetProperty(schema).GetProperty("properties").GetProperty("passwordSet").GetProperty("type").GetString().ShouldBe("boolean");
+        }
+
+        Required("LoginOptionsRequest").ShouldBe(["phone"]);
+        Required("PasswordLoginRequest").ShouldBe(["phone", "password", "deviceId", "platform"], ignoreOrder: true);
+        Required("SetMyPasswordRequest").ShouldBe(["newPassword"]);
+        Nullable("SetMyPasswordRequest", "currentPassword").ShouldBeTrue();
+        Nullable("SetMyPasswordRequest", "newPassword").ShouldBeFalse();
+
+        Statuses("post", "/api/v1/auth/login/options").ShouldBe(["200", "400", "429"], ignoreOrder: true);
+        Statuses("post", "/api/v1/auth/password/login").ShouldBe(["200", "400", "401", "403", "429"], ignoreOrder: true);
+        Statuses("put", "/api/v1/me/password").ShouldBe(["204", "400", "401", "403", "422", "429"], ignoreOrder: true);
+    }
+
+    private static List<string> Statuses(string method, string path) =>
+        Document.Value.GetProperty("paths").GetProperty(path).GetProperty(method).GetProperty("responses")
+            .EnumerateObject().Select(p => p.Name).ToList();
 
     [Fact]
     public void QueryParameters_AreCamelCase()

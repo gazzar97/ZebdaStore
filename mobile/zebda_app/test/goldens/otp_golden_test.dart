@@ -19,6 +19,7 @@ void main() {
     addTearDown(tester.view.reset);
 
     final auth = MockAuthRepository();
+    when(() => auth.loginOptions(any())).thenAnswer((_) async => false);
     when(() => auth.requestOtp(any())).thenAnswer((_) async => testChallenge());
     final ticker = FakeTicker();
 

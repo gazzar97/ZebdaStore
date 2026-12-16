@@ -20,6 +20,8 @@ repository [README](../../README.md) ("Run the mobile app", §3.4 and §4.4); ar
 | `/` | M01 splash (restores the session) | always; unknown session redirects here |
 | `/login` | M02 phone entry | public |
 | `/login/otp` | M03 OTP entry | public |
+| `/login/password` | M02a password sign-in (P1.9) | public |
+| `/create-password` | M03a create password (P1.9) | signed in without a password, or after "forgot password"; every other route redirects here |
 | `/complete-profile` | M04 complete profile | signed in, profile incomplete |
 | `/home` | home placeholder (M05 in P2) | signed in, profile complete |
 | `/account` | M22 profile / account | signed in, profile complete |

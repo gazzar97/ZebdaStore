@@ -23,12 +23,14 @@ Me testMe({
   String? fullName = 'أحمد علي',
   String? email,
   bool? profileComplete,
+  bool passwordSet = true,
 }) => Me(
   id: id,
   phone: phone,
   fullName: fullName,
   email: email,
   profileComplete: profileComplete ?? fullName != null,
+  passwordSet: passwordSet,
   createdAtUtc: DateTime.utc(2026, 12, 10, 14, 3),
 );
 
@@ -44,6 +46,8 @@ AuthSession testSession({
   String? fullName,
   String access = 'access-1',
   String refresh = 'refresh-1',
+  bool passwordSet = true,
+  bool? isNew,
 }) => AuthSession(
   accessToken: access,
   accessTokenExpiresAtUtc: DateTime.utc(2026, 12, 10, 14, 18),
@@ -53,7 +57,8 @@ AuthSession testSession({
     id: 'c-1',
     fullName: fullName,
     profileComplete: profileComplete,
-    isNew: !profileComplete,
+    isNew: isNew ?? !profileComplete,
+    passwordSet: passwordSet,
   ),
 );
 

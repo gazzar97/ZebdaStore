@@ -19,6 +19,7 @@ internal static class IdentityInfrastructure
         var jwt = services.AddOptions<JwtOptions>().BindConfiguration(JwtOptions.SectionName);
         var otp = services.AddOptions<OtpOptions>().BindConfiguration(OtpOptions.SectionName);
         var lockout = services.AddOptions<AdminLockoutOptions>().BindConfiguration(AdminLockoutOptions.SectionName);
+        var customerPassword = services.AddOptions<CustomerPasswordOptions>().BindConfiguration(CustomerPasswordOptions.SectionName);
         var sms = services.AddOptions<SmsOptions>().BindConfiguration(SmsOptions.SectionName);
         services.AddOptions<BootstrapAdminOptions>().BindConfiguration(BootstrapAdminOptions.SectionName);
 
@@ -30,6 +31,7 @@ internal static class IdentityInfrastructure
             jwt.ValidateDataAnnotations().ValidateOnStart();
             otp.ValidateDataAnnotations().ValidateOnStart();
             lockout.ValidateDataAnnotations().ValidateOnStart();
+            customerPassword.ValidateDataAnnotations().ValidateOnStart();
             sms.ValidateOnStart();
         }
 

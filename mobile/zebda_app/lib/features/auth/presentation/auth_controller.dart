@@ -58,9 +58,11 @@ class AuthController extends _$AuthController {
 
     try {
       final me = await ref.read(profileRepositoryProvider).getMe();
+      // Reset mode (forgot password) is never restored on restart.
       state = Authenticated(
         customerId: me.id,
         profileComplete: me.profileComplete,
+        passwordSet: me.passwordSet,
         fullName: me.fullName,
       );
     } on ApiProblem catch (problem) {
@@ -85,8 +87,14 @@ class AuthController extends _$AuthController {
     }
   }
 
-  /// OTP verified: stores the token pair, then signs in.
-  Future<void> signedIn(AuthSession session) async {
+  /// OTP verified or password login succeeded: stores the token pair,
+  /// then signs in. [passwordReset] is set after an OTP sign-in started
+  /// from "forgot password": a customer who has a password must then
+  /// create a new one (M03a in reset mode).
+  Future<void> signedIn(
+    AuthSession session, {
+    bool passwordReset = false,
+  }) async {
     await _tokenStore.save(
       accessToken: session.accessToken,
       refreshToken: session.refreshToken,
@@ -94,17 +102,34 @@ class AuthController extends _$AuthController {
     state = Authenticated(
       customerId: session.customer.id,
       profileComplete: session.customer.profileComplete,
+      passwordSet: session.customer.passwordSet,
       fullName: session.customer.fullName,
+      passwordResetPending: passwordReset && session.customer.passwordSet,
     );
   }
 
-  /// `PUT /me` succeeded: completeness and name as returned by the API.
+  /// `PUT /me/password` succeeded (M03a): the router moves on.
+  void passwordSaved() {
+    if (state case final Authenticated current) {
+      state = Authenticated(
+        customerId: current.customerId,
+        profileComplete: current.profileComplete,
+        passwordSet: true,
+        fullName: current.fullName,
+      );
+    }
+  }
+
+  /// `PUT /me` succeeded: completeness, name and password state as returned
+  /// by the API; a pending reset is kept.
   void profileUpdated(Me me) {
-    if (state is Authenticated) {
+    if (state case final Authenticated current) {
       state = Authenticated(
         customerId: me.id,
         profileComplete: me.profileComplete,
+        passwordSet: me.passwordSet,
         fullName: me.fullName,
+        passwordResetPending: current.passwordResetPending,
       );
     }
   }

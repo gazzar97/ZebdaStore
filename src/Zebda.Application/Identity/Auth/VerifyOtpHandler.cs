@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Options;
 using Zebda.Application.Abstractions;
 using Zebda.Application.Identity.Abstractions;
 using Zebda.Application.Platform.Contracts;
@@ -9,20 +8,17 @@ namespace Zebda.Application.Identity.Auth;
 
 /// <summary>
 /// <c>POST /auth/otp/verify</c>: checks the locked challenge (attempts are saved even on failure), finds or creates
-/// the customer, registers the device and starts a refresh-token family (docs/06 §2.1).
+/// the customer, marks it verified, registers the device and starts a refresh-token family (docs/06 §2.1). The
+/// access token carries <c>amr: ["otp"]</c> (D-055). The password and its lockout are not touched.
 /// </summary>
 internal sealed class VerifyOtpHandler(
     IUnitOfWork unitOfWork,
     IPhoneLock phoneLock,
     IOtpChallengeRepository challenges,
     ICustomerRepository customers,
-    IRefreshTokenRepository refreshTokens,
     IOtpHasher otpHasher,
-    ITokenHasher tokenHasher,
-    IRefreshTokenGenerator refreshTokenGenerator,
-    IAccessTokenIssuer accessTokenIssuer,
+    CustomerSessionStarter sessionStarter,
     IAppSettings appSettings,
-    IOptions<JwtOptions> jwtOptions,
     TimeProvider timeProvider) : ICommandHandler<VerifyOtpRequest, Result<CustomerAuthResponse>>
 {
     public async Task<Result<CustomerAuthResponse>> HandleAsync(VerifyOtpRequest command, CancellationToken cancellationToken)
@@ -73,24 +69,12 @@ internal sealed class VerifyOtpHandler(
             customer.ReactivateOnLogin(now);
         }
 
-        customer.TouchDevice(tokenHasher.Hash(command.DeviceId), command.Platform.ToDomain(), now);
-
-        var settings = jwtOptions.Value;
-        var familyId = Guid.CreateVersion7();
-        var refreshToken = refreshTokenGenerator.Generate();
-        var stored = RefreshToken.Issue(
-            customer.Id, familyId, tokenHasher.Hash(refreshToken), command.DeviceId, now, TimeSpan.FromDays(settings.CustomerRefreshTokenDays));
-        refreshTokens.Add(stored);
+        customer.MarkVerified(now);
+        var session = sessionStarter.Start(customer, command.DeviceId, command.Platform, now);
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
-        var access = accessTokenIssuer.IssueCustomer(customer.Id, familyId);
-        return new CustomerAuthResponse(
-            access.Token,
-            access.ExpiresAt.UtcDateTime,
-            refreshToken,
-            stored.ExpiresAt.UtcDateTime,
-            new AuthCustomer(customer.Id, customer.FullName, customer.ProfileComplete, isNew));
+        return sessionStarter.Complete(customer, session, isNew, CustomerSignInMethod.Otp);
     }
 }

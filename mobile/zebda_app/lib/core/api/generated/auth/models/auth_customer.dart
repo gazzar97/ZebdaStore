@@ -21,6 +21,9 @@ class const AuthCustomer({
 
   @JsonKey(required: true, disallowNullValue: true) required final bool isNew,
 
+  @JsonKey(required: true, disallowNullValue: true)
+  required final bool passwordSet,
+
   @JsonKey(
     readValue: AuthCustomer._extras,
     fromJson: AuthCustomer._readExtras,
@@ -33,6 +36,7 @@ class const AuthCustomer({
     "fullName",
     "profileComplete",
     "isNew",
+    "passwordSet",
   };
 
   factory AuthCustomer.fromJson(Map<String, Object?> json) =>

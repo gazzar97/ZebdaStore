@@ -53,7 +53,7 @@ final class AuthControllerProvider
   }
 }
 
-String _$authControllerHash() => r'6fdc93160fe0c136de8bb06210ef93cf51a9f664';
+String _$authControllerHash() => r'5c2c62a9da975eb21d1ebdea304abfd36fbc36ad';
 
 /// The customer session (drives the router through `authRedirect`).
 ///

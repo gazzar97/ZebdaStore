@@ -27,20 +27,20 @@ $AuthCustomerCopyWith<AuthCustomer> get copyWith => _$AuthCustomerCopyWithImpl<A
 @override
 bool operator ==(Object other) {
   final _this = this as AuthCustomer;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AuthCustomer&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.fullName, _this.fullName) || other.fullName == _this.fullName)&&(identical(other.profileComplete, _this.profileComplete) || other.profileComplete == _this.profileComplete)&&(identical(other.isNew, _this.isNew) || other.isNew == _this.isNew)&&const DeepCollectionEquality().equals(other.additionalProperties, _this.additionalProperties));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AuthCustomer&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.fullName, _this.fullName) || other.fullName == _this.fullName)&&(identical(other.profileComplete, _this.profileComplete) || other.profileComplete == _this.profileComplete)&&(identical(other.isNew, _this.isNew) || other.isNew == _this.isNew)&&(identical(other.passwordSet, _this.passwordSet) || other.passwordSet == _this.passwordSet)&&const DeepCollectionEquality().equals(other.additionalProperties, _this.additionalProperties));
 }
 
 
 @override
 int get hashCode {
   final _this = this as AuthCustomer;
-  return Object.hash(runtimeType,_this.id,_this.fullName,_this.profileComplete,_this.isNew,const DeepCollectionEquality().hash(_this.additionalProperties));
+  return Object.hash(runtimeType,_this.id,_this.fullName,_this.profileComplete,_this.isNew,_this.passwordSet,const DeepCollectionEquality().hash(_this.additionalProperties));
 }
 
 @override
 String toString() {
   final _this = this as AuthCustomer;
-  return 'AuthCustomer(id: ${_this.id}, fullName: ${_this.fullName}, profileComplete: ${_this.profileComplete}, isNew: ${_this.isNew}, additionalProperties: ${_this.additionalProperties})';
+  return 'AuthCustomer(id: ${_this.id}, fullName: ${_this.fullName}, profileComplete: ${_this.profileComplete}, isNew: ${_this.isNew}, passwordSet: ${_this.passwordSet}, additionalProperties: ${_this.additionalProperties})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $AuthCustomerCopyWith<$Res>  {
   factory $AuthCustomerCopyWith(AuthCustomer value, $Res Function(AuthCustomer) _then) = _$AuthCustomerCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(required: true, disallowNullValue: true) String id,@JsonKey(required: true) String? fullName,@JsonKey(required: true, disallowNullValue: true) bool profileComplete,@JsonKey(required: true, disallowNullValue: true) bool isNew,@JsonKey(readValue: AuthCustomer._extras, fromJson: AuthCustomer._readExtras, includeToJson: false) Map<String, Object?> additionalProperties
+@JsonKey(required: true, disallowNullValue: true) String id,@JsonKey(required: true) String? fullName,@JsonKey(required: true, disallowNullValue: true) bool profileComplete,@JsonKey(required: true, disallowNullValue: true) bool isNew,@JsonKey(required: true, disallowNullValue: true) bool passwordSet,@JsonKey(readValue: AuthCustomer._extras, fromJson: AuthCustomer._readExtras, includeToJson: false) Map<String, Object?> additionalProperties
 });
 
 
@@ -68,12 +68,13 @@ class _$AuthCustomerCopyWithImpl<$Res>
 
 /// Create a copy of AuthCustomer
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? fullName = freezed,Object? profileComplete = null,Object? isNew = null,Object? additionalProperties = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? fullName = freezed,Object? profileComplete = null,Object? isNew = null,Object? passwordSet = null,Object? additionalProperties = null,}) {
   return _then(AuthCustomer(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,fullName: freezed == fullName ? _self.fullName : fullName // ignore: cast_nullable_to_non_nullable
 as String?,profileComplete: null == profileComplete ? _self.profileComplete : profileComplete // ignore: cast_nullable_to_non_nullable
 as bool,isNew: null == isNew ? _self.isNew : isNew // ignore: cast_nullable_to_non_nullable
+as bool,passwordSet: null == passwordSet ? _self.passwordSet : passwordSet // ignore: cast_nullable_to_non_nullable
 as bool,additionalProperties: null == additionalProperties ? _self.additionalProperties : additionalProperties // ignore: cast_nullable_to_non_nullable
 as Map<String, Object?>,
   ));
