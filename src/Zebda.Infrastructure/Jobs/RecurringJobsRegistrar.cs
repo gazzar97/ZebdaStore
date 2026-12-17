@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Zebda.Infrastructure.Identity.Jobs;
+using Zebda.Infrastructure.Notifications;
 using Zebda.Infrastructure.Platform;
 
 namespace Zebda.Infrastructure.Jobs;
@@ -70,6 +71,11 @@ public sealed partial class RecurringJobsRegistrar(
 
         manager.AddOrUpdate<PurgeRefreshTokensJob>(
             PurgeRefreshTokensJob.JobId,
+            job => job.RunAsync(CancellationToken.None),
+            Cron.Daily());
+
+        manager.AddOrUpdate<PurgeNotificationsJob>(
+            PurgeNotificationsJob.JobId,
             job => job.RunAsync(CancellationToken.None),
             Cron.Daily());
     }

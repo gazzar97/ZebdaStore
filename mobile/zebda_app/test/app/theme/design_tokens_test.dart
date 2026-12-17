@@ -236,6 +236,7 @@ void main() {
     'productCardWidth': AppSizes.productCardWidth,
     'categoryAvatar': AppSizes.categoryAvatar,
     'brandLogo': AppSizes.brandLogo,
+    'splashLogo': AppSizes.splashLogo,
   };
 
   const typographyScalars = <String, Object>{

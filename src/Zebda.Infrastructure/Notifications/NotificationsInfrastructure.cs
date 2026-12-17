@@ -1,10 +1,14 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Zebda.Application.Notifications.Abstractions;
+using Zebda.Infrastructure.Notifications.Persistence;
 
 namespace Zebda.Infrastructure.Notifications;
 
-/// <summary>Notifications module (P4 Part B): options (B1) and the push sender chosen by <c>Notifications:Push:Provider</c> (B2).</summary>
+/// <summary>
+/// Notifications module (P4 Part B): options (B1), the push sender chosen by <c>Notifications:Push:Provider</c> (B2),
+/// the repository and the purge job (B3).
+/// </summary>
 internal static class NotificationsInfrastructure
 {
     public static IServiceCollection AddNotificationsInfrastructure(this IServiceCollection services, bool runtimeServices)
@@ -15,6 +19,9 @@ internal static class NotificationsInfrastructure
             services.AddSingleton<IValidateOptions<NotificationsOptions>, NotificationsOptionsValidator>();
             options.ValidateOnStart();
         }
+
+        services.AddScoped<INotificationRepository, NotificationRepository>();
+        services.AddScoped<PurgeNotificationsJob>();
 
         services.AddSingleton<ConsolePushSender>();
 

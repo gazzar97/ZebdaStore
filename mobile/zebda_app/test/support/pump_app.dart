@@ -17,6 +17,7 @@ import 'package:zebda_app/features/auth/domain/auth_repository.dart';
 import 'package:zebda_app/features/auth/domain/auth_state.dart';
 import 'package:zebda_app/features/auth/presentation/auth_controller.dart';
 import 'package:zebda_app/features/auth/presentation/auth_providers.dart';
+import 'package:zebda_app/features/auth/presentation/splash_intro.dart';
 import 'package:zebda_app/features/cart/domain/cart.dart';
 import 'package:zebda_app/features/cart/presentation/cart_controller.dart';
 import 'package:zebda_app/features/catalog/domain/catalog.dart';
@@ -64,6 +65,7 @@ Future<ProviderContainer> pumpZebdaApp(
   SearchHistory? searchHistory,
   CartRepository? cartRepository,
   bool realCatalogAndCart = false,
+  bool playSplashIntro = false,
   List<Override> overrides = const [],
 }) async {
   assert(!realCatalogAndCart || api != null, 'needs a fake HTTP adapter');
@@ -80,6 +82,10 @@ Future<ProviderContainer> pumpZebdaApp(
       deviceIdStoreProvider.overrideWithValue(devices),
       appPlatformProvider.overrideWithValue(AppPlatform.android),
       tickerProvider.overrideWithValue(ticker ?? FakeTicker()),
+      // The M01 brand animation holds the splash ~1.6 s (D-056); tests that
+      // are not about it start with it done.
+      if (!playSplashIntro)
+        splashIntroProvider.overrideWith(SplashIntroDone.new),
       if (!realCatalogAndCart) ...[
         catalogRepositoryProvider.overrideWithValue(catalog),
         cartRepositoryProvider.overrideWithValue(
@@ -188,4 +194,10 @@ String? signedInName(WidgetTester tester) {
   );
   final state = container.read(authControllerProvider);
   return state is Authenticated ? state.fullName : null;
+}
+
+/// [SplashIntro] that starts done: the splash brand animation is skipped.
+class SplashIntroDone extends SplashIntro {
+  @override
+  bool build() => true;
 }

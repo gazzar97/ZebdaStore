@@ -35,7 +35,7 @@ public class OrderSideEffectsTests(ZebdaApiFactory factory)
 
         await factory.DrainOutboxAsync();
 
-        // No Part A module handles OrderPlaced or OrderStatusChanged (push notifications come in Part B).
+        // No module handles OrderPlaced (P5); OrderStatusChanged is handled by Notifications since P4 Part B (B3).
         (await factory.QueryAsync(
                 $"SELECT type, processed_at IS NOT NULL, attempts, last_error FROM platform.outbox_messages WHERE payload::text LIKE '%{orderId}%' ORDER BY occurred_at, id",
                 r => (r.GetString(0)[(r.GetString(0).LastIndexOf('.') + 1)..], r.GetBoolean(1), r.GetInt32(2), r.IsDBNull(3) ? null : r.GetString(3))))

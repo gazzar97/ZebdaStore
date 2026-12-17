@@ -18,8 +18,14 @@ import 'routes.dart';
 /// customer-only (deny by default) and goes to `/login?from=<location>`,
 /// or to `/home` once a session ended during this app run
 /// ([Unauthenticated.signedOut]).
-String? authRedirect(AuthState state, Uri location) {
+///
+/// The splash (M01) is also held until its brand animation has built the
+/// mark once ([introDone] false; D-056), whatever the session state.
+String? authRedirect(AuthState state, Uri location, {bool introDone = true}) {
   final path = location.path;
+  if (!introDone && path == AppRoutes.splash) {
+    return null;
+  }
   switch (state) {
     case AuthUnknown():
       if (path == AppRoutes.splash) {

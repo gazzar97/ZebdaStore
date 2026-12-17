@@ -457,6 +457,18 @@ void main() {
     });
   }
 
+  group('splash held until the brand animation built the mark (D-056)', () {
+    for (final (name, state, location, expected) in _cases) {
+      final uri = Uri.parse(location);
+      test(name, () {
+        expect(
+          authRedirect(state, uri, introDone: false),
+          uri.path == '/' ? isNull : expected,
+        );
+      });
+    }
+  });
+
   test('safeFrom accepts only local paths', () {
     expect(safeFrom(Uri.parse('/x?from=%2Fhome')), '/home');
     expect(safeFrom(Uri.parse('/x')), isNull);

@@ -147,6 +147,7 @@ public static class ZebdaTokens
         public const string ProductCardWidth = "160px";
         public const string CategoryAvatar = "64px";
         public const string BrandLogo = "40px";
+        public const string SplashLogo = "160px";
     }
 }
 

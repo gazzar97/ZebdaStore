@@ -16,6 +16,8 @@ import '../../support/mocks.dart';
 import '../../support/pump_app.dart';
 
 void main() {
+  group('brand animation', _brandAnimationTests);
+
   late MockProfileRepository profile;
 
   setUp(() => profile = MockProfileRepository());
@@ -170,5 +172,40 @@ void main() {
 
     expect(calls, 2);
     expect(find.byType(HomeScreen), findsOneWidget);
+  });
+}
+
+void _brandAnimationTests() {
+  testWidgets(
+    'the splash builds the brand mark and leaves only after the first build '
+    '(D-056)',
+    (tester) async {
+      final container = await pumpZebdaApp(tester, playSplashIntro: true);
+      // A guest is decided at once, but the mark is still building.
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.byType(SplashScreen), findsOneWidget);
+      expect(find.byKey(const Key('splash-mark')), findsOneWidget);
+      expect(find.byKey(const Key('splash-loading')), findsOneWidget);
+
+      await tester.pump(const Duration(milliseconds: 1200));
+      await tester.pumpAndSettle();
+      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(currentLocation(container), '/home');
+    },
+  );
+
+  testWidgets('reduced motion: no animation, no hold on the splash', (
+    tester,
+  ) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+
+    final container = await pumpZebdaApp(tester, playSplashIntro: true);
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(currentLocation(container), '/home');
   });
 }

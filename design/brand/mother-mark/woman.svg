@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="200 80 240 380" role="img" aria-label="الأم">
+  <!-- Abstract mother figure: round hijab framing the face, a cape draping to the waist,
+       a long A-line dress, a brooch at the chin, one arm raised to hold a plate.
+       Same coordinates as logo-mark.svg (512 grid). -->
+  <ellipse cx="330" cy="448" rx="96" ry="7" fill="#E9C16C"/>
+  <path d="M266,250 Q252,340 240,436 Q239,446 250,446 H410 Q421,446 420,436 Q408,340 394,250 Z" fill="#775A0B"/>
+  <path d="M282,150 C276,205 262,240 254,292 Q330,314 406,292 C398,240 384,205 378,150 Z" fill="#5B4300"/>
+  <circle cx="330" cy="142" r="52" fill="#5B4300"/>
+  <circle cx="330" cy="153" r="31" fill="#FFDF9D"/>
+  <circle cx="330" cy="197" r="7" fill="#F2B705" stroke="#FFDF9D" stroke-width="2.5"/>
+  <polyline points="298,258 262,320 228,302" fill="none" stroke="#5B4300" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="226" cy="304" r="12" fill="#FFDF9D"/>
+</svg>

@@ -138,6 +138,9 @@ abstract final class AppSizes {
 
   /// Brand logo mark beside the brand name (home app bar).
   static const double brandLogo = 40;
+
+  /// Animated brand mark (the mother mark) centred on the splash (M01).
+  static const double splashLogo = 160;
 }
 
 /// `typography` scalars. The type scale itself is the rendered Material 3

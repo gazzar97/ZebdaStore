@@ -8,6 +8,7 @@ import '../features/auth/presentation/create_password_screen.dart';
 import '../features/auth/presentation/otp_screen.dart';
 import '../features/auth/presentation/password_login_screen.dart';
 import '../features/auth/presentation/phone_entry_screen.dart';
+import '../features/auth/presentation/splash_intro.dart';
 import '../features/auth/presentation/splash_screen.dart';
 import '../features/cart/presentation/cart_screen.dart';
 import '../features/catalog/presentation/categories_screen.dart';
@@ -32,8 +33,10 @@ part 'router.g.dart';
 
 @Riverpod(keepAlive: true)
 GoRouter router(Ref ref) {
-  // Re-runs the redirect whenever the session changes.
+  // Re-runs the redirect whenever the session changes, and once the splash
+  // animation has built the brand mark (D-056).
   final authState = ValueNotifier<AuthState>(ref.read(authControllerProvider));
+  final introDone = ValueNotifier<bool>(ref.read(splashIntroProvider));
   late final GoRouter router;
   ref
     ..listen<AuthState>(authControllerProvider, (_, next) {
@@ -44,12 +47,15 @@ GoRouter router(Ref ref) {
         _redirectPushedTop(router, next, pushedTop);
       }
     })
-    ..onDispose(authState.dispose);
+    ..listen<bool>(splashIntroProvider, (_, next) => introDone.value = next)
+    ..onDispose(authState.dispose)
+    ..onDispose(introDone.dispose);
 
   router = GoRouter(
     initialLocation: AppRoutes.splash,
-    refreshListenable: authState,
-    redirect: (context, state) => authRedirect(authState.value, state.uri),
+    refreshListenable: Listenable.merge([authState, introDone]),
+    redirect: (context, state) =>
+        authRedirect(authState.value, state.uri, introDone: introDone.value),
     routes: [
       GoRoute(
         path: AppRoutes.splash,
