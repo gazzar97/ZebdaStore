@@ -194,6 +194,21 @@ void _brandAnimationTests() {
     },
   );
 
+  testWidgets('the mark is centred on the screen, like the launch screen', (
+    tester,
+  ) async {
+    await pumpZebdaApp(tester, playSplashIntro: true);
+    await tester.pump(const Duration(milliseconds: 300));
+
+    final screen = tester.getRect(find.byType(SplashScreen)).center;
+    final mark = tester.getRect(find.byKey(const Key('splash-mark'))).center;
+    expect(mark.dx, moreOrLessEquals(screen.dx, epsilon: 0.5));
+    expect(mark.dy, moreOrLessEquals(screen.dy, epsilon: 0.5));
+
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('reduced motion: no animation, no hold on the splash', (
     tester,
   ) async {

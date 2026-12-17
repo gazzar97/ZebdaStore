@@ -172,23 +172,30 @@ const mother = [
 // The logo on its 512 grid: badge, mother, then the pyramid at the approved size and place.
 const PLATE_IN_LOGO = translateScale(98.5, 223.5, 0.85);
 const badge = [{ kind: "rrect", x: 0, y: 0, w: 512, h: 512, r: 112, fill: "brand" }]; // radius.xl x4
+// The whole drawing (mother + plate + pile) is shifted to sit optically centred in the badge.
+// Unshifted render bounds: x 102..426, y 90..455 (incl. floor shadow). The dark mother is
+// on the right and the light plate on the left, so the visual mass centre lies ~41 px right
+// of the box centre; the shift goes past box-centring by a third of that so the mark
+// reads centred (rendered bounds after the shift: x 81..405, y 74..439).
+const CENTRE_IN_BADGE = translateScale(-21, -16, 1);
 const pile = pyramid();
 const logo = {
   badge,
-  mother,
-  plate: withMatrix(pile.plate, PLATE_IN_LOGO),
-  fingers: pile.fingers.map((fg) => ({ ...fg, els: withMatrix(fg.els, PLATE_IN_LOGO) })),
+  mother: withMatrix(mother, CENTRE_IN_BADGE),
+  plate: withMatrix(pile.plate, mul(CENTRE_IN_BADGE, PLATE_IN_LOGO)),
+  fingers: pile.fingers.map((fg) => ({ ...fg, els: withMatrix(fg.els, mul(CENTRE_IN_BADGE, PLATE_IN_LOGO)) })),
 };
 const allFingers = (fingers) => fingers.flatMap((fg) => fg.els);
 
 // Mother + plate + fingers without the badge, refit to `size` px centred on the grid
-// (content bounds measured from the logo: x 103..420, y 90..455).
-const CONTENT = { cx: 261.5, cy: 272.5, h: 365 };
+// The logo is already optically centred on (256, 256), so the refit keeps that centre;
+// h = rendered content height (y 74..439 including the floor shadow).
+const CONTENT = { cx: 256, cy: 256, h: 365 };
 const refit = (els, size) => {
   const s = size / CONTENT.h;
   return withMatrix(els, [s, 0, 0, s, 256 - CONTENT.cx * s, 256 - CONTENT.cy * s]);
 };
-const content = (withFingers) => [...logo.mother, ...logo.plate, ...(withFingers ? allFingers(logo.fingers) : [])];
+const content = () => [...logo.mother, ...logo.plate, ...allFingers(logo.fingers)];
 
 // ---------------------------------------------------------------- SVG emitter
 function svgEl(e) {
@@ -292,18 +299,14 @@ const files = {
     [...pile.plate, ...allFingers(pile.fingers)]),
   "logo-mark.svg": svg("0 0 512 512", "زبدة",
     "Zebda mother mark: the mother offering a plate of butter fingers stacked as a pyramid. Design tokens only; badge corner = radius.xl (28) x4.",
-    [...logo.badge, ...content(true)]),
-  // Launch screen before Flutter starts: the mother holds the empty plate; the app then builds the fingers.
-  "logo-launch.svg": svg("0 0 512 512", "زبدة",
-    "Launch image: the mark without the butter fingers (the splash animation builds them).",
-    [...logo.badge, ...content(false)]),
+    [...logo.badge, ...content()]),
   // Adaptive-icon foreground: content only, inside the 66/108 safe zone.
   "logo-foreground.svg": svg("0 0 512 512", "زبدة",
     "Adaptive launcher icon foreground (no badge; background = color.brand).",
-    refit(content(true), 300)),
+    refit(content(), 300)),
   "logo-round.svg": svg("0 0 512 512", "زبدة",
     "Round launcher icon.",
-    [ellipseEl(256, 256, 256, 256, { fill: "brand" }), ...refit(content(true), 400)]),
+    [ellipseEl(256, 256, 256, 256, { fill: "brand" }), ...refit(content(), 400)]),
 };
 
 for (const [name, text] of Object.entries(files)) writeFileSync(join(OUT, name), text);
