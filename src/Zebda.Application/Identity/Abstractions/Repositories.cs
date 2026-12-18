@@ -45,6 +45,12 @@ public interface ICustomerRepository
     Task ClearFcmTokenOfOtherCustomersAsync(string fcmToken, Guid customerId, CancellationToken cancellationToken);
 
     /// <summary>
+    /// <c>UPDATE … SET fcm_token = NULL WHERE customer_id = @customerId AND device_id_hash = @deviceIdHash AND fcm_token IS NOT NULL</c>
+    /// (logout, 06 §2.1, D-053); a missing device or token is a no-op.
+    /// </summary>
+    Task ClearFcmTokenOfDeviceAsync(Guid customerId, byte[] deviceIdHash, CancellationToken cancellationToken);
+
+    /// <summary>
     /// <c>UPDATE … SET first_delivered_order_at = @deliveredAt WHERE id = @id AND first_delivered_order_at IS NULL</c> (05 §3.1;
     /// idempotent, never cleared).
     /// </summary>
@@ -70,6 +76,9 @@ public interface IRefreshTokenRepository
     Task<RefreshToken?> GetByHashForUpdateAsync(byte[] tokenHash, CancellationToken cancellationToken);
 
     Task RevokeFamilyAsync(Guid customerId, Guid familyId, DateTimeOffset now, CancellationToken cancellationToken);
+
+    /// <summary>The app-instance id the family was issued for (revoked tokens included); <c>null</c> when the family is unknown.</summary>
+    Task<string?> GetFamilyDeviceIdAsync(Guid customerId, Guid familyId, CancellationToken cancellationToken);
 
     Task RevokeAllAsync(Guid customerId, DateTimeOffset now, CancellationToken cancellationToken);
 

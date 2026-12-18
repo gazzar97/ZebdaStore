@@ -47,4 +47,29 @@ internal sealed class NotificationRepository(ZebdaDbContext dbContext) : INotifi
 
     public Task<int> DeleteForCustomerAsync(Guid customerId, CancellationToken cancellationToken) =>
         dbContext.Notifications.Where(n => n.CustomerId == customerId).ExecuteDeleteAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<Notification>> ListNewestAsync(Guid customerId, int limit, CancellationToken cancellationToken)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(limit);
+        return await dbContext.Notifications.AsNoTracking()
+            .Where(n => n.CustomerId == customerId)
+            .OrderByDescending(n => n.CreatedAt).ThenByDescending(n => n.Id)
+            .Take(limit)
+            .ToListAsync(cancellationToken);
+    }
+
+    public Task<int> CountUnreadAsync(Guid customerId, CancellationToken cancellationToken) =>
+        dbContext.Notifications.CountAsync(n => n.CustomerId == customerId && n.ReadAt == null, cancellationToken);
+
+    public Task<int> MarkReadAsync(Guid customerId, IReadOnlyCollection<Guid>? ids, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var unread = dbContext.Notifications.Where(n => n.CustomerId == customerId && n.ReadAt == null);
+        if (ids is not null)
+        {
+            var idList = ids.ToList();
+            unread = unread.Where(n => idList.Contains(n.Id));
+        }
+
+        return unread.ExecuteUpdateAsync(s => s.SetProperty(n => n.ReadAt, now), cancellationToken);
+    }
 }

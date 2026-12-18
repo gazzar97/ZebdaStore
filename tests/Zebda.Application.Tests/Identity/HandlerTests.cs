@@ -232,6 +232,84 @@ public class RefreshCustomerTokenHandlerTests
     }
 }
 
+public class LogoutHandlerTests
+{
+    private readonly FakeTimeProvider _time = new(new DateTimeOffset(2026, 12, 18, 10, 0, 0, TimeSpan.Zero));
+    private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
+    private readonly IUnitOfWorkTransaction _transaction = Substitute.For<IUnitOfWorkTransaction>();
+    private readonly IRefreshTokenRepository _tokens = Substitute.For<IRefreshTokenRepository>();
+    private readonly ICustomerRepository _customers = Substitute.For<ICustomerRepository>();
+    private readonly ITokenHasher _hasher = Substitute.For<ITokenHasher>();
+    private readonly Guid _customerId = Guid.CreateVersion7();
+    private readonly Guid _sessionId = Guid.CreateVersion7();
+
+    public LogoutHandlerTests()
+    {
+        _unitOfWork.BeginTransactionAsync(Arg.Any<CancellationToken>()).Returns(_transaction);
+        _hasher.Hash(Arg.Any<string>()).Returns(c => System.Text.Encoding.UTF8.GetBytes("hash:" + c.Arg<string>()));
+    }
+
+    private LogoutHandler Handler() => new(_unitOfWork, _tokens, _customers, _hasher, _time);
+
+    [Fact]
+    public async Task RevokesTheFamily_AndClearsThePushTokenOfItsDevice_InOneTransaction()
+    {
+        _tokens.GetFamilyDeviceIdAsync(_customerId, _sessionId, Arg.Any<CancellationToken>()).Returns("device-a");
+
+        var result = await Handler().HandleAsync(new LogoutCommand(_customerId, _sessionId), CancellationToken.None);
+
+        result.IsSuccess.ShouldBeTrue();
+        Received.InOrder(() =>
+        {
+            _unitOfWork.BeginTransactionAsync(Arg.Any<CancellationToken>());
+            _tokens.RevokeFamilyAsync(_customerId, _sessionId, _time.GetUtcNow(), Arg.Any<CancellationToken>());
+            _customers.ClearFcmTokenOfDeviceAsync(
+                _customerId, Arg.Is<byte[]>(h => h.SequenceEqual(System.Text.Encoding.UTF8.GetBytes("hash:device-a"))), Arg.Any<CancellationToken>());
+            _transaction.CommitAsync(Arg.Any<CancellationToken>());
+        });
+        await _customers.Received(1).ClearFcmTokenOfDeviceAsync(Arg.Any<Guid>(), Arg.Any<byte[]>(), Arg.Any<CancellationToken>());
+        await _customers.DidNotReceive().ClearFcmTokenOfOtherCustomersAsync(Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task UnknownFamily_StillSucceeds_WithoutTouchingDevices()
+    {
+        _tokens.GetFamilyDeviceIdAsync(_customerId, _sessionId, Arg.Any<CancellationToken>()).Returns((string?)null);
+
+        var result = await Handler().HandleAsync(new LogoutCommand(_customerId, _sessionId), CancellationToken.None);
+
+        result.IsSuccess.ShouldBeTrue();
+        await _tokens.Received(1).RevokeFamilyAsync(_customerId, _sessionId, _time.GetUtcNow(), Arg.Any<CancellationToken>());
+        await _customers.DidNotReceive().ClearFcmTokenOfDeviceAsync(Arg.Any<Guid>(), Arg.Any<byte[]>(), Arg.Any<CancellationToken>());
+        await _transaction.Received(1).CommitAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task RepeatedLogout_IsIdempotent()
+    {
+        _tokens.GetFamilyDeviceIdAsync(_customerId, _sessionId, Arg.Any<CancellationToken>()).Returns("device-a");
+
+        (await Handler().HandleAsync(new LogoutCommand(_customerId, _sessionId), CancellationToken.None)).IsSuccess.ShouldBeTrue();
+        (await Handler().HandleAsync(new LogoutCommand(_customerId, _sessionId), CancellationToken.None)).IsSuccess.ShouldBeTrue();
+
+        await _customers.Received(2).ClearFcmTokenOfDeviceAsync(_customerId, Arg.Any<byte[]>(), Arg.Any<CancellationToken>());
+        await _transaction.Received(2).CommitAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task FailedClear_DoesNotCommit_SoTheRevokeRollsBack()
+    {
+        _tokens.GetFamilyDeviceIdAsync(_customerId, _sessionId, Arg.Any<CancellationToken>()).Returns("device-a");
+        _customers.ClearFcmTokenOfDeviceAsync(Arg.Any<Guid>(), Arg.Any<byte[]>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromException(new InvalidOperationException("db down")));
+
+        await Should.ThrowAsync<InvalidOperationException>(() => Handler().HandleAsync(new LogoutCommand(_customerId, _sessionId), CancellationToken.None));
+
+        await _transaction.DidNotReceive().CommitAsync(Arg.Any<CancellationToken>());
+        await _transaction.Received(1).DisposeAsync();
+    }
+}
+
 public class UpdateAdminUserHandlerTests
 {
     private readonly FakeTimeProvider _time = new(new DateTimeOffset(2026, 12, 10, 10, 0, 0, TimeSpan.Zero));

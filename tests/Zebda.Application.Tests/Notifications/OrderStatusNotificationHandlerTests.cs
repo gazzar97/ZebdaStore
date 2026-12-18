@@ -342,5 +342,14 @@ public sealed class OrderStatusNotificationHandlerTests
 
         public Task<int> DeleteForCustomerAsync(Guid customerId, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
+
+        public Task<IReadOnlyList<Notification>> ListNewestAsync(Guid customerId, int limit, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<int> CountUnreadAsync(Guid customerId, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<int> MarkReadAsync(Guid customerId, IReadOnlyCollection<Guid>? ids, DateTimeOffset now, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
     }
 }

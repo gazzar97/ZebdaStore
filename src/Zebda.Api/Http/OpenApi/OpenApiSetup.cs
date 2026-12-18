@@ -32,6 +32,7 @@ public static class OpenApiSetup
             options.AddOperationTransformer(PricingOpenApi.TransformAsync);
             options.AddOperationTransformer(OrderingOpenApi.TransformAsync);
             options.AddDocumentTransformer(OrderingOpenApi.TransformDocumentAsync);
+            options.AddDocumentTransformer(NotificationsOpenApi.TransformDocumentAsync);
             options.AddSchemaTransformer(DescribeEnumsAndProblems);
         });
 

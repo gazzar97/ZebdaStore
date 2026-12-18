@@ -5,6 +5,7 @@ using Scalar.AspNetCore;
 using Zebda.Api.Endpoints.Cart;
 using Zebda.Api.Endpoints.Catalog;
 using Zebda.Api.Endpoints.Identity;
+using Zebda.Api.Endpoints.Notifications;
 using Zebda.Api.Endpoints.Ordering;
 using Zebda.Api.Endpoints.Platform;
 using Zebda.Api.Endpoints.Pricing;
@@ -45,6 +46,7 @@ public static class EndpointMappings
         api.MapProfileEndpoints();
         api.MapAddressEndpoints();
         api.MapDeviceEndpoints();
+        api.MapNotificationEndpoints();
         api.MapAdminAuthEndpoints();
         api.MapAdminUserEndpoints();
         api.MapAdminRoleEndpoints();

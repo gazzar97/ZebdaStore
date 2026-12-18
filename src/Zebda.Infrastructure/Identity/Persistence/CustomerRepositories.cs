@@ -67,6 +67,11 @@ internal sealed class CustomerRepository(ZebdaDbContext dbContext) : ICustomerRe
             .Where(d => d.FcmToken == fcmToken && d.CustomerId != customerId)
             .ExecuteUpdateAsync(s => s.SetProperty(d => d.FcmToken, (string?)null), cancellationToken);
 
+    public Task ClearFcmTokenOfDeviceAsync(Guid customerId, byte[] deviceIdHash, CancellationToken cancellationToken) =>
+        dbContext.CustomerDevices
+            .Where(d => d.CustomerId == customerId && d.DeviceIdHash == deviceIdHash && d.FcmToken != null)
+            .ExecuteUpdateAsync(s => s.SetProperty(d => d.FcmToken, (string?)null), cancellationToken);
+
     public Task SetFirstDeliveredOrderAtAsync(Guid customerId, DateTimeOffset deliveredAt, CancellationToken cancellationToken) =>
         dbContext.Customers
             .Where(c => c.Id == customerId && c.FirstDeliveredOrderAt == null)
@@ -105,6 +110,12 @@ internal sealed class RefreshTokenRepository(ZebdaDbContext dbContext) : IRefres
         dbContext.RefreshTokens
             .Where(t => t.CustomerId == customerId && t.FamilyId == familyId && t.RevokedAt == null)
             .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, now), cancellationToken);
+
+    public Task<string?> GetFamilyDeviceIdAsync(Guid customerId, Guid familyId, CancellationToken cancellationToken) =>
+        dbContext.RefreshTokens.AsNoTracking()
+            .Where(t => t.CustomerId == customerId && t.FamilyId == familyId)
+            .Select(t => (string?)t.DeviceId)
+            .FirstOrDefaultAsync(cancellationToken);
 
     public Task RevokeAllAsync(Guid customerId, DateTimeOffset now, CancellationToken cancellationToken) =>
         dbContext.RefreshTokens
