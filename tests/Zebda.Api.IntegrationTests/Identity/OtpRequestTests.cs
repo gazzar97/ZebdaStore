@@ -67,7 +67,7 @@ public class OtpRequestTests(ZebdaApiFactory factory)
         var sms = factory.Sms.To(e164).ShouldHaveSingleItem();
         var code = factory.Sms.LastCodeFor(e164);
         code.Length.ShouldBe(6);
-        sms.Text.ShouldBe($"رمز التحقق في زبدة: {code}. صالح لمدة 5 دقائق. لا تشاركه مع أي شخص.");
+        sms.Text.ShouldBe($"رمز التحقق في زبدة الهانم: {code}. صالح لمدة 5 دقائق. لا تشاركه مع أي شخص.");
 
         await using var db = factory.CreateDbContext();
         var challenge = await db.OtpChallenges.SingleAsync(c => c.Id == body.GetProperty("challengeId").GetGuid(), Ct);

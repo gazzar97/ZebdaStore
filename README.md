@@ -87,6 +87,52 @@ You should get JSON with `serverTime`. Now open:
 
    The phone must be listed as `device` (not `unauthorized`). If `adb` is not found, add `%LOCALAPPDATA%\Android\Sdk\platform-tools` to your `PATH`.
 
+Prefer no cable? Use [Step 4b](#step-4b--or-connect-the-phone-wirelessly-wireless-debugging) instead of items 3–4 above.
+
+### Step 4b — Or connect the phone wirelessly (Wireless debugging)
+
+Needs **Android 11 or newer**, and the phone and PC on the **same Wi-Fi network**. Guest or corporate Wi-Fi that isolates devices from each other blocks this; use a home network or your phone's hotspot on the PC instead.
+
+**Pair once (first time only):**
+
+1. Do Step 4, items 1–2 (unlock *Developer options*). USB debugging doesn't need to be on.
+2. On the phone open **Settings → System → Developer options → Wireless debugging**, turn it on and accept **"Allow wireless debugging on this network?"**.
+3. Tap **Pair device with pairing code**. The phone shows a **6-digit code** and an **IP address & port**, for example `192.168.1.23:37199`. Keep this screen open.
+4. On the PC run `adb pair` with that IP and **pairing port**:
+
+   ```powershell
+   adb pair 192.168.1.23:37199
+   ```
+
+   Type the 6-digit code when asked. You should see `Successfully paired to …`. If Windows Firewall asks about `adb.exe`, allow it on **private** networks.
+
+**Connect (every session):**
+
+5. Go back to the main **Wireless debugging** screen. Under **IP address & port** it shows a **different port** from the pairing one, for example `192.168.1.23:41827`. Connect to that one:
+
+   ```powershell
+   adb connect 192.168.1.23:41827
+   ```
+
+6. Check the PC sees the phone:
+
+   ```powershell
+   adb devices
+   ```
+
+   It is listed as `192.168.1.23:41827  device` (or as `adb-<serial>-…._adb-tls-connect._tcp  device`, which is the same phone found automatically).
+
+Then continue with Step 5: `adb reverse` works over wireless debugging exactly as over USB.
+
+**Good to know:**
+
+- The **connect port changes** whenever Wireless debugging is switched off/on, the phone restarts or changes network. Read the new port on the phone and run `adb connect` again. You only pair again if you tap *Forget* on the phone or revoke authorisations.
+- The phone turns Wireless debugging off when it leaves the Wi-Fi network; turn it back on after reconnecting.
+- After every reconnect run `adb reverse tcp:5080 tcp:5080` again (Step 5).
+- If both a USB and a wireless connection are active, `adb` and `flutter` need a device: use `adb -s <serial> reverse tcp:5080 tcp:5080` and `flutter run -d <serial> …` (serials from `adb devices`).
+- Android Studio can do the pairing for you with a QR code: **Device Manager → Pair devices using Wi-Fi**, then scan it from *Wireless debugging → Pair device with QR code*.
+- **Android 10 or older:** connect once over USB, run `adb tcpip 5555`, unplug, then `adb connect <phone ip>:5555` (phone IP is in *Settings → About phone → Status*). This lasts until the phone restarts.
+
 ### Step 5 — Connect the phone to the API on your PC
 
 The API listens only on your PC's `localhost`, and the dev app only allows plain HTTP to `localhost`. `adb reverse` makes the phone's `localhost:5080` point to your PC's `localhost:5080` through the USB cable (no Wi-Fi, firewall or IP setup needed):
@@ -111,7 +157,7 @@ flutter pub get
 flutter run --flavor dev -t lib/main_dev.dart --dart-define=API_BASE_URL=http://localhost:5080
 ```
 
-If more than one device is connected, add `-d <device id>` (list them with `flutter devices`). The app «زبدة تطوير» is installed and opens. While `flutter run` is running, press `r` for hot reload, `R` for hot restart and `q` to quit. The app stays installed on the phone after you quit, and keeps working as long as the API is running and `adb reverse` is active.
+If more than one device is connected, add `-d <device id>` (list them with `flutter devices`). The app «زبدة الهانم» is installed and opens. While `flutter run` is running, press `r` for hot reload, `R` for hot restart and `q` to quit. The app stays installed on the phone after you quit, and keeps working as long as the API is running and `adb reverse` is active.
 
 ### Step 7 — Sign in on the phone
 
@@ -145,8 +191,12 @@ Add `-v` to also delete the database (fresh start next time; the bootstrap admin
 | Admin login fails / no admin exists | `ADMIN_BOOTSTRAP_PASSWORD` was empty or shorter than 12 characters on first start: fix it, then `docker compose -f deploy/docker-compose.yml down -v` and Step 3 again |
 | `docker compose up` fails on port 5080/5081/5082/5432 | Another app (or a `dotnet run` copy) uses the port; stop it |
 | First Gradle build is very slow | Normal (downloads Gradle and dependencies); later builds are fast |
+| `adb pair` fails / times out | Use the **pairing** port and code from the *Pair device with pairing code* dialog (keep it open); check both are on the same Wi-Fi and that the network doesn't isolate clients; allow `adb.exe` in Windows Firewall |
+| `adb connect` says `failed to connect` / `connection refused` | You used the pairing port: use the port on the main *Wireless debugging* screen. The port changes after toggling, restart or a network change — read it again |
+| Wireless phone disappears from `adb devices` | Phone slept, changed network or turned Wireless debugging off: turn it on, `adb connect` with the new port, then `adb reverse tcp:5080 tcp:5080` again |
+| `more than one device/emulator` | Pass the serial: `adb -s <serial> …` and `flutter run -d <serial> …` |
 
-**Wireless instead of USB (Android 11+):** phone and PC on the same Wi-Fi → Developer options → *Wireless debugging* → *Pair device with pairing code*, then `adb pair <ip>:<pair port>` and `adb connect <ip>:<port>` with the values shown on the phone. Steps 5–7 stay the same (`adb reverse` works over wireless debugging too).
+**Wireless instead of USB:** see [Step 4b](#step-4b--or-connect-the-phone-wirelessly-wireless-debugging). Steps 5–7 stay the same.
 
 ---
 
@@ -272,9 +322,9 @@ On Android the dev flavor automatically uses `http://10.0.2.2:5080` (the emulato
 
 | Flavor | Entrypoint | Android application id / app name | Default API base URL |
 |---|---|---|---|
-| dev | `lib/main_dev.dart` (also `lib/main.dart`) | `com.zebda.app.dev` / «زبدة تطوير» | `http://localhost:5080` (Android emulator: `http://10.0.2.2:5080`) |
-| staging | `lib/main_staging.dart` | `com.zebda.app.staging` / «زبدة تجريبي» | `https://staging-api.zebda.invalid` (placeholder: override with `API_BASE_URL`) |
-| prod | `lib/main_prod.dart` | `com.zebda.app` / «زبدة» | `https://api.zebda.invalid` (placeholder: override with `API_BASE_URL`) |
+| dev | `lib/main_dev.dart` (also `lib/main.dart`) | `com.zebda.app.dev` / «زبدة الهانم» | `http://localhost:5080` (Android emulator: `http://10.0.2.2:5080`) |
+| staging | `lib/main_staging.dart` | `com.zebda.app.staging` / «زبدة الهانم تجريبي» | `https://staging-api.zebda.invalid` (placeholder: override with `API_BASE_URL`) |
+| prod | `lib/main_prod.dart` | `com.zebda.app` / «زبدة الهانم» | `https://api.zebda.invalid` (placeholder: override with `API_BASE_URL`) |
 
 Staging and prod refuse to start with a non-HTTPS base URL. iOS uses bundle id `com.zebda.app` (minimum iOS 15); per-flavor iOS schemes come later and need a Mac.
 

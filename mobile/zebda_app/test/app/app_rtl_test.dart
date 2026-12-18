@@ -34,6 +34,6 @@ void main() {
     expect(theme.textTheme.titleLarge?.fontFamily, 'Cairo');
 
     final title = tester.widget<Title>(find.byType(Title));
-    expect(title.title, 'أصل الزبدة');
+    expect(title.title, 'زبدة الهانم');
   });
 }

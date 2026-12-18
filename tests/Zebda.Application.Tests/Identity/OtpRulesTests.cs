@@ -58,7 +58,7 @@ public class OtpRulesTests
     {
         var text = RequestOtpHandler.BuildText("123456", TimeSpan.FromSeconds(300));
 
-        text.ShouldBe("رمز التحقق في زبدة: 123456. صالح لمدة 5 دقائق. لا تشاركه مع أي شخص.");
+        text.ShouldBe("رمز التحقق في زبدة الهانم: 123456. صالح لمدة 5 دقائق. لا تشاركه مع أي شخص.");
     }
 
     [Theory]

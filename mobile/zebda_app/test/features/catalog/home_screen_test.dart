@@ -45,7 +45,7 @@ void main() {
     await pumpHome(tester);
 
     final brand = tester.widget<Text>(find.byKey(const Key('home-brand')));
-    expect(brand.data, 'أصل الزبدة');
+    expect(brand.data, 'زبدة الهانم');
     final context = tester.element(find.byType(HomeScreen));
     expect(brand.style?.color, Theme.of(context).colorScheme.primary);
     expect(Directionality.of(context), TextDirection.rtl);

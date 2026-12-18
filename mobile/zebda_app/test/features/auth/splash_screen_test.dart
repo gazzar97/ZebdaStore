@@ -39,7 +39,7 @@ void main() {
     await tester.pump();
 
     expect(find.byType(SplashScreen), findsOneWidget);
-    expect(find.text('أصل الزبدة'), findsOneWidget);
+    expect(find.text('زبدة الهانم'), findsOneWidget);
     expect(find.byKey(const Key('splash-loading')), findsOneWidget);
     expect(find.bySemanticsLabel('جارٍ التحميل…'), findsOneWidget);
     expect(

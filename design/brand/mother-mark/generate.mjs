@@ -297,14 +297,14 @@ const files = {
   "butter-pyramid.svg": svg("0 -24 200 130", "طبق أصابع زبدة",
     "Butter fingers stacked 4-3-2-1 into a pyramid on a plate, three-quarter view.",
     [...pile.plate, ...allFingers(pile.fingers)]),
-  "logo-mark.svg": svg("0 0 512 512", "زبدة",
+  "logo-mark.svg": svg("0 0 512 512", "زبدة الهانم",
     "Zebda mother mark: the mother offering a plate of butter fingers stacked as a pyramid. Design tokens only; badge corner = radius.xl (28) x4.",
     [...logo.badge, ...content()]),
   // Adaptive-icon foreground: content only, inside the 66/108 safe zone.
-  "logo-foreground.svg": svg("0 0 512 512", "زبدة",
+  "logo-foreground.svg": svg("0 0 512 512", "زبدة الهانم",
     "Adaptive launcher icon foreground (no badge; background = color.brand).",
     refit(content(), 300)),
-  "logo-round.svg": svg("0 0 512 512", "زبدة",
+  "logo-round.svg": svg("0 0 512 512", "زبدة الهانم",
     "Round launcher icon.",
     [ellipseEl(256, 256, 256, 256, { fill: "brand" }), ...refit(content(), 400)]),
 };

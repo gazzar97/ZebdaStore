@@ -6,7 +6,7 @@
 
 @* A06 packing slip (D-054): built from GET /admin/orders/{id}; PII exactly as the API returned it (masked without
    customers.pii); window.print() once the order is shown. *@
-<PageTitle>إيصال التجهيز @_order?.OrderNumber — زبدة</PageTitle>
+<PageTitle>إيصال التجهيز @_order?.OrderNumber — زبدة الهانم</PageTitle>
 
 @if (_order is null)
 {
@@ -19,7 +19,7 @@ else
 {
     <article class="packing-slip">
         <header class="packing-slip-header">
-            <h1 class="packing-slip-store">زبدة</h1>
+            <h1 class="packing-slip-store">زبدة الهانم</h1>
             <p class="packing-slip-number">طلب رقم <bdi dir="ltr">@_order.OrderNumber</bdi> · @AdminFormat.CairoDateTime(_order.PlacedAt)</p>
         </header>
 

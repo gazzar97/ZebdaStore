@@ -34,16 +34,16 @@ android {
         create("dev") {
             dimension = "env"
             applicationIdSuffix = ".dev"
-            resValue("string", "app_name", "أصل الزبدة")
+            resValue("string", "app_name", "زبدة الهانم")
         }
         create("staging") {
             dimension = "env"
             applicationIdSuffix = ".staging"
-            resValue("string", "app_name", "زبدة تجريبي")
+            resValue("string", "app_name", "زبدة الهانم تجريبي")
         }
         create("prod") {
             dimension = "env"
-            resValue("string", "app_name", "زبدة")
+            resValue("string", "app_name", "زبدة الهانم")
         }
     }
 

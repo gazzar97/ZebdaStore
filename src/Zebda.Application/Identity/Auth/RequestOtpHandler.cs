@@ -92,7 +92,7 @@ internal sealed partial class RequestOtpHandler(
     internal static string BuildText(string code, TimeSpan ttl) =>
         string.Create(
             CultureInfo.InvariantCulture,
-            $"رمز التحقق في زبدة: {code}. صالح لمدة {(int)Math.Ceiling(ttl.TotalMinutes)} دقائق. لا تشاركه مع أي شخص.");
+            $"رمز التحقق في زبدة الهانم: {code}. صالح لمدة {(int)Math.Ceiling(ttl.TotalMinutes)} دقائق. لا تشاركه مع أي شخص.");
 
     [LoggerMessage(Level = LogLevel.Information, Message = "OTP challenge {ChallengeId} created for {MaskedPhone}")]
     private static partial void LogChallengeCreated(ILogger logger, Guid challengeId, string maskedPhone);

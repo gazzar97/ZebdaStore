@@ -71,7 +71,7 @@ public sealed class MainLayoutTests : ComponentTestBase
 
         var brand = layout.FindComponents<MudText>().Single(t => t.Instance.Class?.Contains("brand-title", StringComparison.Ordinal) == true);
         brand.Instance.Color.ShouldBe(Color.Primary);
-        WebUtility.HtmlDecode(brand.Markup).ShouldContain("زبدة");
+        WebUtility.HtmlDecode(brand.Markup).ShouldContain("زبدة الهانم");
     }
 }
 
