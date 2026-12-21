@@ -61,6 +61,8 @@ public static class EndpointMappings
         api.MapAdminPricingEndpoints();
         api.MapOrderEndpoints();
         api.MapAdminOrderEndpoints();
+        api.MapAdminCustomerEndpoints();
+        api.MapAdminCustomerOrderEndpoints();
         api.MapAdminSettingsEndpoints();
 
         foreach (var contributor in app.Services.GetServices<IApiEndpointsContributor>())

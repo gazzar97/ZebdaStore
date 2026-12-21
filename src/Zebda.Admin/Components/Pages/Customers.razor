@@ -1,0 +1,120 @@
+@page "/customers"
+@attribute [Authorize(Policy = AdminPermissions.CustomersReadPolicy)]
+@inject ApiCaller Caller
+@inject NavigationManager Navigation
+
+@* A07 — customers list: search (name / phone) and status in the URL, server paging (newest first); phones as returned
+   by the API (masked without customers.pii). *@
+<PageTitle>العملاء — زبدة الهانم</PageTitle>
+
+<MudText Typo="Typo.h4" HtmlTag="h1" Class="mb-4">العملاء</MudText>
+
+<MudPaper Outlined="true" Class="pa-4 mb-4">
+    <MudGrid Spacing="2">
+        <MudItem xs="12" md="6">
+            <MudTextField T="string" @bind-Value="_q" Label="بحث (الاسم أو رقم الهاتف)" Clearable="true" MaxLength="100" Class="filter-q" />
+        </MudItem>
+        <MudItem xs="12" md="4">
+            <MudSelect T="string" @bind-Value="_status" Label="الحالة" Class="filter-status">
+                <MudSelectItem T="string" Value="@AllValue">الكل</MudSelectItem>
+                @foreach (var status in CustomerLabels.AllStatuses)
+                {
+                    <MudSelectItem T="string" Value="@status.ToString()">@CustomerLabels.Status(status)</MudSelectItem>
+                }
+            </MudSelect>
+        </MudItem>
+        <MudItem xs="12" md="2">
+            <MudButton OnClick="ApplyFilters" Variant="Variant.Filled" Color="Color.Primary" Class="apply-filters">عرض</MudButton>
+        </MudItem>
+    </MudGrid>
+</MudPaper>
+
+<MudTable T="AdminCustomerListItem" Items="_customers" Loading="_loading" Dense="true" Hover="true" OnRowClick="OpenCustomer" RowClass="customer-row" Class="customers-table">
+    <HeaderContent>
+        <MudTh>الاسم</MudTh>
+        <MudTh>الهاتف</MudTh>
+        <MudTh>الطلبات</MudTh>
+        <MudTh>إجمالي المشتريات (تم التوصيل)</MudTh>
+        <MudTh>آخر طلب</MudTh>
+        <MudTh>الحالة</MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd DataLabel="الاسم"><MudLink Href="@($"/customers/{context.Id}")" Class="customer-link">@CustomerLabels.Name(context.FullName)</MudLink></MudTd>
+        <MudTd DataLabel="الهاتف"><bdi dir="ltr" class="customer-phone">@context.Phone</bdi></MudTd>
+        <MudTd DataLabel="الطلبات">@context.OrdersCount</MudTd>
+        <MudTd DataLabel="إجمالي المشتريات (تم التوصيل)"><span class="money">@MoneyFormat.Format(context.TotalSpent)</span></MudTd>
+        <MudTd DataLabel="آخر طلب">@AdminFormat.CairoDateTime(context.LastOrderAt)</MudTd>
+        <MudTd DataLabel="الحالة"><CustomerStatusChip Status="context.Status" /></MudTd>
+    </RowTemplate>
+    <NoRecordsContent>
+        <MudText>لا يوجد عملاء</MudText>
+    </NoRecordsContent>
+</MudTable>
+
+@if (PageCount > 1)
+{
+    <MudPagination Count="PageCount" Selected="Page" SelectedChanged="GoToPage" Class="mt-4" />
+}
+
+@code {
+    public const int PageSize = 20;
+
+    private const string AllValue = "";
+
+    [SupplyParameterFromQuery(Name = "q")]
+    private string? QParameter { get; set; }
+
+    [SupplyParameterFromQuery(Name = "status")]
+    private string? StatusParameter { get; set; }
+
+    [SupplyParameterFromQuery(Name = "page")]
+    private int? PageParameter { get; set; }
+
+    private int Page => Math.Max(PageParameter ?? 1, 1);
+
+    private string? _q;
+    private string _status = AllValue;
+    private bool _loading = true;
+    private List<AdminCustomerListItem> _customers = [];
+    private int _total;
+
+    private int PageCount => (int)Math.Ceiling(_total / (double)PageSize);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var status = ParseStatus(StatusParameter);
+        _q = QParameter;
+        _status = status?.ToString() ?? AllValue;
+        _loading = true;
+        var q = string.IsNullOrWhiteSpace(QParameter) ? null : QParameter.Trim();
+        var result = await Caller.CallAsync((api, ct) => api.AdminListCustomersAsync(q, status, Page, PageSize, ct));
+        if (result.Value is { } page)
+        {
+            _customers = page.Items.ToList();
+            _total = page.TotalCount;
+        }
+
+        _loading = false;
+    }
+
+    private void ApplyFilters() =>
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameters(new Dictionary<string, object?>
+        {
+            ["q"] = string.IsNullOrWhiteSpace(_q) ? null : _q.Trim(),
+            ["status"] = _status == AllValue ? null : _status,
+            ["page"] = null,
+        }));
+
+    private void GoToPage(int page) => Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("page", page));
+
+    private void OpenCustomer(TableRowClickEventArgs<AdminCustomerListItem> args)
+    {
+        if (args.Item is { } customer)
+        {
+            Navigation.NavigateTo($"/customers/{customer.Id}");
+        }
+    }
+
+    private static CustomerStatus? ParseStatus(string? value) =>
+        Enum.TryParse<CustomerStatus>(value, ignoreCase: true, out var status) && Enum.IsDefined(status) && !value!.Any(char.IsDigit) ? status : null;
+}

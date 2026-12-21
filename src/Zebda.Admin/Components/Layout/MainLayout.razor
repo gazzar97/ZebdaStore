@@ -30,6 +30,9 @@
                 <AuthorizeView Policy="@AdminPermissions.OrdersReadPolicy">
                     <MudNavLink Href="/orders" Icon="@Icons.Material.Filled.ReceiptLong" Class="nav-orders">الطلبات</MudNavLink>
                 </AuthorizeView>
+                <AuthorizeView Policy="@AdminPermissions.CustomersReadPolicy">
+                    <MudNavLink Href="/customers" Icon="@Icons.Material.Filled.People" Class="nav-customers">العملاء</MudNavLink>
+                </AuthorizeView>
                 <AuthorizeView Policy="@AdminPermissions.CatalogReadPolicy">
                     <MudNavLink Href="/products" Icon="@Icons.Material.Filled.Inventory2" Class="nav-products">المنتجات</MudNavLink>
                     <MudNavLink Href="/categories" Icon="@Icons.Material.Filled.Category" Class="nav-categories">الأقسام</MudNavLink>

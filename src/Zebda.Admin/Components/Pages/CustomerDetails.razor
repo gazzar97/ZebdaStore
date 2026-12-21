@@ -1,0 +1,289 @@
+@page "/customers/{Id:guid}"
+@attribute [Authorize(Policy = AdminPermissions.CustomersReadPolicy)]
+@using Zebda.Admin.Components.Dialogs
+@inject ApiCaller Caller
+@inject IDialogService Dialogs
+@inject NavigationManager Navigation
+
+@* A07 — customer details: tabs profile & addresses / orders / devices (PII as returned by the API). Block/unblock only
+   with customers.manage and only for Active/Blocked customers; each confirmed in a dialog (block needs a reason); the
+   page reloads after success and after a 409 (whose title the ApiCaller shows). *@
+<PageTitle>@(_customer is null ? "العميل" : CustomerLabels.Name(_customer.FullName)) — زبدة الهانم</PageTitle>
+
+<MudBreadcrumbs Items="_breadcrumbs" Class="px-0" />
+
+@if (_loading && _customer is null)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+}
+else if (_customer is null)
+{
+    <MudAlert Severity="Severity.Warning" Class="customer-missing">العميل غير موجود</MudAlert>
+}
+else
+{
+    <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mb-4">
+        <MudText Typo="Typo.h4" HtmlTag="h1" Class="customer-title">@CustomerLabels.Name(_customer.FullName)</MudText>
+        <CustomerStatusChip Status="_customer.Status" />
+        <MudSpacer />
+        @if (CanManage && CustomerLabels.CanBlock(_customer.Status))
+        {
+            <MudButton Variant="Variant.Outlined" Color="Color.Error" StartIcon="@Icons.Material.Outlined.Block" Disabled="_busy" OnClick="BlockAsync" Class="action-block">@CustomerLabels.BlockAction</MudButton>
+        }
+        @if (CanManage && CustomerLabels.CanUnblock(_customer.Status))
+        {
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.CheckCircle" Disabled="_busy" OnClick="UnblockAsync" Class="action-unblock">@CustomerLabels.UnblockAction</MudButton>
+        }
+    </MudStack>
+
+    @if (_customer.Status == CustomerStatus.Blocked && !string.IsNullOrWhiteSpace(_customer.BlockedReason))
+    {
+        <MudAlert Severity="Severity.Error" Dense="true" Class="mb-4 blocked-reason">سبب الإيقاف: @_customer.BlockedReason</MudAlert>
+    }
+
+    <MudTabs Outlined="true" Rounded="true" TabPanelsClass="pt-4" Class="customer-tabs">
+        <MudTabPanel Text="البيانات والعناوين" Class="tab-profile">
+            <MudGrid Spacing="3">
+                <MudItem xs="12" md="6">
+                    <MudPaper Outlined="true" Class="pa-4 customer-profile">
+                        <MudText Typo="Typo.h6" HtmlTag="h2" GutterBottom="true">البيانات</MudText>
+                        <MudSimpleTable Dense="true" Elevation="0">
+                            <tbody>
+                                <tr><td>الهاتف</td><td><bdi dir="ltr" class="customer-phone">@_customer.Phone</bdi></td></tr>
+                                <tr><td>البريد الإلكتروني</td><td class="customer-email">@(_customer.Email is { } email ? email : "—")</td></tr>
+                                <tr><td>التسجيل من</td><td>@CustomerLabels.Channel(_customer.SignupChannel)</td></tr>
+                                <tr><td>تاريخ التسجيل</td><td>@AdminFormat.CairoDateTime(_customer.CreatedAt)</td></tr>
+                                <tr><td>أول طلب تم توصيله</td><td>@AdminFormat.CairoDateTime(_customer.FirstDeliveredOrderAt)</td></tr>
+                                @if (_customer.DeletionRequestedAt is { } requested)
+                                {
+                                    <tr class="deletion-requested"><td>طلب حذف الحساب</td><td>@AdminFormat.CairoDateTime(requested)</td></tr>
+                                }
+                            </tbody>
+                        </MudSimpleTable>
+                    </MudPaper>
+                </MudItem>
+                <MudItem xs="12" md="6">
+                    <MudPaper Outlined="true" Class="pa-4 customer-stats">
+                        <MudText Typo="Typo.h6" HtmlTag="h2" GutterBottom="true">الطلبات</MudText>
+                        <MudSimpleTable Dense="true" Elevation="0">
+                            <tbody>
+                                <tr><td>عدد الطلبات</td><td class="stats-orders">@_customer.Stats.OrdersCount</td></tr>
+                                <tr><td>طلبات تم توصيلها</td><td class="stats-delivered">@_customer.Stats.DeliveredOrdersCount</td></tr>
+                                <tr><td>إجمالي المشتريات (تم التوصيل)</td><td class="money stats-spent">@MoneyFormat.Format(_customer.Stats.TotalSpent)</td></tr>
+                                <tr><td>آخر طلب</td><td>@AdminFormat.CairoDateTime(_customer.Stats.LastOrderAt)</td></tr>
+                            </tbody>
+                        </MudSimpleTable>
+                    </MudPaper>
+                </MudItem>
+            </MudGrid>
+
+            <MudText Typo="Typo.h6" HtmlTag="h2" Class="mt-6 mb-2">العناوين</MudText>
+            @if (_customer.Addresses.Count == 0)
+            {
+                <MudText Class="no-addresses">لا توجد عناوين</MudText>
+            }
+            else
+            {
+                <MudStack Spacing="2" Class="customer-addresses">
+                    @foreach (var address in _customer.Addresses)
+                    {
+                        <MudPaper Outlined="true" Class="pa-3 customer-address">
+                            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+                                <MudText Typo="Typo.subtitle2">@address.Label</MudText>
+                                @if (address.IsDefault)
+                                {
+                                    <MudChip T="string" Size="Size.Small" Color="Color.Primary" Icon="@Icons.Material.Outlined.Home" Class="default-address">العنوان الافتراضي</MudChip>
+                                }
+                            </MudStack>
+                            <MudText Typo="Typo.body2" Class="address-line">@CustomerLabels.AddressLine(address)</MudText>
+                        </MudPaper>
+                    }
+                </MudStack>
+            }
+        </MudTabPanel>
+
+        <MudTabPanel Text="الطلبات" Class="tab-orders">
+            <MudTable T="AdminOrderListItem" Items="_orders" Loading="_ordersLoading" Dense="true" Hover="CanOpenOrders" OnRowClick="_openOrder" RowClass="customer-order-row" Class="customer-orders">
+                <HeaderContent>
+                    <MudTh>رقم الطلب</MudTh>
+                    <MudTh>وقت الطلب</MudTh>
+                    <MudTh>المنتجات</MudTh>
+                    <MudTh>الإجمالي</MudTh>
+                    <MudTh>الحالة</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd DataLabel="رقم الطلب">
+                        @if (CanOpenOrders)
+                        {
+                            <MudLink Href="@($"/orders/{context.Id}")" Class="order-link"><bdi dir="ltr">@context.OrderNumber</bdi></MudLink>
+                        }
+                        else
+                        {
+                            <bdi dir="ltr" class="order-number">@context.OrderNumber</bdi>
+                        }
+                    </MudTd>
+                    <MudTd DataLabel="وقت الطلب">@AdminFormat.CairoDateTime(context.PlacedAt)</MudTd>
+                    <MudTd DataLabel="المنتجات">@context.ItemCount</MudTd>
+                    <MudTd DataLabel="الإجمالي"><span class="money">@MoneyFormat.Format(context.Total)</span></MudTd>
+                    <MudTd DataLabel="الحالة"><OrderStatusChip Status="context.Status" /></MudTd>
+                </RowTemplate>
+                <NoRecordsContent>
+                    <MudText>لا توجد طلبات</MudText>
+                </NoRecordsContent>
+            </MudTable>
+            @if (OrdersPageCount > 1)
+            {
+                <MudPagination Count="OrdersPageCount" Selected="_ordersPage" SelectedChanged="LoadOrdersAsync" Class="mt-4 orders-pagination" />
+            }
+        </MudTabPanel>
+
+        <MudTabPanel Text="الأجهزة" Class="tab-devices">
+            <MudPaper Outlined="true" Class="pa-4 customer-devices">
+                <MudText Class="devices-count">عدد الأجهزة: @_customer.Devices.Count</MudText>
+                @if (_customer.Devices.Platforms.Count > 0)
+                {
+                    <MudStack Row="true" Spacing="2" Class="mt-2">
+                        @foreach (var platform in _customer.Devices.Platforms)
+                        {
+                            <MudChip T="string" Size="Size.Small" Icon="@CustomerLabels.PlatformIcon(platform)" Class="device-platform">@CustomerLabels.Platform(platform)</MudChip>
+                        }
+                    </MudStack>
+                }
+            </MudPaper>
+        </MudTabPanel>
+    </MudTabs>
+}
+
+@code {
+    public const int OrdersPageSize = 20;
+
+    [Parameter]
+    public Guid Id { get; set; }
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    private AdminCustomerDetails? _customer;
+    private List<AdminOrderListItem> _orders = [];
+    private int _ordersTotal;
+    private int _ordersPage = 1;
+    private bool _loading = true;
+    private bool _ordersLoading = true;
+    private bool _busy;
+    private System.Security.Claims.ClaimsPrincipal _user = new();
+    private readonly List<BreadcrumbItem> _breadcrumbs = [new("العملاء", "/customers")];
+
+    private bool CanManage => _user.HasPermission(AdminPermissions.CustomersManage);
+
+    /// <summary>A06 needs <c>orders.read</c>; without it order numbers are plain text and rows do not navigate.</summary>
+    private bool CanOpenOrders => _user.HasPermission(AdminPermissions.OrdersRead);
+
+    private EventCallback<TableRowClickEventArgs<AdminOrderListItem>> _openOrder;
+
+    private int OrdersPageCount => (int)Math.Ceiling(_ordersTotal / (double)OrdersPageSize);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (AuthenticationState is not null)
+        {
+            _user = (await AuthenticationState).User;
+        }
+
+        _openOrder = CanOpenOrders ? EventCallback.Factory.Create<TableRowClickEventArgs<AdminOrderListItem>>(this, OpenOrder) : default;
+
+        await LoadAsync();
+        if (_customer is not null)
+        {
+            await LoadOrdersAsync(1);
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        var result = await Caller.CallAsync((api, ct) => api.AdminGetCustomerAsync(Id, ct));
+        if (result.Value is { } customer)
+        {
+            _customer = customer;
+            if (_breadcrumbs.Count == 1)
+            {
+                _breadcrumbs.Add(new BreadcrumbItem(CustomerLabels.Name(customer.FullName), null, disabled: true));
+            }
+        }
+
+        _loading = false;
+    }
+
+    private async Task LoadOrdersAsync(int page)
+    {
+        _ordersLoading = true;
+        _ordersPage = page;
+        var result = await Caller.CallAsync((api, ct) => api.AdminListCustomerOrdersAsync(Id, page, OrdersPageSize, ct));
+        if (result.Value is { } orders)
+        {
+            _orders = orders.Items.ToList();
+            _ordersTotal = orders.TotalCount;
+        }
+
+        _ordersLoading = false;
+    }
+
+    private async Task BlockAsync()
+    {
+        if (await AskAsync(CustomerLabels.BlockAction, "سيتم إيقاف الحساب وتسجيل خروج العميل من التطبيق، وتبقى طلباته كما هي. هل تريد المتابعة؟", reasonRequired: true) is not { } confirmed)
+        {
+            return;
+        }
+
+        await RunAsync((api, ct) => api.AdminBlockCustomerAsync(Id, new AdminBlockCustomerRequest { Reason = confirmed.Reason ?? string.Empty }, ct), "تم إيقاف الحساب");
+    }
+
+    private async Task UnblockAsync()
+    {
+        if (await AskAsync(CustomerLabels.UnblockAction, "سيتمكن العميل من تسجيل الدخول واستخدام التطبيق مرة أخرى. هل تريد المتابعة؟", reasonRequired: false) is null)
+        {
+            return;
+        }
+
+        await RunAsync((api, ct) => api.AdminUnblockCustomerAsync(Id, ct), "تمت إعادة تفعيل الحساب");
+    }
+
+    private sealed record Confirmed(string? Reason);
+
+    private async Task<Confirmed?> AskAsync(string title, string question, bool reasonRequired)
+    {
+        var parameters = new DialogParameters<CustomerStatusDialog>
+        {
+            { d => d.Title, title },
+            { d => d.Question, question },
+            { d => d.ReasonRequired, reasonRequired },
+        };
+        var dialog = await Dialogs.ShowAsync<CustomerStatusDialog>(title, parameters, new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
+        return await dialog.Result is { Canceled: false } result ? new Confirmed(result.Data as string) : null;
+    }
+
+    /// <summary>Runs the action; reloads after success and after any API answer (a 409 shows its title first).</summary>
+    private async Task RunAsync(Func<IZebdaApiClient, CancellationToken, Task> call, string success)
+    {
+        _busy = true;
+        var result = await Caller.CallAsync(call);
+        if (result.Ok)
+        {
+            Caller.Success(success);
+        }
+
+        _busy = false;
+        if (result.Ok || result.Problem is not null)
+        {
+            await LoadAsync();
+        }
+    }
+
+    private void OpenOrder(TableRowClickEventArgs<AdminOrderListItem> args)
+    {
+        if (CanOpenOrders && args.Item is { } order)
+        {
+            Navigation.NavigateTo($"/orders/{order.Id}");
+        }
+    }
+}

@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>زبدة الهانم — صورة المنتج في التطبيق</title>
+<style>
+  @font-face { font-family: Cairo; src: url("../../src/Zebda.Ui/wwwroot/fonts/cairo/Cairo-Variable.woff2") format("woff2"); font-weight: 200 1000; }
+
+  /* Colours from design/tokens.json */
+  :root {
+    --brand: #F2B705;
+    --primary: #775A0B;
+    --primary-container: #FFDF9D;
+    --on-primary-container: #5B4300;
+    --primary-fixed-dim: #E9C16C;
+    --on-primary-fixed: #251A00;
+    --tertiary: #4A6547;
+    --tertiary-container: #CCEBC4;
+    --on-tertiary-container: #334D31;
+    --surface: #FFF8F2;
+    --surface-container-low: #FCF2E5;
+    --on-surface: #1F1B13;
+  }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Cairo, "Noto Kufi Arabic", Tahoma, sans-serif; background: #111; }
+
+  /* ---------- Scene (wall + wooden table, like the reference) ---------- */
+  .scene {
+    position: relative; width: 1400px; height: 1000px; margin: 0 auto; overflow: hidden;
+    background:
+      radial-gradient(ellipse 60% 50% at 70% 25%, rgba(255,255,255,.9), transparent 70%),
+      linear-gradient(180deg, #F3EEE6 0%, #E8E1D6 62%, #DCD3C6 62.01%);
+  }
+  .window-light {
+    position: absolute; inset-block-start: 0; inset-inline-start: 60px; width: 260px; height: 620px;
+    background: linear-gradient(180deg, rgba(255,255,255,.85), rgba(255,255,255,.2));
+    filter: blur(2px); opacity: .55;
+  }
+  .table {
+    position: absolute; inset-inline: -40px; inset-block-start: 655px; height: 120px;
+    background:
+      repeating-linear-gradient(90deg, rgba(120,80,30,.06) 0 3px, transparent 3px 40px),
+      repeating-linear-gradient(88deg, rgba(110,70,25,.08) 0 1px, transparent 1px 13px),
+      linear-gradient(180deg, #E2B985 0%, #D7A86F 45%, #C9955A 100%);
+    border-block-start: 4px solid #EECB9C;
+    box-shadow: 0 30px 50px rgba(0,0,0,.25);
+  }
+  .table::after {
+    content: ""; position: absolute; inset-inline: 0; inset-block-end: -46px; height: 46px;
+    background: linear-gradient(180deg, #B98146, #9C6936);
+  }
+  .table-leg { position: absolute; inset-block-start: 790px; width: 46px; height: 260px; background: linear-gradient(90deg, #B07A42, #CB955A, #A26E39); }
+
+  .shelf { position: absolute; inset-block-start: 115px; inset-inline: 0; display: flex; justify-content: center; gap: 70px; }
+
+  /* ---------- Pouch ---------- */
+  .pouch {
+    --c1: var(--on-primary-container); --c2: #3E2E00; --ink: var(--primary-container); --accent: var(--brand);
+    position: relative; width: 330px; height: 560px;
+    filter: drop-shadow(0 26px 22px rgba(60,40,10,.35));
+  }
+  .bag {
+    position: absolute; inset: 0;
+    clip-path: polygon(3% 0, 97% 0, 99% 6%, 100% 99%, 98% 100%, 2% 100%, 0 99%, 1% 6%);
+    background:
+      /* side gussets */
+      linear-gradient(90deg, rgba(0,0,0,.32) 0%, rgba(0,0,0,0) 9%, rgba(255,255,255,.10) 16%, rgba(255,255,255,0) 30%,
+                              rgba(255,255,255,0) 70%, rgba(255,255,255,.08) 82%, rgba(0,0,0,0) 90%, rgba(0,0,0,.35) 100%),
+      linear-gradient(180deg, var(--c1), var(--c2));
+  }
+  /* repeating product pattern on the bag body */
+  .pattern {
+    position: absolute; inset: 12% 2% 2% 2%; opacity: .07;
+    background-image: url("../brand/mother-mark/butter-finger.svg");
+    background-size: 110px auto; background-repeat: space;
+    mix-blend-mode: screen;
+    -webkit-mask-image: linear-gradient(180deg, transparent, #000 20%);
+            mask-image: linear-gradient(180deg, transparent, #000 20%);
+  }
+  .pouch.plain .pattern { display: none; }
+
+  /* top seal, tear notch and zipper */
+  .seal { position: absolute; inset-inline: 3%; inset-block-start: 0; height: 52px;
+    background: repeating-linear-gradient(90deg, rgba(255,255,255,.06) 0 2px, transparent 2px 5px); }
+  .zip { position: absolute; inset-inline: 6%; inset-block-start: 58px; height: 6px; border-radius: 3px;
+    background: linear-gradient(180deg, rgba(0,0,0,.35), rgba(255,255,255,.18)); }
+  .tear { position: absolute; inset-block-start: 34px; inset-inline-end: 10%;
+    font-size: 10px; font-weight: 600; color: var(--ink); opacity: .9; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .tear::after { content: ""; width: 150px; border-block-start: 2px dotted var(--ink); }
+
+  /* brand lockup */
+  .lockup { position: absolute; inset-inline: 0; inset-block-start: 84px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .lockup img { width: 66px; height: 66px; border-radius: 16px; box-shadow: 0 4px 10px rgba(0,0,0,.25); }
+  .word { font-weight: 800; font-size: 34px; line-height: 1.2; color: var(--ink); }
+  .tag { font-size: 13px; font-weight: 500; color: var(--ink); opacity: .85; }
+
+  /* ---------- Glassy see-through window ---------- */
+  .window {
+    position: absolute; left: 50%; transform: translateX(-50%); /* centred: physical on purpose */
+    inset-block-start: 236px; width: 196px; height: 196px; border-radius: 50%;
+    background: var(--surface) url("../product-shots/butter-fingers/cutout.png") no-repeat;
+    background-size: 290px auto; background-position: 54% 66%;
+    box-shadow:
+      inset 0 0 0 3px rgba(255,255,255,.55),            /* clear-film rim */
+      inset 0 10px 24px rgba(0,0,0,.35),                 /* depth: product sits behind the film */
+      inset 0 -6px 18px rgba(255,255,255,.25),
+      0 0 0 6px color-mix(in srgb, var(--accent) 85%, transparent), /* printed ring around the window */
+      0 0 0 7px rgba(0,0,0,.25);
+  }
+  .window::before { /* glass sheen */
+    content: ""; position: absolute; inset: 0; border-radius: 50%;
+    background:
+      radial-gradient(ellipse 55% 35% at 32% 22%, rgba(255,255,255,.75), rgba(255,255,255,0) 70%),
+      linear-gradient(125deg, rgba(255,255,255,.35) 0%, rgba(255,255,255,0) 38%, rgba(255,255,255,0) 62%, rgba(255,255,255,.18) 100%);
+    mix-blend-mode: screen;
+  }
+  .window::after { /* curved glare streak */
+    content: ""; position: absolute; inset: 9%; border-radius: 50%;
+    border: 5px solid transparent; border-block-end-color: rgba(255,255,255,.55); border-inline-start-color: rgba(255,255,255,.25);
+    transform: rotate(18deg); filter: blur(1.2px);
+  }
+  .sparkle { position: absolute; inset-block-start: 262px; left: 122px; width: 14px; height: 14px; z-index: 2;
+    background: radial-gradient(circle, #fff 0 25%, transparent 60%); filter: blur(.3px); }
+
+  .product { position: absolute; inset-inline: 0; inset-block-start: 452px; text-align: center; }
+  .product .name { font-size: 26px; font-weight: 700; color: var(--ink); line-height: 1.3; }
+  .product .meta { margin-block-start: 6px; display: inline-block; padding: 4px 16px; border-radius: 999px;
+    font-size: 13px; font-weight: 600; background: var(--accent); color: var(--on-primary-fixed); }
+
+  /* bottom fold */
+  .bottom { position: absolute; inset-inline: 0; inset-block-end: 0; height: 18px;
+    background: linear-gradient(180deg, rgba(0,0,0,0), rgba(0,0,0,.28)); }
+
+  /* ---------- Colourways ---------- */
+  .pouch.butter { --c1: #F7C52A; --c2: var(--brand); --ink: var(--on-primary-container); --accent: var(--surface); }
+  .pouch.butter .meta { background: var(--on-primary-container); color: var(--primary-container); }
+  .pouch.butter .pattern { mix-blend-mode: multiply; opacity: .09; }
+  .pouch.green { --c1: #567352; --c2: var(--on-tertiary-container); --ink: var(--tertiary-container); --accent: var(--primary-fixed-dim); }
+
+  /* reflection on the table */
+  .reflect { position: absolute; inset-block-start: 100%; inset-inline: 6%; height: 40px; margin-block-start: -6px;
+    background: radial-gradient(ellipse at center, rgba(60,35,10,.35), transparent 70%); filter: blur(6px); }
+
+  /* footer strip (like the reference's brand bar) */
+  .bar { position: absolute; inset-inline: 0; inset-block-end: 0; height: 96px; background: var(--on-primary-container);
+    display: flex; align-items: center; justify-content: center; gap: 18px; color: var(--primary-container); }
+  .bar img { width: 56px; height: 56px; border-radius: 14px; }
+  .bar span { font-size: 34px; font-weight: 800; }
+  .bar small { font-size: 16px; opacity: .8; font-weight: 500; }
+
+  /* ---------- Square app thumbnail (1200x1200, readable down to 56 dp) ---------- */
+  body { background: var(--surface); }
+  .stage {
+    position: relative; width: 1200px; height: 1200px; overflow: hidden;
+    background:
+      radial-gradient(circle at 50% 42%, #FFFFFF 0%, var(--surface) 45%, var(--surface-container-low) 75%, #F1E4CF 100%);
+  }
+  .halo { position: absolute; left: 50%; top: 46%; width: 900px; height: 900px; transform: translate(-50%, -50%); border-radius: 50%;
+    background: radial-gradient(circle, color-mix(in srgb, var(--primary-container) 75%, transparent) 0%, transparent 62%); }
+  .floor { position: absolute; left: 50%; top: 1112px; width: 700px; height: 60px; transform: translateX(-50%); border-radius: 50%;
+    background: radial-gradient(ellipse at center, rgba(91,67,0,.35), transparent 70%); filter: blur(8px); }
+  .holder { position: absolute; zoom: 1.85; top: 44px; left: 159px; } /* zoomed units: 330x560 pouch -> 610x1036 px, centred */
+  .reflect { display: none; }
+</style>
+</head>
+<body>
+  <div class="stage">
+    <div class="halo"></div>
+    <div class="floor"></div>
+    <div class="holder">
+      <div class="pouch" id="pouch">
+        <div class="bag"></div><div class="pattern"></div>
+        <div class="seal"></div><div class="zip"></div>
+        <div class="tear">افتح من هنا</div>
+        <div class="lockup">
+          <img src="../brand/mother-mark/logo-mark.svg" alt="">
+          <div class="word">زبدة الهانم</div>
+          <div class="tag">من مطبخ البيت لبيتك</div>
+        </div>
+        <div class="window"></div><div class="sparkle"></div>
+        <div class="product"><div class="name">أصابع الزبدة</div><div class="meta" id="weight">٢٥٠ جم</div></div>
+        <div class="bottom"></div>
+      </div>
+    </div>
+  </div>
+  <script>
+    // Pick the colourway from the URL hash: #brown (default), #butter, #green
+    const v = { brown: ["", "٢٥٠ جم"], butter: ["butter", "٥٠٠ جم"], green: ["green", "١ كجم"] }[location.hash.slice(1)] || ["", "٢٥٠ جم"];
+    if (v[0]) document.getElementById("pouch").classList.add(v[0]);
+    document.getElementById("weight").textContent = v[1];
+  </script>
+</body>
+</html>

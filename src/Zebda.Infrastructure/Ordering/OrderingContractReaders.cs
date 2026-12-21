@@ -30,3 +30,37 @@ internal sealed class OrderReferences(ZebdaDbContext dbContext) : IOrderReferenc
             .ToDictionaryAsync(r => r.OrderId, cancellationToken);
     }
 }
+
+/// <summary>
+/// <see cref="ICustomerOrderStats"/>: one grouped query per call (06 §3.4): count over any status, delivered count and
+/// Σ <c>total</c> over <c>Delivered</c>, latest <c>placed_at</c>.
+/// </summary>
+internal sealed class CustomerOrderStatsReader(ZebdaDbContext dbContext) : ICustomerOrderStats
+{
+    public async Task<IReadOnlyDictionary<Guid, CustomerOrderStats>> GetAsync(IReadOnlyCollection<Guid> customerIds, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(customerIds);
+        if (customerIds.Count == 0)
+        {
+            return new Dictionary<Guid, CustomerOrderStats>();
+        }
+
+        var ids = customerIds.Distinct().ToList();
+        var rows = await dbContext.Orders.AsNoTracking()
+            .Where(o => ids.Contains(o.CustomerId))
+            .GroupBy(o => o.CustomerId)
+            .Select(g => new
+            {
+                CustomerId = g.Key,
+                OrdersCount = g.Count(),
+                DeliveredCount = g.Count(o => o.Status == OrderStatus.Delivered),
+                DeliveredTotal = g.Where(o => o.Status == OrderStatus.Delivered).Sum(o => (long?)o.Total),
+                LastOrderAt = g.Max(o => (DateTimeOffset?)o.PlacedAt),
+            })
+            .ToListAsync(cancellationToken);
+
+        return rows.ToDictionary(
+            r => r.CustomerId,
+            r => new CustomerOrderStats(r.OrdersCount, r.DeliveredCount, r.DeliveredTotal ?? 0, r.LastOrderAt));
+    }
+}

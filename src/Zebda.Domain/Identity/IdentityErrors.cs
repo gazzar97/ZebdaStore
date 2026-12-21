@@ -24,6 +24,10 @@ public static class IdentityErrors
     public static readonly Error CustomerBlocked =
         Error.Forbidden("customer.blocked", "تم إيقاف حسابك، تواصل مع خدمة العملاء");
 
+    /// <summary>Admin block of a customer who is not <c>Active</c>, or unblock of a <c>PendingDeletion</c>/<c>Deleted</c> one (06 §1.1).</summary>
+    public static readonly Error StatusTransitionInvalid =
+        Error.Conflict("customer.status_transition_invalid", "لا يمكن تغيير حالة هذا العميل");
+
     public static readonly Error ProfileIncomplete =
         Error.Forbidden("profile.incomplete", "أكمل بياناتك أولاً");
 

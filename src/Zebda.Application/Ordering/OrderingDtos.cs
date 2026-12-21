@@ -95,6 +95,9 @@ public sealed record AdminListOrdersQuery(
 
 public sealed record AdminGetOrderQuery(Guid Id);
 
+/// <summary><c>GET /admin/customers/{id}/orders</c> (06 §3.4): the customer's orders, newest first; unknown customer → 404.</summary>
+public sealed record AdminListCustomerOrdersQuery(Guid CustomerId, int Page = 1, int PageSize = Paging.DefaultPageSize);
+
 /// <summary>An item of <c>GET /admin/orders</c> and <c>GET /admin/customers/{id}/orders</c>; the phone is masked per 06 §3.3.</summary>
 public sealed record AdminOrderListItem(
     Guid Id,

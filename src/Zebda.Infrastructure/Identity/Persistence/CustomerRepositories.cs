@@ -12,6 +12,9 @@ internal sealed class CustomerRepository(ZebdaDbContext dbContext) : ICustomerRe
     public Task<Customer?> GetByIdAsync(Guid id, CancellationToken cancellationToken) =>
         dbContext.Customers.FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
 
+    public Task<string?> GetPhoneAsync(Guid id, CancellationToken cancellationToken) =>
+        dbContext.Customers.AsNoTracking().Where(c => c.Id == id).Select(c => (string?)c.PhoneE164).FirstOrDefaultAsync(cancellationToken);
+
     public Task<Customer?> GetByPhoneWithDevicesAsync(string phoneE164, CancellationToken cancellationToken) =>
         dbContext.Customers.Include(c => c.Devices).FirstOrDefaultAsync(c => c.PhoneE164 == phoneE164, cancellationToken);
 

@@ -14,6 +14,9 @@ public interface ICustomerRepository
 
     Task<Customer?> GetByIdAsync(Guid id, CancellationToken cancellationToken);
 
+    /// <summary>The customer's current <c>phone_e164</c> (no tracking, no lock); <c>null</c> for an unknown id.</summary>
+    Task<string?> GetPhoneAsync(Guid id, CancellationToken cancellationToken);
+
     /// <summary>Customer with devices, by E.164 phone.</summary>
     Task<Customer?> GetByPhoneWithDevicesAsync(string phoneE164, CancellationToken cancellationToken);
 

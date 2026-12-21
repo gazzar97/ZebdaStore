@@ -22,6 +22,7 @@ public class IdentityProblemDetailsTests(ZebdaApiFactory factory)
         { nameof(IdentityErrors.OtpRateLimited), "auth.rate_limited", 429, "طلبت رموزاً كثيرة، حاول مرة أخرى بعد قليل" },
         { nameof(IdentityErrors.RefreshInvalid), "auth.refresh_invalid", 401, "انتهت الجلسة، سجّل الدخول مرة أخرى" },
         { nameof(IdentityErrors.CustomerBlocked), "customer.blocked", 403, "تم إيقاف حسابك، تواصل مع خدمة العملاء" },
+        { nameof(IdentityErrors.StatusTransitionInvalid), "customer.status_transition_invalid", 409, "لا يمكن تغيير حالة هذا العميل" },
         { nameof(IdentityErrors.ProfileIncomplete), "profile.incomplete", 403, "أكمل بياناتك أولاً" },
         { nameof(IdentityErrors.DeletionBlocked), "profile.deletion_blocked", 409, "لا يمكن حذف الحساب الآن لوجود طلب جارٍ أو طلب جماعي مفتوح" },
         { nameof(IdentityErrors.AddressLimitReached), "address.limit_reached", 409, "وصلت للحد الأقصى لعدد العناوين" },

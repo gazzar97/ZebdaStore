@@ -1,0 +1,60 @@
+@* A07 block/unblock confirmation: block needs a reason (1–200, trimmed); unblock is a plain confirmation.
+   Returns the trimmed reason (null for unblock). *@
+<MudDialog Class="customer-status-dialog">
+    <TitleContent>
+        <MudText Typo="Typo.h6">@Title</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudText Class="mb-2 customer-status-question">@Question</MudText>
+        @if (ReasonRequired)
+        {
+            <MudTextField T="string" @bind-Value="_reason" Label="سبب الإيقاف (مطلوب)" Lines="2" MaxLength="MaxReasonLength"
+                          Counter="MaxReasonLength" Class="field-block-reason" Error="@(_error is not null)" ErrorText="@_error" />
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel" Class="cancel-action">تراجع</MudButton>
+        <MudButton Color="@(ReasonRequired ? Color.Error : Color.Primary)" Variant="Variant.Filled" OnClick="Confirm" Class="confirm-action">@Title</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    /// <summary><c>blocked_reason</c> limit (06 §3.4).</summary>
+    public const int MaxReasonLength = 200;
+    public const string ReasonMissing = "اكتب سبب إيقاف الحساب";
+
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter]
+    public string Title { get; set; } = string.Empty;
+
+    [Parameter]
+    public string Question { get; set; } = string.Empty;
+
+    [Parameter]
+    public bool ReasonRequired { get; set; }
+
+    private string? _reason;
+    private string? _error;
+
+    private void Confirm()
+    {
+        if (!ReasonRequired)
+        {
+            MudDialog.Close(DialogResult.Ok<string?>(null));
+            return;
+        }
+
+        var reason = _reason?.Trim();
+        if (string.IsNullOrEmpty(reason))
+        {
+            _error = ReasonMissing;
+            return;
+        }
+
+        MudDialog.Close(DialogResult.Ok(reason));
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+}

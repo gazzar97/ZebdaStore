@@ -123,7 +123,7 @@ internal static class OrderingOpenApi
         }
     }
 
-    private static async Task StatusParameterAsync(
+    internal static async Task StatusParameterAsync(
         OpenApiOperation operation,
         OpenApiOperationTransformerContext context,
         Type enumType,

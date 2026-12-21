@@ -72,6 +72,11 @@ public sealed class AdminListOrdersQueryValidator : AbstractValidator<AdminListO
     }
 }
 
+public sealed class AdminListCustomerOrdersQueryValidator : AbstractValidator<AdminListCustomerOrdersQuery>
+{
+    public AdminListCustomerOrdersQueryValidator() => OrderingValidation.AddPaging(this, q => q.Page, q => q.PageSize);
+}
+
 internal static class OrderingValidation
 {
     public const string StatusMessage = "حالة الطلب غير صحيحة";

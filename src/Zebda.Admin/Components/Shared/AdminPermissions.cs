@@ -15,7 +15,9 @@ public static class AdminPermissions
     public const string OrdersRead = "orders.read";
     public const string OrdersStatus = "orders.status";
     public const string OrdersCancel = "orders.cancel";
+    public const string CustomersRead = "customers.read";
     public const string CustomersPii = "customers.pii";
+    public const string CustomersManage = "customers.manage";
     public const string SettingsRead = "settings.read";
     public const string SettingsWrite = "settings.write";
 
@@ -28,5 +30,6 @@ public static class AdminPermissions
     public const string MarketingReadPolicy = "perm:" + MarketingRead;
     public const string MarketingWritePolicy = "perm:" + MarketingWrite;
     public const string OrdersReadPolicy = "perm:" + OrdersRead;
+    public const string CustomersReadPolicy = "perm:" + CustomersRead;
     public const string SettingsReadPolicy = "perm:" + SettingsRead;
 }

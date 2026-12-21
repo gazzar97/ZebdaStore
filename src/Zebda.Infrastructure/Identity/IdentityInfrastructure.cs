@@ -49,6 +49,7 @@ internal static class IdentityInfrastructure
         services.AddScoped<IAdminUserDirectory, AdminUserDirectory>();
         services.AddScoped<ICheckoutCustomerLock, CheckoutCustomerLock>();
         services.AddScoped<IPushTokenDirectory, PushTokenDirectory>();
+        services.AddScoped<ICustomerDirectory, CustomerDirectory>();
 
         services.AddSingleton<JwtSigningKeyProvider>();
         services.AddSingleton<IAccessTokenIssuer, AccessTokenIssuer>();

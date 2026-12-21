@@ -13,6 +13,9 @@ public sealed partial class Customer : Entity, IAuditable
 
     public const string TombstonePrefix = "deleted:";
 
+    /// <summary>Upper bound of <see cref="BlockedReason"/> (05 §3.1, 06 §3.4).</summary>
+    public const int MaxBlockedReasonLength = 200;
+
     public static readonly TimeSpan DeletionGracePeriod = TimeSpan.FromDays(30);
 
     private readonly List<CustomerAddress> _addresses = [];
@@ -132,6 +135,56 @@ public sealed partial class Customer : Entity, IAuditable
         DeletionRequestedAt = null;
         UpdatedAt = now;
         return true;
+    }
+
+    /// <summary>
+    /// Admin block (05 §3.1, D-054): <c>Active → Blocked</c> with the trimmed reason (1–<see cref="MaxBlockedReasonLength"/>,
+    /// checked by the request validator; anything else is a programming error). Already <c>Blocked</c> → no-op
+    /// (<c>false</c>, the first reason is kept). <c>PendingDeletion</c>/<c>Deleted</c> →
+    /// <see cref="IdentityErrors.StatusTransitionInvalid"/>, so a block can never stop an anonymisation. The caller revokes
+    /// the refresh tokens.
+    /// </summary>
+    public Result<bool> Block(string reason, DateTimeOffset now)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+        var trimmed = reason.Trim();
+        if (trimmed.Length > MaxBlockedReasonLength)
+        {
+            throw new ArgumentException($"The block reason must be at most {MaxBlockedReasonLength} characters.", nameof(reason));
+        }
+
+        switch (Status)
+        {
+            case CustomerStatus.Blocked:
+                return false;
+            case CustomerStatus.Active:
+                Status = CustomerStatus.Blocked;
+                BlockedReason = trimmed;
+                UpdatedAt = now;
+                return true;
+            default:
+                return IdentityErrors.StatusTransitionInvalid;
+        }
+    }
+
+    /// <summary>
+    /// Admin unblock (05 §3.1): <c>Blocked → Active</c>, reason cleared. Already <c>Active</c> → no-op (<c>false</c>).
+    /// <c>PendingDeletion</c>/<c>Deleted</c> → <see cref="IdentityErrors.StatusTransitionInvalid"/>.
+    /// </summary>
+    public Result<bool> Unblock(DateTimeOffset now)
+    {
+        switch (Status)
+        {
+            case CustomerStatus.Active:
+                return false;
+            case CustomerStatus.Blocked:
+                Status = CustomerStatus.Active;
+                BlockedReason = null;
+                UpdatedAt = now;
+                return true;
+            default:
+                return IdentityErrors.StatusTransitionInvalid;
+        }
     }
 
     /// <summary>Records the first successful OTP verification; later calls change nothing (D-055).</summary>

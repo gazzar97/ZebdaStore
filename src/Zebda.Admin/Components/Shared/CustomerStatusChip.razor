@@ -1,0 +1,7 @@
+@* Customer status chip: icon + text with the semantic colour of docs/09 A07 (13 §3.2). *@
+<MudChip T="string" Size="Size.Small" Color="@CustomerLabels.StatusColor(Status)" Icon="@CustomerLabels.StatusIcon(Status)" Class="customer-status-chip">@CustomerLabels.Status(Status)</MudChip>
+
+@code {
+    [Parameter]
+    public CustomerStatus Status { get; set; }
+}
