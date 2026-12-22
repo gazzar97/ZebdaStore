@@ -191,6 +191,7 @@ Add `-v` to also delete the database (fresh start next time; the bootstrap admin
 | Admin login fails / no admin exists | `ADMIN_BOOTSTRAP_PASSWORD` was empty or shorter than 12 characters on first start: fix it, then `docker compose -f deploy/docker-compose.yml down -v` and Step 3 again |
 | `docker compose up` fails on port 5080/5081/5082/5432 | Another app (or a `dotnet run` copy) uses the port; stop it |
 | First Gradle build is very slow | Normal (downloads Gradle and dependencies); later builds are fast |
+| Gradle fails with `Unable to establish loopback connection` (Windows, JDK 25) | A JDK 25 issue on Windows, not the project. Create `C:\tmp\uds`, then in that PowerShell window run `$env:JAVA_TOOL_OPTIONS="-Djdk.net.unixdomain.tmpdir=C:\tmp\uds"` and build or `flutter run` again |
 | `adb pair` fails / times out | Use the **pairing** port and code from the *Pair device with pairing code* dialog (keep it open); check both are on the same Wi-Fi and that the network doesn't isolate clients; allow `adb.exe` in Windows Firewall |
 | `adb connect` says `failed to connect` / `connection refused` | You used the pairing port: use the port on the main *Wireless debugging* screen. The port changes after toggling, restart or a network change — read it again |
 | Wireless phone disappears from `adb devices` | Phone slept, changed network or turned Wireless debugging off: turn it on, `adb connect` with the new port, then `adb reverse tcp:5080 tcp:5080` again |
@@ -208,7 +209,7 @@ Add `-v` to also delete the database (fresh start next time; the bootstrap admin
 | Docker Desktop | running | Docker Compose stack **and** integration tests (Testcontainers) |
 | Git | any | |
 | Flutter SDK | 3.50.2 stable (Dart 3.14.2) | mobile app (`mobile/zebda_app`) |
-| Visual Studio 2022 "Desktop development with C++" + Windows Developer Mode | | Windows desktop smoke run of the mobile app (plugins need symlinks) |
+| Visual Studio 2022 "Desktop development with C++" + Windows Developer Mode | | Optional Windows desktop smoke run of the mobile app (plugins need symlinks; first build downloads ~913 MiB of Firebase C++ SDK, see "Windows desktop smoke" in §2) |
 | Android SDK / Xcode | | Android / iOS builds (not needed for analyze and tests) |
 
 Restore the local .NET tools once (EF Core CLI, coverage report generator):
@@ -300,13 +301,15 @@ The Flutter app lives in `mobile/zebda_app`. Today it is an infrastructure skele
 cd mobile/zebda_app; flutter pub get
 ```
 
-**Windows desktop smoke (dev machine, no emulator needed).** Start the API (§2), then:
+**Default smoke target: the Android phone** ("Start here", Steps 5–7) or an emulator.
+
+**Windows desktop smoke (optional, heavy).** Start the API (§2), then:
 
 ```powershell
 flutter run -d windows -t lib/main_dev.dart
 ```
 
-Windows is a **dev-only smoke target**, not a release platform. It needs Visual Studio's C++ workload and Windows **Developer Mode** (Settings → System → For developers), because building with plugins needs symlink support. Flutter web is not used: the API has no CORS.
+Windows is an **optional dev-only smoke target**, not a release platform, and it never uses push. Since P4 the app depends on `firebase_core`, whose Windows build downloads the Firebase C++ SDK: the first (cold) build takes about **16 minutes, ~913 MiB download and ~8.2 GB on disk**. To download it only once per machine, extract the SDK somewhere outside the repo and set the environment variable `FIREBASE_CPP_SDK_DIR` to that folder before building. It also needs Visual Studio's C++ workload and Windows **Developer Mode** (Settings → System → For developers), because building with plugins needs symlink support. Flutter web is not used: the API has no CORS.
 
 **Android emulator** (Android SDK needed):
 

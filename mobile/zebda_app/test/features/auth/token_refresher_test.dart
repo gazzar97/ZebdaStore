@@ -17,6 +17,7 @@ void main() {
   late InMemoryTokenStore store;
   late TokenRefresher refresher;
   late int ended;
+  late List<SessionEnd> ends;
 
   setUp(() {
     auth = MockAuthRepository();
@@ -27,7 +28,11 @@ void main() {
       deviceIdStore: FakeDeviceIdStore('dev-1'),
     );
     ended = 0;
-    refresher.sessionEnded.listen((_) => ended++);
+    ends = [];
+    refresher.sessionEnded.listen((end) {
+      ended++;
+      ends.add(end);
+    });
   });
 
   tearDown(() => refresher.dispose());
@@ -75,9 +80,9 @@ void main() {
     expect(calls, 2);
   });
 
-  for (final (status, code) in [
-    (401, 'auth.refresh_invalid'),
-    (403, 'customer.blocked'),
+  for (final (status, code, reason, message) in [
+    (401, 'auth.refresh_invalid', SessionEndReason.refreshRejected, null),
+    (403, 'customer.blocked', SessionEndReason.blocked, 'حسابك موقوف'),
   ]) {
     test('$code ends the session: tokens cleared, event fired', () async {
       when(
@@ -85,12 +90,14 @@ void main() {
           refreshToken: any(named: 'refreshToken'),
           deviceId: any(named: 'deviceId'),
         ),
-      ).thenThrow(ApiProblem(status: status, code: code, title: 't'));
+      ).thenThrow(ApiProblem(status: status, code: code, title: 'حسابك موقوف'));
 
       expect(await refresher.refresh(), RefreshOutcome.sessionEnded);
       expect(store.accessToken, isNull);
       expect(store.refreshToken, isNull);
       expect(ended, 1);
+      expect(ends.single.reason, reason);
+      expect(ends.single.message, message, reason: 'title only when blocked');
     });
   }
 
@@ -100,6 +107,7 @@ void main() {
     expect(await refresher.refresh(), RefreshOutcome.sessionEnded);
     expect(store.accessToken, isNull);
     expect(ended, 1);
+    expect(ends.single.reason, SessionEndReason.refreshRejected);
     verifyNever(
       () => auth.refresh(
         refreshToken: any(named: 'refreshToken'),
@@ -158,6 +166,39 @@ void main() {
 
     expect(await r.refresh(), RefreshOutcome.failedTemporarily);
     await r.dispose();
+  });
+
+  group('report (SessionEndReporter)', () {
+    for (final end in const [
+      SessionEnd(SessionEndReason.blocked, message: 'حسابك موقوف'),
+      SessionEnd(SessionEndReason.unauthorizedAfterRefresh),
+    ]) {
+      test('${end.reason.name}: tokens cleared, the same end fired', () async {
+        refresher.report(end);
+        await Future<void>.delayed(Duration.zero);
+
+        expect(store.accessToken, isNull);
+        expect(store.refreshToken, isNull);
+        expect(ends, [same(end)]);
+      });
+    }
+
+    test(
+      'a report after dispose clears the tokens and does not throw',
+      () async {
+        final r = TokenRefresher(
+          authRepository: auth,
+          tokenStore: store,
+          deviceIdStore: FakeDeviceIdStore(),
+        );
+        await r.dispose();
+
+        r.report(const SessionEnd(SessionEndReason.blocked));
+        await Future<void>.delayed(Duration.zero);
+
+        expect(store.refreshToken, isNull);
+      },
+    );
   });
 }
 

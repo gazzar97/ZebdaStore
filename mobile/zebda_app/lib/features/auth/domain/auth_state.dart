@@ -26,14 +26,19 @@ final class AuthUnknown extends AuthState {
 }
 
 final class Unauthenticated extends AuthState {
-  const Unauthenticated({this.signedOut = false});
+  const Unauthenticated({this.signedOut = false, this.notice});
 
-  /// `true` when a customer session ended during this app run (logout,
-  /// account deletion or the API ending it): the router then sends a
-  /// customer-only location to guest Home. `false` on a cold start without
-  /// a valid session: a customer-only deep link goes through
-  /// `/login?from=`. Both browse as guests (07 "Guest browsing", D-048).
+  /// `true` right after a customer session ended during this app run
+  /// (logout, account deletion or the API ending it): the router then sends
+  /// the customer-only location to guest Home once. Cleared (F6) as soon as
+  /// a guest-open route is shown, so later customer-only routes go through
+  /// `/login?from=`, as on a cold start without a valid session. Both browse
+  /// as guests (07 "Guest browsing", D-048).
   final bool signedOut;
+
+  /// The API's Problem Details `title` to show once after the session
+  /// ended (`403 customer.blocked`); `null` for every other end.
+  final String? notice;
 }
 
 final class Authenticated extends AuthState {

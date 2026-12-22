@@ -8,6 +8,7 @@
 // Colours are Zebda design tokens only (design/tokens.json). The view angle of the
 // butter-finger pyramid (YAW, DEPTH, LEN, LAYERS, plate) is owner-approved and final:
 // change it only on an explicit owner request.
+import { spawnSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -311,4 +312,15 @@ const files = {
 
 for (const [name, text] of Object.entries(files)) writeFileSync(join(OUT, name), text);
 writeFileSync(DART_OUT, dart);
+// The Dart file is checked by CI ("Generated Dart is up to date", `dart format
+// --set-exit-if-changed`), so it is written in `dart format` style. Formatting only:
+// it never changes the drawing values.
+// shell: true because `dart` is a .bat on Windows; quote the path for folders with spaces.
+const fmt = spawnSync("dart", ["format", `"${DART_OUT}"`], { shell: true, encoding: "utf8" });
+if (fmt.status !== 0) {
+  console.error(
+    `dart format failed (${fmt.error?.message || fmt.stderr?.trim() || "exit " + fmt.status}).\n` +
+    `Put Flutter's bin folder on PATH and run: dart format "${DART_OUT}"`);
+  process.exitCode = 1;
+}
 console.log("wrote", [...Object.keys(files), DART_OUT].join(", "));

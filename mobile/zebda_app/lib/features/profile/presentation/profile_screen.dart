@@ -155,6 +155,22 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         const SizedBox(height: AppSpacing.space6),
         const Divider(),
         ListTile(
+          key: const Key('profile-orders'),
+          minTileHeight: AppSizes.listItemHeight,
+          leading: const Icon(Icons.receipt_long_outlined),
+          title: Text(l10n.myOrders),
+          enabled: !_leaving,
+          onTap: () => context.push(AppRoutes.orders),
+        ),
+        ListTile(
+          key: const Key('profile-notifications'),
+          minTileHeight: AppSizes.listItemHeight,
+          leading: const Icon(Icons.notifications_outlined),
+          title: Text(l10n.notificationsTitle),
+          enabled: !_leaving,
+          onTap: () => context.push(AppRoutes.notifications),
+        ),
+        ListTile(
           key: const Key('profile-addresses'),
           minTileHeight: AppSizes.listItemHeight,
           leading: const Icon(Icons.location_on_outlined),

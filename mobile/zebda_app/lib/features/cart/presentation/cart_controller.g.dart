@@ -108,7 +108,7 @@ final class CartControllerProvider
   CartController create() => CartController();
 }
 
-String _$cartControllerHash() => r'994181ee1d0715dc6709c12f071198d881d5eeb1';
+String _$cartControllerHash() => r'59171b2f3e408f62bb76c85363adc265ad6545f1';
 
 /// The personal cart (M08, M09, tab badge). Kept alive and listened to by
 /// the app root: it loads `GET /cart` when a customer session starts

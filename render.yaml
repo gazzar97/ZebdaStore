@@ -1,0 +1,124 @@
+# yaml-language-server: $schema=https://render.com/schema/render.yaml.json
+# Render Blueprint: Zebda STAGING (docs/04-architecture.md §8, D-058). How to deploy: docs/14-render-deployment.md.
+#
+# Not Production: the API refuses to start with ASPNETCORE_ENVIRONMENT=Production until a real SMS provider (P7.2)
+# and FCM are configured. In Staging the OTP codes are written to the API log.
+#
+# Secrets are never in this file: `sync: false` values are asked for once, when the Blueprint is created.
+
+databases:
+  - name: zebda-staging-db
+    plan: free # deleted by Render after 30 days unless upgraded, e.g. to 0.1c-256mb
+    region: frankfurt
+    postgresMajorVersion: "17" # same as Docker Compose and the tests; cannot be changed later
+    databaseName: zebda
+    user: zebda
+    ipAllowList: [] # private network only
+
+services:
+  - type: web
+    name: zebda-staging-api
+    runtime: docker
+    plan: free # sleeps after 15 idle minutes, which also pauses the outbox and Hangfire jobs
+    region: frankfurt
+    branch: master
+    autoDeployTrigger: "off" # deploys are started by the owner
+    dockerfilePath: ./deploy/docker/api.Dockerfile
+    dockerContext: .
+    healthCheckPath: /health/live # not /health/ready: a database blip must not restart the API
+    envVars:
+      - key: PORT
+        value: "8080" # the images listen on 8080
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Staging
+      - key: ASPNETCORE_FORWARDEDHEADERS_ENABLED
+        value: "true" # https scheme behind Render's TLS proxy
+      # Composed into ConnectionStrings__Zebda by deploy/docker/api-entrypoint.sh.
+      - key: ZEBDA_DB_HOST
+        fromDatabase:
+          name: zebda-staging-db
+          property: host
+      - key: ZEBDA_DB_PORT
+        fromDatabase:
+          name: zebda-staging-db
+          property: port
+      - key: ZEBDA_DB_NAME
+        fromDatabase:
+          name: zebda-staging-db
+          property: database
+      - key: ZEBDA_DB_USER
+        fromDatabase:
+          name: zebda-staging-db
+          property: user
+      - key: ZEBDA_DB_PASSWORD
+        fromDatabase:
+          name: zebda-staging-db
+          property: password
+      - key: Database__MigrateOnStartup
+        value: "true" # staging only, single instance; production uses a migration bundle
+      - key: Catalog__Demo__Seed
+        value: "true"
+      - key: Catalog__Images__MaxConcurrentProcessing
+        value: "1" # 512 MB instance
+      - key: Identity__Otp__Pepper
+        generateValue: true # base64, 256 bits
+      - key: Jwt__SigningKeyPem
+        sync: false # P-256 private key, PKCS#8 PEM
+      - key: Identity__BootstrapAdmin__Email
+        sync: false
+      - key: Identity__BootstrapAdmin__FullName
+        value: مدير النظام
+      - key: Identity__BootstrapAdmin__Password
+        sync: false # 12-128 characters; changed at first sign-in
+
+  - type: web
+    name: zebda-staging-admin
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: master
+    autoDeployTrigger: "off"
+    dockerfilePath: ./deploy/docker/admin.Dockerfile
+    dockerContext: .
+    healthCheckPath: /login
+    envVars:
+      - key: PORT
+        value: "8080"
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Staging
+      - key: ASPNETCORE_FORWARDEDHEADERS_ENABLED
+        value: "true"
+      # Public URL: a free web service cannot receive private-network traffic. Browsers load images from it too.
+      - key: ApiClient__BaseUrl
+        fromService:
+          type: web
+          name: zebda-staging-api
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: ApiClient__TimeoutSeconds
+        value: "90" # a sleeping free API needs about a minute to wake
+
+  - type: web
+    name: zebda-staging-web
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: master
+    autoDeployTrigger: "off"
+    dockerfilePath: ./deploy/docker/web.Dockerfile
+    dockerContext: .
+    healthCheckPath: /
+    envVars:
+      - key: PORT
+        value: "8080"
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Staging
+      - key: ASPNETCORE_FORWARDEDHEADERS_ENABLED
+        value: "true"
+      # Public URL: a free web service cannot receive private-network traffic. Browsers load images from it too.
+      - key: ApiClient__BaseUrl
+        fromService:
+          type: web
+          name: zebda-staging-api
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: ApiClient__TimeoutSeconds
+        value: "90" # a sleeping free API needs about a minute to wake

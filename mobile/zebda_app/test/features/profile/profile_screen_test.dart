@@ -10,12 +10,15 @@ import 'package:zebda_app/core/network/api_failure.dart';
 import 'package:zebda_app/features/auth/domain/auth_state.dart';
 import 'package:zebda_app/features/auth/presentation/auth_controller.dart';
 import 'package:zebda_app/features/catalog/presentation/home_screen.dart';
+import 'package:zebda_app/features/notifications/presentation/notifications_screen.dart';
+import 'package:zebda_app/features/orders/presentation/orders_providers.dart';
 import 'package:zebda_app/features/profile/domain/profile.dart';
 import 'package:zebda_app/features/profile/presentation/addresses_screen.dart';
 import 'package:zebda_app/features/profile/presentation/profile_screen.dart';
 
 import '../../support/fakes.dart';
 import '../../support/mocks.dart';
+import '../../support/orders_fakes.dart';
 import '../../support/pump_app.dart';
 
 const _name = Key('profile-full-name');
@@ -403,5 +406,89 @@ void main() {
       expect(find.byKey(const Key('account-guest')), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+  });
+
+  testWidgets('«طلباتي» sits above «العناوين» and opens M17 (P4 C2)', (
+    tester,
+  ) async {
+    tester.view
+      ..physicalSize = const Size(390, 1600)
+      ..devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final orders = MockOrdersRepository();
+    when(() => orders.list(page: 1, pageSize: 20))
+        .thenAnswer((_) async => testOrdersPage([testOrderSummary()]));
+    final container = await pumpZebdaApp(
+      tester,
+      authRepository: auth,
+      profileRepository: profile,
+      tokenStore: tokens,
+      location: AppRoutes.account,
+      overrides: [ordersRepositoryProvider.overrideWithValue(orders)],
+    );
+    await tester.pumpAndSettle();
+
+    final ordersTile = find.byKey(const Key('profile-orders'));
+    expect(
+      find.descendant(of: ordersTile, matching: find.text('طلباتي')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: ordersTile,
+        matching: find.byIcon(Icons.receipt_long_outlined),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      tester.getTopLeft(ordersTile).dy,
+      lessThan(
+        tester.getTopLeft(find.byKey(const Key('profile-addresses'))).dy,
+      ),
+    );
+
+    await tapTile(tester, 'profile-orders');
+    await tester.pumpAndSettle();
+
+    expect(currentLocation(container), AppRoutes.orders);
+    expect(find.byKey(const Key('order-card-o-1')), findsOneWidget);
+  });
+
+  testWidgets('«الإشعارات» sits under «طلباتي», above «العناوين», and opens '
+      'M21 (P4 C4)', (tester) async {
+    tester.view
+      ..physicalSize = const Size(390, 1600)
+      ..devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final container = await pumpZebdaApp(
+      tester,
+      authRepository: auth,
+      profileRepository: profile,
+      tokenStore: tokens,
+      location: AppRoutes.account,
+    );
+    await tester.pumpAndSettle();
+
+    final tile = find.byKey(const Key('profile-notifications'));
+    expect(
+      find.descendant(of: tile, matching: find.text('الإشعارات')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: tile,
+        matching: find.byIcon(Icons.notifications_outlined),
+      ),
+      findsOneWidget,
+    );
+    double top(String key) => tester.getTopLeft(find.byKey(Key(key))).dy;
+    expect(top('profile-orders'), lessThan(top('profile-notifications')));
+    expect(top('profile-notifications'), lessThan(top('profile-addresses')));
+
+    await tapTile(tester, 'profile-notifications');
+    await tester.pumpAndSettle();
+
+    expect(currentLocation(container), AppRoutes.notifications);
+    expect(find.byType(NotificationsScreen), findsOneWidget);
   });
 }

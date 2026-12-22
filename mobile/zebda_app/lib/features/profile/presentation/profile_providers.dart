@@ -1,15 +1,12 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../../../core/api/api_client_provider.dart';
 import '../../auth/presentation/auth_controller.dart';
-import '../data/api_profile_repository.dart';
+import '../data/profile_repository_provider.dart';
 import '../domain/profile.dart';
 
-part 'profile_providers.g.dart';
+export '../data/profile_repository_provider.dart';
 
-@Riverpod(keepAlive: true)
-ProfileRepository profileRepository(Ref ref) =>
-    ApiProfileRepository(ref.watch(apiClientProvider));
+part 'profile_providers.g.dart';
 
 /// No automatic retry: screens offer an explicit retry button.
 Duration? _noRetry(int retryCount, Object error) => null;
@@ -41,7 +38,8 @@ class AddressesController extends _$AddressesController {
   Future<List<Address>> build() =>
       ref.watch(profileRepositoryProvider).listAddresses();
 
-  Future<void> create(AddressDraft draft) =>
+  /// Returns the created address (M14 selects it, D13).
+  Future<Address> create(AddressDraft draft) =>
       _change(() => ref.read(profileRepositoryProvider).createAddress(draft));
 
   Future<void> edit(String id, AddressDraft draft) => _change(
@@ -57,12 +55,14 @@ class AddressesController extends _$AddressesController {
   Future<void> remove(String id) =>
       _change(() => ref.read(profileRepositoryProvider).deleteAddress(id));
 
-  /// Runs [call] (throws `ApiFailure` to the caller) and then re-fetches.
-  Future<void> _change(Future<Object?> Function() call) async {
-    await call();
+  /// Runs [call] (throws `ApiFailure` to the caller), re-fetches the list
+  /// while it is in use and returns the result of [call].
+  Future<T> _change<T>(Future<T> Function() call) async {
+    final result = await call();
     if (ref.mounted) {
       ref.invalidateSelf();
       await future;
     }
+    return result;
   }
 }

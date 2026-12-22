@@ -8,54 +8,6 @@ part of 'profile_providers.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-
-@ProviderFor(profileRepository)
-final profileRepositoryProvider = ProfileRepositoryProvider._();
-
-final class ProfileRepositoryProvider
-    extends
-        $FunctionalProvider<
-          ProfileRepository,
-          ProfileRepository,
-          ProfileRepository
-        >
-    with $Provider<ProfileRepository> {
-  ProfileRepositoryProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'profileRepositoryProvider',
-        isAutoDispose: false,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$profileRepositoryHash();
-
-  @$internal
-  @override
-  $ProviderElement<ProfileRepository> $createElement(
-    $ProviderPointer pointer,
-  ) => $ProviderElement(pointer);
-
-  @override
-  ProfileRepository create(Ref ref) {
-    return profileRepository(ref);
-  }
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(ProfileRepository value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<ProfileRepository>(value),
-    );
-  }
-}
-
-String _$profileRepositoryHash() => r'515e690aea84a4dd94e24a0bf12cd3ffabb6bbf3';
-
 /// `GET /me` for the account screen; `save` replaces it with the API answer.
 
 @ProviderFor(MeController)
@@ -138,7 +90,7 @@ final class AddressesControllerProvider
 }
 
 String _$addressesControllerHash() =>
-    r'9caeec2f50ef2e97cc40b3bb287d2374d6dc4f0a';
+    r'208d33f3b3ddabd07127f191954ad54555299bcb';
 
 /// `GET /me/addresses`. Every change re-fetches the list from the API; the
 /// app never decides which address is the default.

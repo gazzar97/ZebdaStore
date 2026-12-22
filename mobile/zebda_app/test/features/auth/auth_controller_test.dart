@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -10,6 +11,7 @@ import 'package:zebda_app/features/auth/domain/auth_state.dart';
 import 'package:zebda_app/features/auth/presentation/auth_controller.dart';
 
 import '../../support/container.dart';
+import '../../support/fake_push_messaging.dart';
 import '../../support/fakes.dart';
 import '../../support/mocks.dart';
 
@@ -430,6 +432,307 @@ void main() {
       await controller().bootstrap();
       expect(current().passwordSet, isTrue);
       expect(current().needsPassword, isFalse);
+    });
+  });
+
+  group('session end (P4 C1: R2-2, blocked, push token, F6)', () {
+    late FakePushMessaging push;
+
+    void buildWithPush({InMemoryTokenStore? store}) {
+      push = FakePushMessaging(token: 'fcm-1');
+      tokens = store ?? InMemoryTokenStore(accessToken: 'a', refreshToken: 'r');
+      container = makeContainer(
+        auth: auth,
+        profile: profile,
+        tokens: tokens,
+        push: push,
+      );
+      container.listen(authControllerProvider, (_, _) {});
+    }
+
+    Future<void> signIn() =>
+        controller().signedIn(testSession(profileComplete: true));
+
+    Future<void> settle() => Future<void>.delayed(Duration.zero);
+
+    test('logout deletes the push token once, before POST /auth/logout '
+        '(C1-3)', () async {
+      buildWithPush();
+      await signIn();
+      var deletedBeforeLogout = -1;
+      when(() => auth.logout()).thenAnswer((_) async {
+        deletedBeforeLogout = push.deleteTokenCalls;
+      });
+
+      await controller().logout();
+
+      expect(deletedBeforeLogout, 1);
+      expect(push.deleteTokenCalls, 1);
+      expect(tokens.refreshToken, isNull);
+      expect(
+        state(),
+        isA<Unauthenticated>()
+            .having((s) => s.signedOut, 'signedOut', isTrue)
+            .having((s) => s.notice, 'notice', isNull),
+      );
+    });
+
+    test('a throwing deleteToken never fails the logout', () async {
+      buildWithPush();
+      await signIn();
+      push.deleteTokenBehaviour = () => Future.error(StateError('sdk'));
+      when(() => auth.logout()).thenAnswer((_) async {});
+
+      await controller().logout();
+
+      verify(() => auth.logout()).called(1);
+      expect(state(), isA<Unauthenticated>());
+      expect(tokens.refreshToken, isNull);
+    });
+
+    test('a hanging deleteToken is cut off by the timeout', () {
+      fakeAsync((async) {
+        buildWithPush();
+        controller().signedIn(testSession(profileComplete: true));
+        async.flushMicrotasks();
+        push.deleteTokenBehaviour = () => Completer<void>().future;
+        when(() => auth.logout()).thenAnswer((_) async {});
+
+        var done = false;
+        controller().logout().then((_) => done = true);
+        async.elapse(
+          AuthController.pushTokenDeleteTimeout - const Duration(seconds: 1),
+        );
+        expect(done, isFalse);
+        verifyNever(() => auth.logout());
+
+        async.elapse(const Duration(seconds: 1));
+        expect(done, isTrue);
+        verify(() => auth.logout()).called(1);
+        expect(state(), isA<Unauthenticated>());
+      });
+    });
+
+    test('a session end reported while logging out is the same end (one '
+        'deleteToken)', () async {
+      buildWithPush();
+      await signIn();
+      when(() => auth.logout()).thenAnswer((_) async {
+        // The logout call answered 401 after a refresh.
+        container
+            .read(tokenRefresherProvider)
+            .report(
+              const SessionEnd(SessionEndReason.unauthorizedAfterRefresh),
+            );
+        throw const ApiProblem(
+          status: 401,
+          code: 'common.unauthorized',
+          title: 't',
+        );
+      });
+
+      await controller().logout();
+      await settle();
+
+      expect(push.deleteTokenCalls, 1);
+      expect(state(), isA<Unauthenticated>());
+    });
+
+    test('accountDeleted deletes the push token once', () async {
+      buildWithPush();
+      await signIn();
+
+      await controller().accountDeleted();
+      await settle();
+
+      expect(push.deleteTokenCalls, 1);
+    });
+
+    test('refresh rejected: signed out, no notice, deleteToken once', () async {
+      buildWithPush();
+      await signIn();
+      when(
+        () => auth.refresh(
+          refreshToken: any(named: 'refreshToken'),
+          deviceId: any(named: 'deviceId'),
+        ),
+      ).thenThrow(
+        const ApiProblem(status: 401, code: 'auth.refresh_invalid', title: 't'),
+      );
+
+      await container.read(tokenRefresherProvider).refresh();
+      await settle();
+
+      expect(
+        state(),
+        isA<Unauthenticated>()
+            .having((s) => s.signedOut, 'signedOut', isTrue)
+            .having((s) => s.notice, 'notice', isNull),
+      );
+      expect(push.deleteTokenCalls, 1);
+    });
+
+    test('blocked: signed out with the API title as notice; tokens cleared; '
+        'deleteToken once; a second report is ignored', () async {
+      buildWithPush();
+      await signIn();
+      final refresher = container.read(tokenRefresherProvider);
+
+      refresher.report(
+        const SessionEnd(SessionEndReason.blocked, message: 'حسابك موقوف'),
+      );
+      await settle();
+      final first = state();
+      refresher.report(
+        const SessionEnd(SessionEndReason.blocked, message: 'حسابك موقوف'),
+      );
+      await settle();
+
+      expect(
+        first,
+        isA<Unauthenticated>()
+            .having((s) => s.signedOut, 'signedOut', isTrue)
+            .having((s) => s.notice, 'notice', 'حسابك موقوف'),
+      );
+      expect(state(), same(first));
+      expect(tokens.accessToken, isNull);
+      expect(tokens.refreshToken, isNull);
+      expect(push.deleteTokenCalls, 1);
+    });
+
+    test('blocked answer to the refresh itself carries the title', () async {
+      buildWithPush();
+      await signIn();
+      when(
+        () => auth.refresh(
+          refreshToken: any(named: 'refreshToken'),
+          deviceId: any(named: 'deviceId'),
+        ),
+      ).thenThrow(
+        const ApiProblem(
+          status: 403,
+          code: 'customer.blocked',
+          title: 'حسابك موقوف',
+        ),
+      );
+
+      await container.read(tokenRefresherProvider).refresh();
+      await settle();
+
+      expect(
+        state(),
+        isA<Unauthenticated>().having((s) => s.notice, 'notice', 'حسابك موقوف'),
+      );
+      expect(push.deleteTokenCalls, 1);
+    });
+
+    test('401 after a successful refresh (R2-2): signed out, no notice, '
+        'deleteToken once', () async {
+      buildWithPush();
+      await signIn();
+
+      container
+          .read(tokenRefresherProvider)
+          .report(const SessionEnd(SessionEndReason.unauthorizedAfterRefresh));
+      await settle();
+
+      expect(
+        state(),
+        isA<Unauthenticated>()
+            .having((s) => s.signedOut, 'signedOut', isTrue)
+            .having((s) => s.notice, 'notice', isNull),
+      );
+      expect(tokens.refreshToken, isNull);
+      expect(push.deleteTokenCalls, 1);
+    });
+
+    test('ignored while AuthUnknown (bootstrap decides)', () async {
+      buildWithPush();
+
+      controller().sessionEnded(
+        const SessionEnd(SessionEndReason.blocked, message: 'x'),
+      );
+      await settle();
+
+      expect(state(), isA<AuthUnknown>());
+      expect(tokens.refreshToken, 'r');
+      expect(push.deleteTokenCalls, 0);
+    });
+
+    test('ignored when already a guest', () async {
+      buildWithPush(store: InMemoryTokenStore());
+      await controller().bootstrap();
+      final guest = state();
+
+      controller().sessionEnded(
+        const SessionEnd(SessionEndReason.blocked, message: 'x'),
+      );
+      await settle();
+
+      expect(state(), same(guest));
+      expect(push.deleteTokenCalls, 0);
+    });
+
+    test('bootstrap ending a stored session deletes the push token once; '
+        'P1 outcome unchanged (cold-start guest)', () async {
+      buildWithPush();
+      when(() => profile.getMe()).thenThrow(
+        const ApiProblem(
+          status: 403,
+          code: 'customer.blocked',
+          title: 'حسابك موقوف',
+        ),
+      );
+
+      await controller().bootstrap();
+      await settle();
+
+      expect(state(), _coldStartGuest);
+      expect(push.deleteTokenCalls, 1);
+    });
+
+    test('bootstrap without a stored session does not touch push', () async {
+      buildWithPush(store: InMemoryTokenStore());
+
+      await controller().bootstrap();
+
+      expect(push.deleteTokenCalls, 0);
+    });
+
+    group('acknowledgeSignedOut (F6)', () {
+      test('clears signedOut and the notice after a session end', () async {
+        buildWithPush();
+        await signIn();
+        container
+            .read(tokenRefresherProvider)
+            .report(const SessionEnd(SessionEndReason.blocked, message: 'm'));
+        await settle();
+
+        controller().acknowledgeSignedOut();
+
+        expect(
+          state(),
+          isA<Unauthenticated>()
+              .having((s) => s.signedOut, 'signedOut', isFalse)
+              .having((s) => s.notice, 'notice', isNull),
+        );
+      });
+
+      test('no-op when signed in, unknown or a cold-start guest', () async {
+        buildWithPush(store: InMemoryTokenStore());
+        controller().acknowledgeSignedOut();
+        expect(state(), isA<AuthUnknown>());
+
+        await controller().bootstrap();
+        final guest = state();
+        controller().acknowledgeSignedOut();
+        expect(state(), same(guest));
+
+        await signIn();
+        final signedIn = state();
+        controller().acknowledgeSignedOut();
+        expect(state(), same(signedIn));
+      });
     });
   });
 }

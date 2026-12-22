@@ -725,5 +725,350 @@
   "accountGuestMessage": "سجّل دخولك برقم موبايلك عشان تستخدم السلة وتتابع طلباتك وعناوينك.",
   "@accountGuestMessage": {
     "description": "M22 guest view message (signed out)."
+  },
+  "myOrders": "طلباتي",
+  "@myOrders": {
+    "description": "M17 title and the M22 list item that opens it."
+  },
+  "ordersEmpty": "لسه ما طلبتش حاجة",
+  "@ordersEmpty": {
+    "description": "M17 empty state (no orders yet); followed by the browseProducts button."
+  },
+  "orderItemCount": "{count, plural, =1{منتج واحد} =2{منتجان} few{{count} منتجات} many{{count} منتجاً} other{{count} منتج}}",
+  "@orderItemCount": {
+    "description": "M17 card: number of products in the order (itemCount from the API).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "orderCardSemantics": "طلب {number}، {date}، {status}، {items}، {total}",
+  "@orderCardSemantics": {
+    "description": "Semantic label of an M17 order card: number, placed date, status, product count, total.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      },
+      "items": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "orderStatusPending": "في انتظار التأكيد",
+  "@orderStatusPending": {
+    "description": "Order status Pending (chip, timeline; same as admin A05)."
+  },
+  "orderStatusConfirmed": "تم التأكيد",
+  "@orderStatusConfirmed": {
+    "description": "Order status Confirmed."
+  },
+  "orderStatusPreparing": "جاري التحضير",
+  "@orderStatusPreparing": {
+    "description": "Order status Preparing."
+  },
+  "orderStatusOutForDelivery": "في الطريق",
+  "@orderStatusOutForDelivery": {
+    "description": "Order status OutForDelivery."
+  },
+  "orderStatusDelivered": "تم التوصيل",
+  "@orderStatusDelivered": {
+    "description": "Order status Delivered."
+  },
+  "orderStatusCancelled": "ملغي",
+  "@orderStatusCancelled": {
+    "description": "Order status Cancelled."
+  },
+  "orderStatusReturned": "مرتجع",
+  "@orderStatusReturned": {
+    "description": "Order status Returned."
+  },
+  "orderStatusUnknown": "حالة غير معروفة",
+  "@orderStatusUnknown": {
+    "description": "Order status not known to this app version (neutral chip)."
+  },
+  "orderDetailsTitle": "تفاصيل الطلب",
+  "@orderDetailsTitle": {
+    "description": "M18 app bar title."
+  },
+  "orderNumberLabel": "طلب رقم {number}",
+  "@orderNumberLabel": {
+    "description": "M18 header: the order number (shown as an LTR island).",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "orderPlacedOn": "اتطلب يوم {date}",
+  "@orderPlacedOn": {
+    "description": "M18 header: placed date in Cairo (d MMMM yyyy).",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "orderTimelineTitle": "متابعة الطلب",
+  "@orderTimelineTitle": {
+    "description": "M18 section title above the status timeline."
+  },
+  "orderTimelineCancelled": "تم إلغاء الطلب",
+  "@orderTimelineCancelled": {
+    "description": "M18 timeline terminal step of a cancelled order."
+  },
+  "orderCancelledSnack": "تم إلغاء الطلب",
+  "@orderCancelledSnack": {
+    "description": "M18 snackbar after the customer cancelled the order successfully."
+  },
+  "orderTimelineReturned": "تم إرجاع الطلب",
+  "@orderTimelineReturned": {
+    "description": "M18 timeline terminal step of a returned order."
+  },
+  "orderTimelineStepPending": "لسه ما حصلش",
+  "@orderTimelineStepPending": {
+    "description": "M18 timeline: shown under a step the order has not reached yet."
+  },
+  "orderItemsTitle": "المنتجات",
+  "@orderItemsTitle": {
+    "description": "M18 section title above the order items."
+  },
+  "orderLineQuantityPrice": "{quantity} × {price}",
+  "@orderLineQuantityPrice": {
+    "description": "M18 item: quantity times the unit price actually charged.",
+    "placeholders": {
+      "quantity": {
+        "type": "int"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "orderAmountDue": "المطلوب عند الاستلام",
+  "@orderAmountDue": {
+    "description": "M18 totals: amount to pay on delivery (the order total)."
+  },
+  "orderAddressTitle": "عنوان التوصيل",
+  "@orderAddressTitle": {
+    "description": "M18 section title above the delivery address."
+  },
+  "orderAddressBuilding": "عمارة {value}",
+  "@orderAddressBuilding": {
+    "description": "M18 address part: building.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "orderAddressFloor": "الدور {value}",
+  "@orderAddressFloor": {
+    "description": "M18 address part: floor.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "orderAddressApartment": "شقة {value}",
+  "@orderAddressApartment": {
+    "description": "M18 address part: apartment.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "orderNotesTitle": "ملاحظات",
+  "@orderNotesTitle": {
+    "description": "M18 section title above the customer's order notes."
+  },
+  "cancelOrder": "إلغاء الطلب",
+  "@cancelOrder": {
+    "description": "M18 button (only when the API allows cancelling) that opens the cancel sheet."
+  },
+  "cancelOrderTitle": "ليه عايز تلغي الطلب؟",
+  "@cancelOrderTitle": {
+    "description": "Cancel sheet title (reason choice)."
+  },
+  "cancelReasonChangedMind": "غيرت رأيي",
+  "@cancelReasonChangedMind": {
+    "description": "Cancel reason preset; this exact text is sent as the reason."
+  },
+  "cancelReasonByMistake": "طلبت بالغلط",
+  "@cancelReasonByMistake": {
+    "description": "Cancel reason preset; this exact text is sent as the reason."
+  },
+  "cancelReasonChangeOrder": "هغير العنوان أو المنتجات",
+  "@cancelReasonChangeOrder": {
+    "description": "Cancel reason preset; this exact text is sent as the reason."
+  },
+  "cancelReasonOther": "سبب آخر",
+  "@cancelReasonOther": {
+    "description": "Cancel reason 'other': shows a required text field; the typed text is sent."
+  },
+  "cancelReasonOtherLabel": "اكتب السبب",
+  "@cancelReasonOtherLabel": {
+    "description": "Label of the free-text cancel reason field (max 300 characters)."
+  },
+  "confirmCancelOrder": "تأكيد الإلغاء",
+  "@confirmCancelOrder": {
+    "description": "Cancel sheet confirm button."
+  },
+  "orderNotFound": "الطلب ده مش موجود",
+  "@orderNotFound": {
+    "description": "M18 when the API answers 404 (not the customer's order or unknown id)."
+  },
+  "checkout": "إتمام الطلب",
+  "@checkout": {
+    "description": "M09 full-width button that opens checkout (enabled only when the quote allows it); also the M14 app bar title."
+  },
+  "checkoutAddressTitle": "العنوان",
+  "@checkoutAddressTitle": {
+    "description": "M14 heading of the delivery address card."
+  },
+  "checkoutChangeAddress": "تغيير",
+  "@checkoutChangeAddress": {
+    "description": "M14 address card button: opens the address picker sheet."
+  },
+  "checkoutAddAddress": "أضف عنوان التوصيل",
+  "@checkoutAddAddress": {
+    "description": "M14 address card when the customer has no address: opens the new-address form; the confirm button stays disabled."
+  },
+  "addNewAddress": "إضافة عنوان جديد",
+  "@addNewAddress": {
+    "description": "M14 address picker sheet: opens the new-address form, which returns to M14 with the new address selected."
+  },
+  "checkoutPaymentTitle": "طريقة الدفع",
+  "@checkoutPaymentTitle": {
+    "description": "M14 heading of the payment method row."
+  },
+  "cashOnDelivery": "الدفع عند الاستلام",
+  "@cashOnDelivery": {
+    "description": "M14 read-only payment method row: cash on delivery is the only method (D-049)."
+  },
+  "checkoutNotesLabel": "ملاحظات للتوصيل",
+  "@checkoutNotesLabel": {
+    "description": "M14 optional notes field label (up to 300 characters, with counter)."
+  },
+  "checkoutSummaryTitle": "ملخص الطلب",
+  "@checkoutSummaryTitle": {
+    "description": "M14 heading of the order summary (line count, lines, totals)."
+  },
+  "confirmOrder": "تأكيد الطلب · {total}",
+  "@confirmOrder": {
+    "description": "M14 bottom button that places the order, with the formatted total of the quote on screen.",
+    "placeholders": {
+      "total": {
+        "type": "String",
+        "example": "76.84 ج.م"
+      }
+    }
+  },
+  "checkoutCartChanged": "في تغييرات في سلتك، راجعها قبل إتمام الطلب",
+  "@checkoutCartChanged": {
+    "description": "Snackbar when M14 opens and the fresh quote cannot be checked out: back to the cart (07 v1.9)."
+  },
+  "priceChangedTitle": "تغيّر إجمالي الطلب",
+  "@priceChangedTitle": {
+    "description": "M14 dialog title after 409 checkout.price_changed; the dialog shows the new total."
+  },
+  "confirmNewTotal": "تأكيد بالإجمالي الجديد",
+  "@confirmNewTotal": {
+    "description": "M14 price-changed dialog: places the order again with the new total."
+  },
+  "backToCart": "رجوع للسلة",
+  "@backToCart": {
+    "description": "M14 price-changed dialog: goes back to the cart."
+  },
+  "orderPlacedTitle": "تم استلام طلبك",
+  "@orderPlacedTitle": {
+    "description": "M16 headline after the order was placed."
+  },
+  "orderPlacedPayOnDelivery": "هتدفع {total} عند الاستلام",
+  "@orderPlacedPayOnDelivery": {
+    "description": "M16: the amount to pay in cash on delivery.",
+    "placeholders": {
+      "total": {
+        "type": "String",
+        "example": "76.84 ج.م"
+      }
+    }
+  },
+  "orderPlacedReview": "هنراجع طلبك ونأكده في أقرب وقت",
+  "@orderPlacedReview": {
+    "description": "M16: what happens next."
+  },
+  "trackOrder": "متابعة الطلب",
+  "@trackOrder": {
+    "description": "M16 button: opens the order details (M18)."
+  },
+  "orderPlacedBackHome": "العودة للرئيسية",
+  "@orderPlacedBackHome": {
+    "description": "M16 button: goes to Home."
+  },
+  "notificationsTitle": "الإشعارات",
+  "@notificationsTitle": {
+    "description": "M21 app bar title; M22 list item and M05 bell button label (tooltip/semantics) that open M21."
+  },
+  "markAllRead": "تحديد الكل كمقروء",
+  "@markAllRead": {
+    "description": "M21 app bar action, shown only when there are unread notifications."
+  },
+  "notificationsEmpty": "مفيش إشعارات لحد دلوقتي",
+  "@notificationsEmpty": {
+    "description": "M21 empty state."
+  },
+  "notificationUnread": "غير مقروء",
+  "@notificationUnread": {
+    "description": "Semantic label of the leading dot of an unread M21 item."
+  },
+  "timeJustNow": "الآن",
+  "@timeJustNow": {
+    "description": "M21 relative time under one minute."
+  },
+  "timeMinutesAgo": "{count, plural, =1{منذ دقيقة} =2{منذ دقيقتين} few{منذ {count} دقائق} other{منذ {count} دقيقة}}",
+  "@timeMinutesAgo": {
+    "description": "M21 relative time under one hour (whole minutes).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeHoursAgo": "{count, plural, =1{منذ ساعة} =2{منذ ساعتين} few{منذ {count} ساعات} other{منذ {count} ساعة}}",
+  "@timeHoursAgo": {
+    "description": "M21 relative time under 24 hours (whole hours).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeYesterday": "أمس",
+  "@timeYesterday": {
+    "description": "M21 relative time on the previous Cairo day (24 hours or more ago)."
+  },
+  "pushChannelOrders": "تحديثات الطلبات",
+  "@pushChannelOrders": {
+    "description": "Android notification channel name (id `orders`) for order-status pushes, shown in the system notification settings."
+  },
+  "textLengthCounter": "{count}/{max}",
+  "@textLengthCounter": {
+    "description": "Counter under a text field with an API length limit (M14 notes, M18 cancel reason), counted in UTF-16 code units like the API; Western digits.",
+    "placeholders": {
+      "count": {"type": "int"},
+      "max": {"type": "int"}
+    }
   }
 }

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:zebda_app/app/router.dart';
 import 'package:zebda_app/core/network/api_failure.dart';
 import 'package:zebda_app/core/platform/app_platform.dart';
@@ -18,16 +19,30 @@ import 'package:zebda_app/features/auth/presentation/phone_entry_screen.dart';
 import 'package:zebda_app/features/cart/presentation/cart_screen.dart';
 import 'package:zebda_app/features/catalog/presentation/home_screen.dart';
 import 'package:zebda_app/features/catalog/presentation/product_details_screen.dart';
+import 'package:zebda_app/features/checkout/presentation/checkout_controller.dart';
+import 'package:zebda_app/features/checkout/presentation/checkout_screen.dart';
+import 'package:zebda_app/features/checkout/presentation/order_placed_screen.dart';
 import 'package:zebda_app/features/group_order/presentation/join_placeholder_screen.dart';
+import 'package:zebda_app/features/notifications/presentation/notifications_screen.dart';
+import 'package:zebda_app/features/orders/presentation/order_details_screen.dart';
+import 'package:zebda_app/features/orders/presentation/orders_providers.dart';
+import 'package:zebda_app/features/orders/presentation/orders_screen.dart';
+import 'package:zebda_app/features/profile/presentation/address_form_screen.dart';
 import 'package:zebda_app/features/profile/presentation/addresses_screen.dart';
 import 'package:zebda_app/features/profile/presentation/complete_profile_screen.dart';
+import 'package:zebda_app/features/profile/presentation/profile_providers.dart';
 import 'package:zebda_app/features/profile/presentation/profile_screen.dart';
 
 import '../support/cart_fakes.dart';
 import '../support/catalog_fakes.dart';
+import '../support/checkout_fakes.dart';
 import '../support/fakes.dart';
 import '../support/mocks.dart';
+import '../support/notifications_app.dart';
+import '../support/notifications_fakes.dart';
+import '../support/orders_fakes.dart';
 import '../support/pump_app.dart';
+import '../support/session_api.dart';
 
 void main() {
   late MockAuthRepository auth;
@@ -254,9 +269,13 @@ void main() {
       await container.read(tokenRefresherProvider).refresh();
       await tester.pumpAndSettle();
       expect(tokens.refreshToken, isNull);
+      // F6: the one redirect is done once a guest-open route is shown, so
+      // the session-end flag is already cleared again.
       expect(
         container.read(authControllerProvider),
-        isA<Unauthenticated>().having((s) => s.signedOut, 'signedOut', isTrue),
+        isA<Unauthenticated>()
+            .having((s) => s.signedOut, 'signedOut', isFalse)
+            .having((s) => s.notice, 'notice', isNull),
       );
       return container;
     }
@@ -292,6 +311,7 @@ void main() {
       final container = await signedInThenRevokedAfter(tester, (
         container,
       ) async {
+        await scrollToTile(tester, find.byKey(const Key('profile-addresses')));
         await tester.tap(find.byKey(const Key('profile-addresses')));
         await tester.pumpAndSettle();
         expect(find.byType(AddressesScreen), findsOneWidget);
@@ -300,6 +320,361 @@ void main() {
       expect(currentLocation(container), AppRoutes.home);
       expect(find.byType(AddressesScreen), findsNothing);
       expect(find.byType(HomeScreen), findsOneWidget);
+    });
+  });
+
+  group('F6: one redirect after a session end, then login again (P4 C1, '
+      'AC 9)', () {
+    late MockCatalogRepository catalog;
+
+    setUp(() {
+      catalog = MockCatalogRepository();
+      stubCatalog(catalog);
+      stubSignedIn(profile);
+      when(() => profile.listAddresses()).thenAnswer((_) async => const []);
+      when(() => auth.logout()).thenAnswer((_) async {});
+      tokens = InMemoryTokenStore(accessToken: 'a', refreshToken: 'r');
+    });
+
+    Future<ProviderContainer> signedInAt(WidgetTester tester, String at) async {
+      final container = await pumpZebdaApp(
+        tester,
+        authRepository: auth,
+        profileRepository: profile,
+        tokenStore: tokens,
+        catalogRepository: catalog,
+        location: at,
+      );
+      await tester.pumpAndSettle();
+      expect(currentLocation(container), at);
+      return container;
+    }
+
+    testWidgets('logout on /cart -> /home (the one redirect); then /cart -> '
+        '/login?from=%2Fcart', (tester) async {
+      final container = await signedInAt(tester, AppRoutes.cart);
+
+      await container.read(authControllerProvider.notifier).logout();
+      await tester.pumpAndSettle();
+      expect(currentLocation(container), AppRoutes.home);
+      expect(
+        container.read(authControllerProvider),
+        isA<Unauthenticated>().having((s) => s.signedOut, 'signedOut', isFalse),
+        reason: 'acknowledged once Home was shown',
+      );
+
+      container.read(routerProvider).go(AppRoutes.cart);
+      await tester.pumpAndSettle();
+      expect(currentLocation(container), '/login?from=%2Fcart');
+      expect(find.byType(PhoneEntryScreen), findsOneWidget);
+    });
+
+    testWidgets('session end on a guest-open route clears the flag there; a '
+        'customer-only route then asks to log in', (tester) async {
+      final container = await signedInAt(tester, AppRoutes.account);
+
+      await container.read(authControllerProvider.notifier).logout();
+      await tester.pumpAndSettle();
+      expect(currentLocation(container), AppRoutes.account);
+      expect(
+        container.read(authControllerProvider),
+        isA<Unauthenticated>().having((s) => s.signedOut, 'signedOut', isFalse),
+      );
+
+      container.read(routerProvider).go(AppRoutes.addresses);
+      await tester.pumpAndSettle();
+      expect(
+        currentLocation(container),
+        '/login?from=${Uri.encodeQueryComponent(AppRoutes.addresses)}',
+      );
+    });
+
+    testWidgets('R2-2 end to end: a 401 that survives a successful refresh '
+        'on a customer-only screen -> /home as a guest, no dialog, tokens '
+        'cleared', (tester) async {
+      final api = SessionApi();
+      final container = await pumpZebdaApp(
+        tester,
+        api: api.adapter,
+        tokenStore: tokens,
+        catalogRepository: catalog,
+        location: AppRoutes.addresses,
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(AddressesScreen), findsOneWidget);
+      api.answer = SessionApi.unauthorized;
+
+      container.invalidate(addressesControllerProvider);
+      await tester.pumpAndSettle();
+
+      expect(api.callsTo('/api/v1/auth/token/refresh'), 1);
+      expect(currentLocation(container), AppRoutes.home);
+      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(tokens.accessToken, isNull);
+      expect(tokens.refreshToken, isNull);
+      expect(container.read(authControllerProvider), isA<Unauthenticated>());
+
+      container.read(routerProvider).go(AppRoutes.cart);
+      await tester.pumpAndSettle();
+      expect(currentLocation(container), '/login?from=%2Fcart');
+    });
+  });
+
+  group('orders routes (P4 C2): customer-only by default', () {
+    late MockOrdersRepository orders;
+
+    setUp(() {
+      orders = MockOrdersRepository();
+      when(() => orders.list(page: 1, pageSize: 20))
+          .thenAnswer((_) async => testOrdersPage([testOrderSummary()]));
+      when(() => orders.get('o-1')).thenAnswer((_) async => testOrderDetails());
+    });
+
+    for (final location in ['/orders', '/orders/o-1']) {
+      testWidgets('$location as a guest -> /login?from=…', (tester) async {
+        final container = await pumpZebdaApp(
+          tester,
+          profileRepository: profile,
+          location: location,
+          overrides: [ordersRepositoryProvider.overrideWithValue(orders)],
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          currentLocation(container),
+          '/login?from=${Uri.encodeQueryComponent(location)}',
+        );
+        verifyNever(() => orders.list(page: 1, pageSize: 20));
+        verifyNever(() => orders.get(any()));
+      });
+
+      testWidgets('$location while a password is needed -> M03a', (
+        tester,
+      ) async {
+        stubSignedIn(profile, me: testMe(passwordSet: false));
+        final container = await pumpZebdaApp(
+          tester,
+          profileRepository: profile,
+          tokenStore: InMemoryTokenStore(accessToken: 'a', refreshToken: 'r'),
+          location: location,
+          overrides: [ordersRepositoryProvider.overrideWithValue(orders)],
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          currentLocation(container),
+          '/create-password?from=${Uri.encodeQueryComponent(location)}',
+        );
+        expect(find.byType(CreatePasswordScreen), findsOneWidget);
+      });
+    }
+
+    testWidgets('M17 alone in the stack (opened with go): system back and the '
+        'app-bar back go Home (P4 C6, C3 review suggestion 4)', (tester) async {
+      final container = await pumpOrdersAt(
+        tester,
+        AppRoutes.orders,
+        orders: orders,
+      );
+      expect(find.byType(OrdersScreen), findsOneWidget);
+      expect(find.byType(BackButton), findsOneWidget);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(currentLocation(container), AppRoutes.home);
+      expect(find.byType(HomeScreen), findsOneWidget);
+
+      container.read(routerProvider).go(AppRoutes.orders);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(currentLocation(container), AppRoutes.home);
+    });
+
+    testWidgets('M17 pushed from M22: back pops to M22', (tester) async {
+      final container = await pumpOrdersAt(
+        tester,
+        AppRoutes.account,
+        orders: orders,
+      );
+      unawaited(container.read(routerProvider).push<void>(AppRoutes.orders));
+      await tester.pumpAndSettle();
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      expect(currentLocation(container), AppRoutes.account);
+      expect(find.byType(ProfileScreen), findsOneWidget);
+    });
+
+    testWidgets('as a customer: /orders is M17 and /orders/{id} is M18', (
+      tester,
+    ) async {
+      final container = await pumpOrdersAt(
+        tester,
+        AppRoutes.orders,
+        orders: orders,
+      );
+      expect(find.byType(OrdersScreen), findsOneWidget);
+
+      container.read(routerProvider).go(AppRoutes.orderPath('o-1'));
+      await tester.pumpAndSettle();
+      expect(currentLocation(container), '/orders/o-1');
+      expect(find.byType(OrderDetailsScreen), findsOneWidget);
+    });
+  });
+
+  group('notifications route (P4 C4): customer-only by default', () {
+    late MockNotificationsRepository notifications;
+
+    setUp(() {
+      notifications = MockNotificationsRepository();
+      stubNotifications(notifications, testInbox());
+    });
+
+    testWidgets('/notifications as a guest -> /login?from=…', (tester) async {
+      final container = await pumpZebdaApp(
+        tester,
+        profileRepository: profile,
+        location: AppRoutes.notifications,
+        notificationsRepository: notifications,
+      );
+      await tester.pumpAndSettle();
+
+      expect(currentLocation(container), '/login?from=%2Fnotifications');
+      verifyNever(() => notifications.list());
+    });
+
+    testWidgets('/notifications while a password is needed -> M03a', (
+      tester,
+    ) async {
+      stubSignedIn(profile, me: testMe(passwordSet: false));
+      final container = await pumpZebdaApp(
+        tester,
+        profileRepository: profile,
+        tokenStore: InMemoryTokenStore(accessToken: 'a', refreshToken: 'r'),
+        location: AppRoutes.notifications,
+        notificationsRepository: notifications,
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        currentLocation(container),
+        '/create-password?from=%2Fnotifications',
+      );
+      expect(find.byType(CreatePasswordScreen), findsOneWidget);
+      verifyNever(() => notifications.list());
+    });
+
+    testWidgets('/notifications as a customer is M21', (tester) async {
+      final container = await pumpNotificationsApp(
+        tester,
+        notifications: notifications,
+        location: AppRoutes.notifications,
+      );
+
+      expect(currentLocation(container), AppRoutes.notifications);
+      expect(find.byType(NotificationsScreen), findsOneWidget);
+    });
+  });
+
+  group('checkout routes (P4 C3): customer-only by default', () {
+    late MockCheckoutRepository checkout;
+
+    setUp(() {
+      SharedPreferences.setMockInitialValues({});
+      checkout = MockCheckoutRepository();
+    });
+
+    for (final location in [
+      '/checkout',
+      '/checkout/addresses/new',
+      '/orders/o-1/placed',
+    ]) {
+      testWidgets('$location as a guest -> /login?from=…', (tester) async {
+        final container = await pumpZebdaApp(
+          tester,
+          profileRepository: profile,
+          location: location,
+          overrides: [checkoutRepositoryProvider.overrideWithValue(checkout)],
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          currentLocation(container),
+          '/login?from=${Uri.encodeQueryComponent(location)}',
+        );
+      });
+
+      testWidgets('$location while a password is needed -> M03a', (
+        tester,
+      ) async {
+        stubSignedIn(profile, me: testMe(passwordSet: false));
+        final container = await pumpZebdaApp(
+          tester,
+          profileRepository: profile,
+          tokenStore: InMemoryTokenStore(accessToken: 'a', refreshToken: 'r'),
+          location: location,
+          overrides: [checkoutRepositoryProvider.overrideWithValue(checkout)],
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          currentLocation(container),
+          '/create-password?from=${Uri.encodeQueryComponent(location)}',
+        );
+        expect(find.byType(CreatePasswordScreen), findsOneWidget);
+      });
+    }
+
+    testWidgets('as a customer: /checkout is M14 and /checkout/addresses/new '
+        'the address form on top of it', (tester) async {
+      final container = await pumpCheckoutAt(
+        tester,
+        AppRoutes.checkout,
+        checkout: checkout,
+      );
+      expect(find.byType(CheckoutScreen), findsOneWidget);
+
+      container.read(routerProvider).go(AppRoutes.checkoutAddressNew);
+      await tester.pumpAndSettle();
+      expect(find.byType(AddressFormScreen), findsOneWidget);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(currentLocation(container), '/checkout');
+    });
+
+    testWidgets('/orders/{id}/placed resolves to M16 alone; back -> /home', (
+      tester,
+    ) async {
+      final container = await pumpCheckoutAt(
+        tester,
+        AppRoutes.home,
+        checkout: checkout,
+      );
+      final router = container.read(routerProvider);
+
+      router.go(AppRoutes.orderPlacedPath('o-1'), extra: testPlacedOrder);
+      await tester.pumpAndSettle();
+
+      expect(currentLocation(container), '/orders/o-1/placed');
+      expect(find.byType(OrderPlacedScreen), findsOneWidget);
+      expect(find.byType(OrderDetailsScreen), findsNothing);
+      expect(find.byType(OrdersScreen), findsNothing);
+      final matches = router.routerDelegate.currentConfiguration.matches;
+      expect(matches, hasLength(1));
+      expect(matches.single.matchedLocation, '/orders/o-1/placed');
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(currentLocation(container), '/home');
+      expect(find.byType(HomeScreen), findsOneWidget);
+    });
+
+    test('orderPlacedPath does not clash with orderPath', () {
+      expect(AppRoutes.orderPlacedPath('o 1'), '/orders/o%201/placed');
+      expect(AppRoutes.orderPath('o-1'), '/orders/o-1');
     });
   });
 
@@ -601,7 +976,8 @@ void main() {
       await tester.pumpAndSettle();
 
       final logout = find.byKey(const Key('profile-logout'));
-      await tester.ensureVisible(logout);
+      // M22 gained «طلباتي» (P4 C2): the tile may not be built yet.
+      await scrollToTile(tester, logout);
       await tester.pumpAndSettle();
       await tester.tap(logout);
       await tester.pumpAndSettle();
@@ -625,7 +1001,7 @@ void main() {
       await tester.pumpAndSettle();
       await logIn(tester);
       expect(currentLocation(container), AppRoutes.account);
-      await tester.ensureVisible(logout);
+      await scrollToTile(tester, logout);
       await tester.pumpAndSettle();
       expect(tester.widget<ListTile>(logout).enabled, isTrue);
     });
@@ -1012,3 +1388,16 @@ const _details = {
   ],
   'promotionBadges': <String>[],
 };
+
+/// Scrolls the M22 list until [tile] is built and visible.
+Future<void> scrollToTile(WidgetTester tester, Finder tile) =>
+    tester.scrollUntilVisible(
+      tile,
+      100,
+      scrollable: find
+          .descendant(
+            of: find.byType(ListView),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );

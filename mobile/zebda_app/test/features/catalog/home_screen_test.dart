@@ -11,6 +11,7 @@ import 'package:zebda_app/features/catalog/presentation/home_screen.dart';
 import 'package:zebda_app/features/catalog/presentation/product_details_screen.dart';
 import 'package:zebda_app/features/catalog/presentation/product_listing_screen.dart';
 import 'package:zebda_app/features/catalog/presentation/search_screen.dart';
+import 'package:zebda_app/features/notifications/presentation/widgets/notifications_bell.dart';
 
 import '../../support/catalog_fakes.dart';
 import '../../support/pump_app.dart';
@@ -257,5 +258,27 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('P4 C4: a customer gets the notifications bell as the app-bar '
+      'action; a guest does not', (tester) async {
+    await pumpHome(tester);
+    final appBar = tester.widget<AppBar>(
+      find.descendant(
+        of: find.byType(HomeScreen),
+        matching: find.byType(AppBar),
+      ),
+    );
+    expect(appBar.actions, hasLength(1));
+    expect(appBar.actions!.single, isA<NotificationsBell>());
+    expect(find.byKey(const Key('notifications-bell')), findsOneWidget);
+  });
+
+  testWidgets('P4 C4: guest Home has no bell', (tester) async {
+    await pumpZebdaApp(tester, catalogRepository: catalog);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.byKey(const Key('notifications-bell')), findsNothing);
   });
 }

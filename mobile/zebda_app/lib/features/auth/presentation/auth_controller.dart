@@ -4,9 +4,10 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/network/api_failure.dart';
 import '../../../core/network/session_refresher.dart';
+import '../../../core/push/push_messaging.dart';
 import '../../../core/storage/token_store.dart';
+import '../../profile/data/profile_repository_provider.dart';
 import '../../profile/domain/profile.dart';
-import '../../profile/presentation/profile_providers.dart';
 import '../data/token_refresher.dart';
 import '../domain/auth_repository.dart';
 import '../domain/auth_state.dart';
@@ -18,16 +19,27 @@ part 'auth_controller.g.dart';
 ///
 /// Starts as [AuthUnknown]; the splash screen (M01) calls [bootstrap].
 /// Never decides profile completeness itself: it mirrors the API.
+///
+/// Every session end also deletes the push token, best effort
+/// ([PushMessaging.deleteToken]; 07 "P4 scope", push).
 @Riverpod(keepAlive: true)
 class AuthController extends _$AuthController {
   Future<void>? _bootstrapping;
+
+  /// Set while [logout] or [accountDeleted] runs: a session end reported
+  /// meanwhile (e.g. the logout call itself answered 401 after a refresh)
+  /// is the same end.
+  bool _ending = false;
+
+  /// Upper bound for [PushMessaging.deleteToken] before logout goes on.
+  static const pushTokenDeleteTimeout = Duration(seconds: 2);
 
   @override
   AuthState build() {
     final subscription = ref
         .watch(tokenRefresherProvider)
         .sessionEnded
-        .listen((_) => sessionEnded());
+        .listen(sessionEnded);
     ref.onDispose(subscription.cancel);
     return const AuthUnknown();
   }
@@ -77,6 +89,7 @@ class AuthController extends _$AuthController {
         // blocked, or a 401 that survived a successful refresh (e.g. a
         // customer pending deletion): sign out instead of retrying forever.
         await _clearTokens();
+        unawaited(_deletePushToken());
         state = const Unauthenticated();
       } else {
         state = AuthUnknown(failure: problem);
@@ -135,8 +148,11 @@ class AuthController extends _$AuthController {
   }
 
   /// Revokes the session best-effort; tokens are always cleared and the
-  /// device ID is kept.
-  Future<void> logout() async {
+  /// device ID is kept. The push token is deleted first (best effort,
+  /// bounded by [pushTokenDeleteTimeout]) so no push reaches the device
+  /// after sign-out even if the API call fails.
+  Future<void> logout() => _endingSession(() async {
+    await _deletePushToken();
     try {
       await ref.read(authRepositoryProvider).logout();
     } on ApiFailure {
@@ -144,19 +160,41 @@ class AuthController extends _$AuthController {
     }
     await _clearTokens();
     state = const Unauthenticated(signedOut: true);
-  }
+  });
 
   /// `DELETE /me` answered 202 (the API already revoked every token).
-  Future<void> accountDeleted() async {
+  Future<void> accountDeleted() => _endingSession(() async {
+    unawaited(_deletePushToken());
     await _clearTokens();
     state = const Unauthenticated(signedOut: true);
+  });
+
+  /// The API ended the session ([SessionEnd] from the refresher or the
+  /// network layer: refresh rejected, blocked, `401` after a refresh). The
+  /// user continues as a guest; a customer-only screen goes to Home, and a
+  /// blocked customer sees [SessionEnd.message] once
+  /// ([Unauthenticated.notice]).
+  ///
+  /// Ignored while the state is [AuthUnknown] (bootstrap decides), already
+  /// [Unauthenticated] (parallel failures end the session once) or while
+  /// [logout]/[accountDeleted] runs.
+  void sessionEnded(SessionEnd end) {
+    if (_ending || state is AuthUnknown || state is Unauthenticated) {
+      return;
+    }
+    unawaited(_clearTokens());
+    unawaited(_deletePushToken());
+    state = Unauthenticated(signedOut: true, notice: end.message);
   }
 
-  /// The API ended the session (refresh token invalid/reused, or blocked).
-  /// The user continues as a guest; a customer-only screen goes to Home.
-  void sessionEnded() {
-    unawaited(_clearTokens());
-    state = const Unauthenticated(signedOut: true);
+  /// F6: the one redirect after a session end has happened (a guest-open
+  /// route is shown), so customer-only routes go through login again.
+  /// Called by the router; no-op unless the state is
+  /// `Unauthenticated(signedOut: true)`.
+  void acknowledgeSignedOut() {
+    if (state case Unauthenticated(signedOut: true)) {
+      state = const Unauthenticated();
+    }
   }
 
   /// A 401 whose session refresh failed only temporarily (see
@@ -169,6 +207,28 @@ class AuthController extends _$AuthController {
       problem.code == 'auth.refresh_invalid' ||
       problem.code == 'customer.blocked' ||
       problem.code == 'common.unauthorized';
+
+  Future<void> _endingSession(Future<void> Function() end) async {
+    _ending = true;
+    try {
+      await end();
+    } finally {
+      _ending = false;
+    }
+  }
+
+  /// Best effort: errors are swallowed and a slow SDK is cut off after
+  /// [pushTokenDeleteTimeout]; sign-out never waits longer or fails.
+  Future<void> _deletePushToken() async {
+    try {
+      await ref
+          .read(pushMessagingProvider)
+          .deleteToken()
+          .timeout(pushTokenDeleteTimeout);
+    } on Object {
+      // Push may be unavailable; the server forgets the token on logout.
+    }
+  }
 
   Future<void> _clearTokens() async {
     try {

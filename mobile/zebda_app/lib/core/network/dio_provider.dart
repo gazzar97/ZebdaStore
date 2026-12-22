@@ -21,11 +21,13 @@ Dio _baseDio(Uri baseUrl) => Dio(
 
 /// Builds the app's [Dio]. Interceptor order matters: correlation ID ->
 /// auth (token + refresh/retry on 401) -> Problem Details (last, so it sees
-/// every error).
+/// every error). [sessionEndReporter] learns about `403 customer.blocked`
+/// and a `401` after a successful refresh on signed-in requests.
 Dio createDio(
   Uri baseUrl,
   TokenStore tokenStore, {
   required SessionRefresher refresher,
+  SessionEndReporter? sessionEndReporter,
 }) {
   final dio = _baseDio(baseUrl);
   dio.interceptors.addAll([
@@ -35,13 +37,14 @@ Dio createDio(
       refresher: refresher,
       retry: dio.fetch,
     ),
-    const ProblemDetailsInterceptor(),
+    ProblemDetailsInterceptor(sessionEndReporter: sessionEndReporter),
   ]);
   return dio;
 }
 
 /// [Dio] for the refresh call itself: correlation ID + Problem Details only,
-/// never the [AuthInterceptor] (a 401 here must not trigger another refresh).
+/// never the [AuthInterceptor] (a 401 here must not trigger another refresh)
+/// and no session-end reporting (the refresher reports its own outcome).
 Dio createAuthDio(Uri baseUrl) {
   final dio = _baseDio(baseUrl);
   dio.interceptors.addAll([
@@ -59,4 +62,5 @@ Dio dio(Ref ref) => createDio(
   ref.watch(appConfigProvider).apiBaseUrl,
   ref.watch(tokenStoreProvider),
   refresher: ref.watch(sessionRefresherProvider),
+  sessionEndReporter: ref.watch(sessionEndReporterProvider),
 );

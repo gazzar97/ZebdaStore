@@ -1,3 +1,5 @@
+import '../../../core/platform/app_platform.dart';
+
 /// The signed-in customer's profile (`GET /me`).
 final class Me {
   const Me({
@@ -123,4 +125,12 @@ abstract interface class ProfileRepository {
   Future<Address> createAddress(AddressDraft draft);
   Future<Address> updateAddress(String id, AddressDraft draft);
   Future<void> deleteAddress(String id);
+
+  /// `PUT /me/devices/current`: the push token of this device for the
+  /// signed-in session. [deviceId] is the sign-in device id (D6).
+  Future<void> registerCurrentDevice({
+    required String deviceId,
+    required AppPlatform platform,
+    String? fcmToken,
+  });
 }

@@ -64,3 +64,62 @@ final class SessionRefresherProvider
 }
 
 String _$sessionRefresherHash() => r'1adcb4600ff74273618c9d09aeabb0442459594a';
+
+/// The app's [SessionEndReporter]. Like [sessionRefresherProvider], `core`
+/// does not know the implementation: the composition root overrides it with
+/// the auth feature's `tokenRefresherProvider`.
+
+@ProviderFor(sessionEndReporter)
+final sessionEndReporterProvider = SessionEndReporterProvider._();
+
+/// The app's [SessionEndReporter]. Like [sessionRefresherProvider], `core`
+/// does not know the implementation: the composition root overrides it with
+/// the auth feature's `tokenRefresherProvider`.
+
+final class SessionEndReporterProvider
+    extends
+        $FunctionalProvider<
+          SessionEndReporter,
+          SessionEndReporter,
+          SessionEndReporter
+        >
+    with $Provider<SessionEndReporter> {
+  /// The app's [SessionEndReporter]. Like [sessionRefresherProvider], `core`
+  /// does not know the implementation: the composition root overrides it with
+  /// the auth feature's `tokenRefresherProvider`.
+  SessionEndReporterProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'sessionEndReporterProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$sessionEndReporterHash();
+
+  @$internal
+  @override
+  $ProviderElement<SessionEndReporter> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  SessionEndReporter create(Ref ref) {
+    return sessionEndReporter(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(SessionEndReporter value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<SessionEndReporter>(value),
+    );
+  }
+}
+
+String _$sessionEndReporterHash() =>
+    r'f0de35f03197cec5d29bbbbdf8fd85881dec6bad';

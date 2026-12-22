@@ -972,6 +972,408 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'سجّل دخولك برقم موبايلك عشان تستخدم السلة وتتابع طلباتك وعناوينك.'**
   String get accountGuestMessage;
+
+  /// M17 title and the M22 list item that opens it.
+  ///
+  /// In ar, this message translates to:
+  /// **'طلباتي'**
+  String get myOrders;
+
+  /// M17 empty state (no orders yet); followed by the browseProducts button.
+  ///
+  /// In ar, this message translates to:
+  /// **'لسه ما طلبتش حاجة'**
+  String get ordersEmpty;
+
+  /// M17 card: number of products in the order (itemCount from the API).
+  ///
+  /// In ar, this message translates to:
+  /// **'{count, plural, =1{منتج واحد} =2{منتجان} few{{count} منتجات} many{{count} منتجاً} other{{count} منتج}}'**
+  String orderItemCount(int count);
+
+  /// Semantic label of an M17 order card: number, placed date, status, product count, total.
+  ///
+  /// In ar, this message translates to:
+  /// **'طلب {number}، {date}، {status}، {items}، {total}'**
+  String orderCardSemantics(
+    String number,
+    String date,
+    String status,
+    String items,
+    String total,
+  );
+
+  /// Order status Pending (chip, timeline; same as admin A05).
+  ///
+  /// In ar, this message translates to:
+  /// **'في انتظار التأكيد'**
+  String get orderStatusPending;
+
+  /// Order status Confirmed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم التأكيد'**
+  String get orderStatusConfirmed;
+
+  /// Order status Preparing.
+  ///
+  /// In ar, this message translates to:
+  /// **'جاري التحضير'**
+  String get orderStatusPreparing;
+
+  /// Order status OutForDelivery.
+  ///
+  /// In ar, this message translates to:
+  /// **'في الطريق'**
+  String get orderStatusOutForDelivery;
+
+  /// Order status Delivered.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم التوصيل'**
+  String get orderStatusDelivered;
+
+  /// Order status Cancelled.
+  ///
+  /// In ar, this message translates to:
+  /// **'ملغي'**
+  String get orderStatusCancelled;
+
+  /// Order status Returned.
+  ///
+  /// In ar, this message translates to:
+  /// **'مرتجع'**
+  String get orderStatusReturned;
+
+  /// Order status not known to this app version (neutral chip).
+  ///
+  /// In ar, this message translates to:
+  /// **'حالة غير معروفة'**
+  String get orderStatusUnknown;
+
+  /// M18 app bar title.
+  ///
+  /// In ar, this message translates to:
+  /// **'تفاصيل الطلب'**
+  String get orderDetailsTitle;
+
+  /// M18 header: the order number (shown as an LTR island).
+  ///
+  /// In ar, this message translates to:
+  /// **'طلب رقم {number}'**
+  String orderNumberLabel(String number);
+
+  /// M18 header: placed date in Cairo (d MMMM yyyy).
+  ///
+  /// In ar, this message translates to:
+  /// **'اتطلب يوم {date}'**
+  String orderPlacedOn(String date);
+
+  /// M18 section title above the status timeline.
+  ///
+  /// In ar, this message translates to:
+  /// **'متابعة الطلب'**
+  String get orderTimelineTitle;
+
+  /// M18 timeline terminal step of a cancelled order.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم إلغاء الطلب'**
+  String get orderTimelineCancelled;
+
+  /// M18 snackbar after the customer cancelled the order successfully.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم إلغاء الطلب'**
+  String get orderCancelledSnack;
+
+  /// M18 timeline terminal step of a returned order.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم إرجاع الطلب'**
+  String get orderTimelineReturned;
+
+  /// M18 timeline: shown under a step the order has not reached yet.
+  ///
+  /// In ar, this message translates to:
+  /// **'لسه ما حصلش'**
+  String get orderTimelineStepPending;
+
+  /// M18 section title above the order items.
+  ///
+  /// In ar, this message translates to:
+  /// **'المنتجات'**
+  String get orderItemsTitle;
+
+  /// M18 item: quantity times the unit price actually charged.
+  ///
+  /// In ar, this message translates to:
+  /// **'{quantity} × {price}'**
+  String orderLineQuantityPrice(int quantity, String price);
+
+  /// M18 totals: amount to pay on delivery (the order total).
+  ///
+  /// In ar, this message translates to:
+  /// **'المطلوب عند الاستلام'**
+  String get orderAmountDue;
+
+  /// M18 section title above the delivery address.
+  ///
+  /// In ar, this message translates to:
+  /// **'عنوان التوصيل'**
+  String get orderAddressTitle;
+
+  /// M18 address part: building.
+  ///
+  /// In ar, this message translates to:
+  /// **'عمارة {value}'**
+  String orderAddressBuilding(String value);
+
+  /// M18 address part: floor.
+  ///
+  /// In ar, this message translates to:
+  /// **'الدور {value}'**
+  String orderAddressFloor(String value);
+
+  /// M18 address part: apartment.
+  ///
+  /// In ar, this message translates to:
+  /// **'شقة {value}'**
+  String orderAddressApartment(String value);
+
+  /// M18 section title above the customer's order notes.
+  ///
+  /// In ar, this message translates to:
+  /// **'ملاحظات'**
+  String get orderNotesTitle;
+
+  /// M18 button (only when the API allows cancelling) that opens the cancel sheet.
+  ///
+  /// In ar, this message translates to:
+  /// **'إلغاء الطلب'**
+  String get cancelOrder;
+
+  /// Cancel sheet title (reason choice).
+  ///
+  /// In ar, this message translates to:
+  /// **'ليه عايز تلغي الطلب؟'**
+  String get cancelOrderTitle;
+
+  /// Cancel reason preset; this exact text is sent as the reason.
+  ///
+  /// In ar, this message translates to:
+  /// **'غيرت رأيي'**
+  String get cancelReasonChangedMind;
+
+  /// Cancel reason preset; this exact text is sent as the reason.
+  ///
+  /// In ar, this message translates to:
+  /// **'طلبت بالغلط'**
+  String get cancelReasonByMistake;
+
+  /// Cancel reason preset; this exact text is sent as the reason.
+  ///
+  /// In ar, this message translates to:
+  /// **'هغير العنوان أو المنتجات'**
+  String get cancelReasonChangeOrder;
+
+  /// Cancel reason 'other': shows a required text field; the typed text is sent.
+  ///
+  /// In ar, this message translates to:
+  /// **'سبب آخر'**
+  String get cancelReasonOther;
+
+  /// Label of the free-text cancel reason field (max 300 characters).
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتب السبب'**
+  String get cancelReasonOtherLabel;
+
+  /// Cancel sheet confirm button.
+  ///
+  /// In ar, this message translates to:
+  /// **'تأكيد الإلغاء'**
+  String get confirmCancelOrder;
+
+  /// M18 when the API answers 404 (not the customer's order or unknown id).
+  ///
+  /// In ar, this message translates to:
+  /// **'الطلب ده مش موجود'**
+  String get orderNotFound;
+
+  /// M09 full-width button that opens checkout (enabled only when the quote allows it); also the M14 app bar title.
+  ///
+  /// In ar, this message translates to:
+  /// **'إتمام الطلب'**
+  String get checkout;
+
+  /// M14 heading of the delivery address card.
+  ///
+  /// In ar, this message translates to:
+  /// **'العنوان'**
+  String get checkoutAddressTitle;
+
+  /// M14 address card button: opens the address picker sheet.
+  ///
+  /// In ar, this message translates to:
+  /// **'تغيير'**
+  String get checkoutChangeAddress;
+
+  /// M14 address card when the customer has no address: opens the new-address form; the confirm button stays disabled.
+  ///
+  /// In ar, this message translates to:
+  /// **'أضف عنوان التوصيل'**
+  String get checkoutAddAddress;
+
+  /// M14 address picker sheet: opens the new-address form, which returns to M14 with the new address selected.
+  ///
+  /// In ar, this message translates to:
+  /// **'إضافة عنوان جديد'**
+  String get addNewAddress;
+
+  /// M14 heading of the payment method row.
+  ///
+  /// In ar, this message translates to:
+  /// **'طريقة الدفع'**
+  String get checkoutPaymentTitle;
+
+  /// M14 read-only payment method row: cash on delivery is the only method (D-049).
+  ///
+  /// In ar, this message translates to:
+  /// **'الدفع عند الاستلام'**
+  String get cashOnDelivery;
+
+  /// M14 optional notes field label (up to 300 characters, with counter).
+  ///
+  /// In ar, this message translates to:
+  /// **'ملاحظات للتوصيل'**
+  String get checkoutNotesLabel;
+
+  /// M14 heading of the order summary (line count, lines, totals).
+  ///
+  /// In ar, this message translates to:
+  /// **'ملخص الطلب'**
+  String get checkoutSummaryTitle;
+
+  /// M14 bottom button that places the order, with the formatted total of the quote on screen.
+  ///
+  /// In ar, this message translates to:
+  /// **'تأكيد الطلب · {total}'**
+  String confirmOrder(String total);
+
+  /// Snackbar when M14 opens and the fresh quote cannot be checked out: back to the cart (07 v1.9).
+  ///
+  /// In ar, this message translates to:
+  /// **'في تغييرات في سلتك، راجعها قبل إتمام الطلب'**
+  String get checkoutCartChanged;
+
+  /// M14 dialog title after 409 checkout.price_changed; the dialog shows the new total.
+  ///
+  /// In ar, this message translates to:
+  /// **'تغيّر إجمالي الطلب'**
+  String get priceChangedTitle;
+
+  /// M14 price-changed dialog: places the order again with the new total.
+  ///
+  /// In ar, this message translates to:
+  /// **'تأكيد بالإجمالي الجديد'**
+  String get confirmNewTotal;
+
+  /// M14 price-changed dialog: goes back to the cart.
+  ///
+  /// In ar, this message translates to:
+  /// **'رجوع للسلة'**
+  String get backToCart;
+
+  /// M16 headline after the order was placed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم استلام طلبك'**
+  String get orderPlacedTitle;
+
+  /// M16: the amount to pay in cash on delivery.
+  ///
+  /// In ar, this message translates to:
+  /// **'هتدفع {total} عند الاستلام'**
+  String orderPlacedPayOnDelivery(String total);
+
+  /// M16: what happens next.
+  ///
+  /// In ar, this message translates to:
+  /// **'هنراجع طلبك ونأكده في أقرب وقت'**
+  String get orderPlacedReview;
+
+  /// M16 button: opens the order details (M18).
+  ///
+  /// In ar, this message translates to:
+  /// **'متابعة الطلب'**
+  String get trackOrder;
+
+  /// M16 button: goes to Home.
+  ///
+  /// In ar, this message translates to:
+  /// **'العودة للرئيسية'**
+  String get orderPlacedBackHome;
+
+  /// M21 app bar title; M22 list item and M05 bell button label (tooltip/semantics) that open M21.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإشعارات'**
+  String get notificationsTitle;
+
+  /// M21 app bar action, shown only when there are unread notifications.
+  ///
+  /// In ar, this message translates to:
+  /// **'تحديد الكل كمقروء'**
+  String get markAllRead;
+
+  /// M21 empty state.
+  ///
+  /// In ar, this message translates to:
+  /// **'مفيش إشعارات لحد دلوقتي'**
+  String get notificationsEmpty;
+
+  /// Semantic label of the leading dot of an unread M21 item.
+  ///
+  /// In ar, this message translates to:
+  /// **'غير مقروء'**
+  String get notificationUnread;
+
+  /// M21 relative time under one minute.
+  ///
+  /// In ar, this message translates to:
+  /// **'الآن'**
+  String get timeJustNow;
+
+  /// M21 relative time under one hour (whole minutes).
+  ///
+  /// In ar, this message translates to:
+  /// **'{count, plural, =1{منذ دقيقة} =2{منذ دقيقتين} few{منذ {count} دقائق} other{منذ {count} دقيقة}}'**
+  String timeMinutesAgo(int count);
+
+  /// M21 relative time under 24 hours (whole hours).
+  ///
+  /// In ar, this message translates to:
+  /// **'{count, plural, =1{منذ ساعة} =2{منذ ساعتين} few{منذ {count} ساعات} other{منذ {count} ساعة}}'**
+  String timeHoursAgo(int count);
+
+  /// M21 relative time on the previous Cairo day (24 hours or more ago).
+  ///
+  /// In ar, this message translates to:
+  /// **'أمس'**
+  String get timeYesterday;
+
+  /// Android notification channel name (id `orders`) for order-status pushes, shown in the system notification settings.
+  ///
+  /// In ar, this message translates to:
+  /// **'تحديثات الطلبات'**
+  String get pushChannelOrders;
+
+  /// Counter under a text field with an API length limit (M14 notes, M18 cancel reason), counted in UTF-16 code units like the API; Western digits.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count}/{max}'**
+  String textLengthCounter(int count, int max);
 }
 
 class _AppLocalizationsDelegate

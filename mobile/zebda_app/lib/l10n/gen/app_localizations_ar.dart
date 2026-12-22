@@ -501,4 +501,260 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get accountGuestMessage =>
       'سجّل دخولك برقم موبايلك عشان تستخدم السلة وتتابع طلباتك وعناوينك.';
+
+  @override
+  String get myOrders => 'طلباتي';
+
+  @override
+  String get ordersEmpty => 'لسه ما طلبتش حاجة';
+
+  @override
+  String orderItemCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count منتج',
+      many: '$count منتجاً',
+      few: '$count منتجات',
+      two: 'منتجان',
+      one: 'منتج واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String orderCardSemantics(
+    String number,
+    String date,
+    String status,
+    String items,
+    String total,
+  ) {
+    return 'طلب $number، $date، $status، $items، $total';
+  }
+
+  @override
+  String get orderStatusPending => 'في انتظار التأكيد';
+
+  @override
+  String get orderStatusConfirmed => 'تم التأكيد';
+
+  @override
+  String get orderStatusPreparing => 'جاري التحضير';
+
+  @override
+  String get orderStatusOutForDelivery => 'في الطريق';
+
+  @override
+  String get orderStatusDelivered => 'تم التوصيل';
+
+  @override
+  String get orderStatusCancelled => 'ملغي';
+
+  @override
+  String get orderStatusReturned => 'مرتجع';
+
+  @override
+  String get orderStatusUnknown => 'حالة غير معروفة';
+
+  @override
+  String get orderDetailsTitle => 'تفاصيل الطلب';
+
+  @override
+  String orderNumberLabel(String number) {
+    return 'طلب رقم $number';
+  }
+
+  @override
+  String orderPlacedOn(String date) {
+    return 'اتطلب يوم $date';
+  }
+
+  @override
+  String get orderTimelineTitle => 'متابعة الطلب';
+
+  @override
+  String get orderTimelineCancelled => 'تم إلغاء الطلب';
+
+  @override
+  String get orderCancelledSnack => 'تم إلغاء الطلب';
+
+  @override
+  String get orderTimelineReturned => 'تم إرجاع الطلب';
+
+  @override
+  String get orderTimelineStepPending => 'لسه ما حصلش';
+
+  @override
+  String get orderItemsTitle => 'المنتجات';
+
+  @override
+  String orderLineQuantityPrice(int quantity, String price) {
+    return '$quantity × $price';
+  }
+
+  @override
+  String get orderAmountDue => 'المطلوب عند الاستلام';
+
+  @override
+  String get orderAddressTitle => 'عنوان التوصيل';
+
+  @override
+  String orderAddressBuilding(String value) {
+    return 'عمارة $value';
+  }
+
+  @override
+  String orderAddressFloor(String value) {
+    return 'الدور $value';
+  }
+
+  @override
+  String orderAddressApartment(String value) {
+    return 'شقة $value';
+  }
+
+  @override
+  String get orderNotesTitle => 'ملاحظات';
+
+  @override
+  String get cancelOrder => 'إلغاء الطلب';
+
+  @override
+  String get cancelOrderTitle => 'ليه عايز تلغي الطلب؟';
+
+  @override
+  String get cancelReasonChangedMind => 'غيرت رأيي';
+
+  @override
+  String get cancelReasonByMistake => 'طلبت بالغلط';
+
+  @override
+  String get cancelReasonChangeOrder => 'هغير العنوان أو المنتجات';
+
+  @override
+  String get cancelReasonOther => 'سبب آخر';
+
+  @override
+  String get cancelReasonOtherLabel => 'اكتب السبب';
+
+  @override
+  String get confirmCancelOrder => 'تأكيد الإلغاء';
+
+  @override
+  String get orderNotFound => 'الطلب ده مش موجود';
+
+  @override
+  String get checkout => 'إتمام الطلب';
+
+  @override
+  String get checkoutAddressTitle => 'العنوان';
+
+  @override
+  String get checkoutChangeAddress => 'تغيير';
+
+  @override
+  String get checkoutAddAddress => 'أضف عنوان التوصيل';
+
+  @override
+  String get addNewAddress => 'إضافة عنوان جديد';
+
+  @override
+  String get checkoutPaymentTitle => 'طريقة الدفع';
+
+  @override
+  String get cashOnDelivery => 'الدفع عند الاستلام';
+
+  @override
+  String get checkoutNotesLabel => 'ملاحظات للتوصيل';
+
+  @override
+  String get checkoutSummaryTitle => 'ملخص الطلب';
+
+  @override
+  String confirmOrder(String total) {
+    return 'تأكيد الطلب · $total';
+  }
+
+  @override
+  String get checkoutCartChanged =>
+      'في تغييرات في سلتك، راجعها قبل إتمام الطلب';
+
+  @override
+  String get priceChangedTitle => 'تغيّر إجمالي الطلب';
+
+  @override
+  String get confirmNewTotal => 'تأكيد بالإجمالي الجديد';
+
+  @override
+  String get backToCart => 'رجوع للسلة';
+
+  @override
+  String get orderPlacedTitle => 'تم استلام طلبك';
+
+  @override
+  String orderPlacedPayOnDelivery(String total) {
+    return 'هتدفع $total عند الاستلام';
+  }
+
+  @override
+  String get orderPlacedReview => 'هنراجع طلبك ونأكده في أقرب وقت';
+
+  @override
+  String get trackOrder => 'متابعة الطلب';
+
+  @override
+  String get orderPlacedBackHome => 'العودة للرئيسية';
+
+  @override
+  String get notificationsTitle => 'الإشعارات';
+
+  @override
+  String get markAllRead => 'تحديد الكل كمقروء';
+
+  @override
+  String get notificationsEmpty => 'مفيش إشعارات لحد دلوقتي';
+
+  @override
+  String get notificationUnread => 'غير مقروء';
+
+  @override
+  String get timeJustNow => 'الآن';
+
+  @override
+  String timeMinutesAgo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'منذ $count دقيقة',
+      few: 'منذ $count دقائق',
+      two: 'منذ دقيقتين',
+      one: 'منذ دقيقة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String timeHoursAgo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'منذ $count ساعة',
+      few: 'منذ $count ساعات',
+      two: 'منذ ساعتين',
+      one: 'منذ ساعة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get timeYesterday => 'أمس';
+
+  @override
+  String get pushChannelOrders => 'تحديثات الطلبات';
+
+  @override
+  String textLengthCounter(int count, int max) {
+    return '$count/$max';
+  }
 }

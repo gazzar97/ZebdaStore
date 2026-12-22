@@ -60,7 +60,8 @@ class AddressFormScreen extends ConsumerWidget {
 }
 
 /// The address fields; saves through [AddressesController] (which
-/// re-fetches the list) and pops back to the list on success.
+/// re-fetches the list) and pops back on success, with the created address
+/// when adding.
 class AddressForm extends ConsumerStatefulWidget {
   const AddressForm({this.address, super.key});
 
@@ -159,9 +160,10 @@ class _AddressFormState extends ConsumerState<AddressForm> {
     });
     final controller = ref.read(addressesControllerProvider.notifier);
     final address = widget.address;
+    Address? created;
     try {
       if (address == null) {
-        await controller.create(_draft());
+        created = await controller.create(_draft());
       } else {
         await controller.edit(address.id, _draft());
       }
@@ -183,7 +185,8 @@ class _AddressFormState extends ConsumerState<AddressForm> {
       return;
     }
     if (context.canPop()) {
-      context.pop();
+      // A new address is returned to the opener (M14 selects it, D13).
+      context.pop(created);
     } else {
       context.go(AppRoutes.addresses);
     }

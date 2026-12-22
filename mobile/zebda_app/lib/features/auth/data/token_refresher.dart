@@ -5,6 +5,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../../core/api/generated/zebda_api_client.dart';
 import '../../../core/network/api_failure.dart';
 import '../../../core/network/dio_provider.dart';
+import '../../../core/network/problem_details_interceptor.dart';
 import '../../../core/network/session_refresher.dart';
 import '../../../core/storage/device_id_store.dart';
 import '../../../core/storage/token_store.dart';
@@ -13,13 +14,15 @@ import 'api_auth_repository.dart';
 
 part 'token_refresher.g.dart';
 
-/// Single-flight refresh-token rotation (06 §2.1, D-031).
+/// Single-flight refresh-token rotation (06 §2.1, D-031), and the app's
+/// [SessionEndReporter].
 ///
 /// Concurrent callers await the same rotation, so a refresh token is never
 /// presented twice (a reused token revokes the whole family). When the
-/// session is over, tokens are cleared and [sessionEnded] fires; the
-/// device ID is kept.
-final class TokenRefresher implements SessionRefresher {
+/// session is over (refresh rejected, customer blocked, or a `401` after a
+/// successful refresh reported by the network layer), tokens are cleared
+/// and [sessionEnded] fires with the reason; the device ID is kept.
+final class TokenRefresher implements SessionRefresher, SessionEndReporter {
   TokenRefresher({
     required this._authRepository,
     required this._tokenStore,
@@ -29,16 +32,21 @@ final class TokenRefresher implements SessionRefresher {
   final AuthRepository _authRepository;
   final TokenStore _tokenStore;
   final DeviceIdStore _deviceIdStore;
-  final _sessionEnded = StreamController<void>.broadcast(sync: true);
+  final _sessionEnded = StreamController<SessionEnd>.broadcast(sync: true);
 
   Future<RefreshOutcome>? _inFlight;
 
   /// Fires after the tokens were cleared because the session ended.
-  Stream<void> get sessionEnded => _sessionEnded.stream;
+  Stream<SessionEnd> get sessionEnded => _sessionEnded.stream;
 
   @override
   Future<RefreshOutcome> refresh() =>
       _inFlight ??= _rotate().whenComplete(() => _inFlight = null);
+
+  /// Called by the network layer (`ProblemDetailsInterceptor`) for a signed-in
+  /// request answered `403 customer.blocked` or `401` after a refresh.
+  @override
+  void report(SessionEnd end) => unawaited(_endSession(end));
 
   Future<RefreshOutcome> _rotate() async {
     final String? refreshToken;
@@ -51,7 +59,7 @@ final class TokenRefresher implements SessionRefresher {
       return RefreshOutcome.failedTemporarily;
     }
     if (refreshToken == null || refreshToken.isEmpty) {
-      return _endSession();
+      return _endSession(const SessionEnd(SessionEndReason.refreshRejected));
     }
 
     final AuthSession session;
@@ -61,10 +69,13 @@ final class TokenRefresher implements SessionRefresher {
         deviceId: deviceId,
       );
     } on ApiProblem catch (problem) {
-      if (problem.code == 'auth.refresh_invalid' ||
-          problem.code == 'customer.blocked' ||
-          problem.status == 401) {
-        return _endSession();
+      if (problem.code == ProblemDetailsInterceptor.customerBlockedCode) {
+        return _endSession(
+          SessionEnd(SessionEndReason.blocked, message: problem.title),
+        );
+      }
+      if (problem.code == 'auth.refresh_invalid' || problem.status == 401) {
+        return _endSession(const SessionEnd(SessionEndReason.refreshRejected));
       }
       return RefreshOutcome.failedTemporarily;
     } on ApiFailure {
@@ -82,13 +93,15 @@ final class TokenRefresher implements SessionRefresher {
     return RefreshOutcome.refreshed;
   }
 
-  Future<RefreshOutcome> _endSession() async {
+  Future<RefreshOutcome> _endSession(SessionEnd end) async {
     try {
       await _tokenStore.clear();
     } on Object {
       // Nothing more can be done; the session is treated as ended anyway.
     }
-    _sessionEnded.add(null);
+    if (!_sessionEnded.isClosed) {
+      _sessionEnded.add(end);
+    }
     return RefreshOutcome.sessionEnded;
   }
 

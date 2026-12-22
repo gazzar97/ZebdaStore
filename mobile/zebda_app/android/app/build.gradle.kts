@@ -4,17 +4,38 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Firebase (P4 C5, D10): the Google Services plugin runs only for flavors that
+// have android/app/src/<flavor>/google-services.json. Without the file the
+// flavor still builds; the app then starts without push (NoopPushMessaging).
+val appFlavors = listOf("dev", "staging", "prod")
+val firebaseFlavors = appFlavors.filter { file("src/$it/google-services.json").exists() }
+if (firebaseFlavors.isNotEmpty()) {
+    apply(plugin = "com.google.gms.google-services")
+    // e.g. processStagingDebugGoogleServices: skipped when staging has no file.
+    tasks.configureEach {
+        if (name.startsWith("process") && name.endsWith("GoogleServices")) {
+            val flavor = appFlavors.firstOrNull {
+                name.startsWith("process${it.replaceFirstChar(Char::uppercase)}")
+            }
+            enabled = flavor == null || flavor in firebaseFlavors
+        }
+    }
+}
+
 android {
     // Provisional id (Task Spec P0.9, open question Q-A): permanent once published.
     namespace = "com.zebda.app"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications 23 and androidx.core 1.19 need API 37 to compile
+    // against (P4 C5); targetSdk is unchanged.
+    compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
+        // flutter_local_notifications needs core library desugaring (P4 C5).
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-
     defaultConfig {
         applicationId = "com.zebda.app"
         // NFR-20: Android 8.0 (API 26) and later.
@@ -63,4 +84,8 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
 }

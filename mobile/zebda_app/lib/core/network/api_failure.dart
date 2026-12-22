@@ -20,6 +20,7 @@ final class ApiProblem extends ApiFailure {
     this.detail,
     this.traceId,
     this.errors = const {},
+    this.extensions = const {},
     this.sessionRefresh,
     super.correlationId,
   });
@@ -36,6 +37,13 @@ final class ApiProblem extends ApiFailure {
 
   /// Field-level validation messages (field -> messages).
   final Map<String, List<String>> errors;
+
+  /// Every other top-level Problem Details member (RFC 9457 extension
+  /// members), e.g. `quote` on a checkout `409`/`422`, as raw decoded JSON
+  /// (maps, lists, strings, numbers). Features parse what they need with the
+  /// generated DTOs. Never holds `type`, `title`, `status`, `detail`,
+  /// `instance`, `code`, `traceId` or `errors`.
+  final Map<String, Object?> extensions;
 
   /// Set on a 401 to an authenticated request after the app tried to
   /// refresh the session: [RefreshOutcome.refreshed] means the 401 survived

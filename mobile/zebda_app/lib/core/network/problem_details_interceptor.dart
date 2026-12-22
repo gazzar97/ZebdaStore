@@ -10,14 +10,63 @@ import 'session_refresher.dart';
 /// Converts every [DioException] into one whose `error` is an [ApiFailure]
 /// (RFC 9457 Problem Details -> [ApiProblem], see 06 §1.1).
 ///
-/// The client keeps no list of codes: any `code` is mapped as-is.
+/// The client keeps no list of codes: any `code` is mapped as-is. Two
+/// answers to a signed-in (not [anonymousExtraKey]) request also end the
+/// session through [sessionEndReporter] (07 "P4 scope", sign-out):
+/// `403 customer.blocked` and a `401` that survived a successful refresh.
+/// The error still reaches the caller unchanged.
 class ProblemDetailsInterceptor extends Interceptor {
-  const ProblemDetailsInterceptor();
+  const ProblemDetailsInterceptor({this.sessionEndReporter});
+
+  /// `null` for the refresh-only [Dio] (all its requests are anonymous).
+  final SessionEndReporter? sessionEndReporter;
 
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) {
-    handler.next(err.copyWith(error: mapToFailure(err)));
+    // A retried request passes this interceptor twice (inner retry, then
+    // the original chain); only the first mapping reports.
+    final alreadyMapped = err.error is ApiFailure;
+    final failure = mapToFailure(err);
+    if (!alreadyMapped) {
+      _reportSessionEnd(failure, err.requestOptions);
+    }
+    handler.next(err.copyWith(error: failure));
   }
+
+  void _reportSessionEnd(ApiFailure failure, RequestOptions request) {
+    final reporter = sessionEndReporter;
+    if (reporter == null ||
+        failure is! ApiProblem ||
+        request.extra[anonymousExtraKey] == true) {
+      return;
+    }
+    if (failure.status == 403 && failure.code == customerBlockedCode) {
+      reporter.report(
+        SessionEnd(SessionEndReason.blocked, message: failure.title),
+      );
+    } else if (failure.status == 401 &&
+        failure.sessionRefresh == RefreshOutcome.refreshed) {
+      reporter.report(
+        const SessionEnd(SessionEndReason.unauthorizedAfterRefresh),
+      );
+    }
+  }
+
+  /// Problem `code` of a blocked customer (06 §1.1).
+  static const customerBlockedCode = 'customer.blocked';
+
+  /// Top-level Problem Details members that have their own [ApiProblem]
+  /// field or are not useful to features; everything else is an extension.
+  static const _standardMembers = {
+    'type',
+    'title',
+    'status',
+    'detail',
+    'instance',
+    'code',
+    'traceId',
+    'errors',
+  };
 
   /// Maps [err] to an [ApiFailure]. Never throws.
   static ApiFailure mapToFailure(DioException err) {
@@ -95,6 +144,10 @@ class ProblemDetailsInterceptor extends Interceptor {
       detail: detail is String ? detail : null,
       traceId: traceId is String ? traceId : null,
       errors: _parseErrors(body['errors']),
+      extensions: Map.unmodifiable({
+        for (final entry in body.entries)
+          if (!_standardMembers.contains(entry.key)) entry.key: entry.value,
+      }),
       sessionRefresh: sessionRefresh,
       correlationId: correlationId,
     );

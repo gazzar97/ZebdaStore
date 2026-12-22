@@ -14,11 +14,13 @@ import '../domain/cart.dart';
 import 'cart_controller.dart';
 import 'widgets/cart_feedback.dart';
 import 'widgets/cart_line_tile.dart';
+import 'widgets/quote_totals.dart';
 
-/// M09 cart (P3 scope, 07): the lines of the `Quote`, the promo code, the
-/// totals, free-delivery progress and the minimum-order notice. Every
-/// amount and flag comes from the API. No checkout, credit or group
-/// controls until P4/P5.
+/// M09 cart (07 P3 and P4 scope): the lines of the `Quote`, the promo code
+/// (editable in place after an unapplied status), the totals, the checkout
+/// button (enabled only by the quote's `canCheckout`), free-delivery
+/// progress and the minimum-order notice. Every amount and flag comes from
+/// the API. No credit or group controls until P5.
 class CartScreen extends ConsumerWidget {
   const CartScreen({super.key});
 
@@ -73,6 +75,7 @@ class _CartContent extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final notifier = ref.read(cartControllerProvider.notifier);
     final quote = state.quote;
     final enabled = !state.isBusy;
@@ -102,7 +105,17 @@ class _CartContent extends ConsumerWidget {
             spacing: AppSpacing.space4,
             children: [
               _PromoCodeSection(result: quote.promoCode, enabled: enabled),
-              _Totals(quote: quote),
+              QuoteTotals(quote: quote),
+              FilledButton(
+                key: const Key('cart-checkout'),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(AppSizes.minTouchTarget),
+                ),
+                onPressed: enabled && quote.canCheckout
+                    ? () => context.push(AppRoutes.checkout)
+                    : null,
+                child: Text(l10n.checkout),
+              ),
               _FreeDelivery(quote: quote),
               if (!quote.meetsMinimumOrder) _MinimumOrder(quote: quote),
             ],
@@ -113,8 +126,11 @@ class _CartContent extends ConsumerWidget {
   }
 }
 
-/// Promo-code field + apply button; once a code was sent, the code (LTR
-/// island) with the API's message and a remove button.
+/// Promo-code field + apply button. An applied code shows the code (LTR
+/// island) with the API's message and a remove button. After an unapplied
+/// status (07 P4 scope) the field stays, holding the code, so it can be
+/// edited and applied again; the API's message and the remove button sit
+/// under it.
 class _PromoCodeSection extends ConsumerStatefulWidget {
   const _PromoCodeSection({required this.result, required this.enabled});
 
@@ -131,13 +147,52 @@ class _PromoCodeSectionState extends ConsumerState<_PromoCodeSection> {
 
   final _controller = TextEditingController();
 
+  /// Set while the field text follows a new quote (no extra rebuild).
+  bool _syncing = false;
+
   @override
   void initState() {
     super.initState();
+    _sync(null, widget.result);
     _controller.addListener(_onChanged);
   }
 
-  void _onChanged() => setState(() {});
+  @override
+  void didUpdateWidget(_PromoCodeSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _sync(oldWidget.result, widget.result);
+  }
+
+  void _onChanged() {
+    if (!_syncing) {
+      setState(() {});
+    }
+  }
+
+  /// The field follows the quote's code when its code or status changes:
+  /// empty without a code or once it is applied (the field is hidden
+  /// then), the code after an unapplied status. Quotes that keep the same
+  /// outcome (e.g. a quantity change) leave the typed text alone.
+  void _sync(PromoCodeResult? before, PromoCodeResult? now) {
+    if (before != null &&
+        now != null &&
+        before.code == now.code &&
+        before.status == now.status) {
+      return;
+    }
+    final text = now == null || now.status == PromoCodeStatus.applied
+        ? ''
+        : now.code;
+    if (_controller.text == text) {
+      return;
+    }
+    _syncing = true;
+    _controller.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+    _syncing = false;
+  }
 
   @override
   void dispose() {
@@ -145,25 +200,20 @@ class _PromoCodeSectionState extends ConsumerState<_PromoCodeSection> {
     super.dispose();
   }
 
-  Future<void> _apply() async {
-    final result = await runCartAction(
-      context,
-      ref.read(cartControllerProvider.notifier).applyPromo(_controller.text),
-    );
-    if (result.isSuccess && mounted) {
-      _controller.clear();
-    }
-  }
+  Future<void> _apply() => runCartAction(
+    context,
+    ref.read(cartControllerProvider.notifier).applyPromo(_controller.text),
+  );
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final result = widget.result;
-    if (result != null) {
+    if (result != null && result.status == PromoCodeStatus.applied) {
       return _PromoCodeResultRow(result: result, enabled: widget.enabled);
     }
     final canApply = widget.enabled && _controller.text.trim().isNotEmpty;
-    return Row(
+    final field = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: AppSpacing.space2,
       children: [
@@ -198,11 +248,24 @@ class _PromoCodeSectionState extends ConsumerState<_PromoCodeSection> {
         ),
       ],
     );
+    if (result == null) {
+      return field;
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.space2,
+      children: [
+        field,
+        _PromoCodeMessageRow(result: result, enabled: widget.enabled),
+      ],
+    );
   }
 }
 
-class _PromoCodeResultRow extends ConsumerWidget {
-  const _PromoCodeResultRow({required this.result, required this.enabled});
+/// Under the field after an unapplied status: the API's message in the
+/// error colour and the remove button.
+class _PromoCodeMessageRow extends ConsumerWidget {
+  const _PromoCodeMessageRow({required this.result, required this.enabled});
 
   final PromoCodeResult result;
   final bool enabled;
@@ -211,10 +274,75 @@ class _PromoCodeResultRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final applied = result.status == PromoCodeStatus.applied;
-    final color = applied
-        ? ZebdaColors.of(context).success
-        : theme.colorScheme.error;
+    final color = theme.colorScheme.error;
+    return Row(
+      key: const Key('promo-unapplied'),
+      spacing: AppSpacing.space2,
+      children: [
+        Expanded(
+          child: Semantics(
+            label: l10n.promoCodeSemantics(result.code, result.message),
+            excludeSemantics: true,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: AppSpacing.space1,
+              children: [
+                Icon(
+                  Icons.error_outline,
+                  size: AppSizes.iconSmall,
+                  color: color,
+                ),
+                Expanded(
+                  child: Text(
+                    result.message,
+                    key: const Key('promo-message'),
+                    style: theme.textTheme.bodyMedium?.copyWith(color: color),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        _RemovePromoButton(enabled: enabled),
+      ],
+    );
+  }
+}
+
+class _RemovePromoButton extends ConsumerWidget {
+  const _RemovePromoButton({required this.enabled});
+
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => TextButton(
+    key: const Key('promo-remove'),
+    style: TextButton.styleFrom(
+      minimumSize: const Size(AppSizes.minTouchTarget, AppSizes.minTouchTarget),
+    ),
+    onPressed: enabled
+        ? () => runCartAction(
+            context,
+            ref.read(cartControllerProvider.notifier).removePromo(),
+          )
+        : null,
+    child: Text(AppLocalizations.of(context).removePromoCode),
+  );
+}
+
+/// An applied code: the code (LTR island), the API's message in the success
+/// colour and the remove button.
+class _PromoCodeResultRow extends StatelessWidget {
+  const _PromoCodeResultRow({required this.result, required this.enabled});
+
+  final PromoCodeResult result;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final color = ZebdaColors.of(context).success;
     return Row(
       key: const Key('promo-result'),
       spacing: AppSpacing.space2,
@@ -238,9 +366,7 @@ class _PromoCodeResultRow extends ConsumerWidget {
                   spacing: AppSpacing.space1,
                   children: [
                     Icon(
-                      applied
-                          ? Icons.check_circle_outline
-                          : Icons.error_outline,
+                      Icons.check_circle_outline,
                       size: AppSizes.iconSmall,
                       color: color,
                     ),
@@ -259,116 +385,10 @@ class _PromoCodeResultRow extends ConsumerWidget {
             ),
           ),
         ),
-        TextButton(
-          key: const Key('promo-remove'),
-          style: TextButton.styleFrom(
-            minimumSize: const Size(
-              AppSizes.minTouchTarget,
-              AppSizes.minTouchTarget,
-            ),
-          ),
-          onPressed: enabled
-              ? () => runCartAction(
-                  context,
-                  ref.read(cartControllerProvider.notifier).removePromo(),
-                )
-              : null,
-          child: Text(l10n.removePromoCode),
-        ),
+        _RemovePromoButton(enabled: enabled),
       ],
     );
   }
-}
-
-/// Subtotal, each discount (as a negative amount), delivery fee or
-/// "free", total.
-class _Totals extends StatelessWidget {
-  const _Totals({required this.quote});
-
-  final CartQuote quote;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final success = ZebdaColors.of(context).success;
-    // Free only when the quote says so on both counts: a 0 fee with an
-    // amount still missing (e.g. every line has an issue) is shown as 0.00.
-    final freeDelivery =
-        quote.deliveryFee == 0 && quote.freeDeliveryRemaining == 0;
-    final body = theme.textTheme.bodyLarge;
-    final total = theme.textTheme.titleMedium;
-    return Card(
-      key: const Key('cart-totals'),
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.space4),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: AppSpacing.space2,
-          children: [
-            _AmountRow(
-              key: const Key('cart-subtotal'),
-              label: l10n.cartSubtotal,
-              amount: formatMoney(quote.subtotal, l10n),
-              style: body,
-            ),
-            for (final (index, discount) in quote.discounts.indexed)
-              _AmountRow(
-                key: Key('cart-discount-$index'),
-                label: discount.label,
-                amount: formatMoney(-discount.amount, l10n),
-                style: body,
-                amountStyle: body?.copyWith(color: success),
-              ),
-            _AmountRow(
-              key: const Key('cart-delivery'),
-              label: l10n.cartDelivery,
-              amount: freeDelivery
-                  ? l10n.deliveryFree
-                  : formatMoney(quote.deliveryFee, l10n),
-              style: body,
-              amountStyle: freeDelivery ? body?.copyWith(color: success) : null,
-            ),
-            const Divider(height: AppSizes.borderWidth),
-            _AmountRow(
-              key: const Key('cart-total'),
-              label: l10n.cartTotal,
-              amount: formatMoney(quote.total, l10n),
-              style: total,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _AmountRow extends StatelessWidget {
-  const _AmountRow({
-    required this.label,
-    required this.amount,
-    required this.style,
-    this.amountStyle,
-    super.key,
-  });
-
-  final String label;
-  final String amount;
-  final TextStyle? style;
-  final TextStyle? amountStyle;
-
-  @override
-  Widget build(BuildContext context) => MergeSemantics(
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: AppSpacing.space4,
-      children: [
-        Expanded(child: Text(label, style: style)),
-        Text(amount, key: const Key('amount'), style: amountStyle ?? style),
-      ],
-    ),
-  );
 }
 
 /// "Add X for free delivery" + progress, or "delivery is free". The progress

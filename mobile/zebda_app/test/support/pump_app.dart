@@ -8,6 +8,7 @@ import 'package:zebda_app/core/config/app_config.dart';
 import 'package:zebda_app/core/network/dio_provider.dart';
 import 'package:zebda_app/core/network/session_refresher.dart';
 import 'package:zebda_app/core/platform/app_platform.dart';
+import 'package:zebda_app/core/push/push_messaging.dart';
 import 'package:zebda_app/core/storage/device_id_store.dart';
 import 'package:zebda_app/core/storage/token_store.dart';
 import 'package:zebda_app/core/time/ticker.dart';
@@ -22,6 +23,8 @@ import 'package:zebda_app/features/cart/domain/cart.dart';
 import 'package:zebda_app/features/cart/presentation/cart_controller.dart';
 import 'package:zebda_app/features/catalog/domain/catalog.dart';
 import 'package:zebda_app/features/catalog/presentation/catalog_providers.dart';
+import 'package:zebda_app/features/notifications/domain/notifications.dart';
+import 'package:zebda_app/features/notifications/presentation/notifications_controller.dart';
 import 'package:zebda_app/features/profile/domain/profile.dart';
 import 'package:zebda_app/features/profile/presentation/profile_providers.dart';
 import 'package:zebda_app/features/server_status/domain/server_status.dart';
@@ -29,8 +32,10 @@ import 'package:zebda_app/features/server_status/presentation/server_status_prov
 
 import 'cart_fakes.dart';
 import 'catalog_fakes.dart';
+import 'fake_push_messaging.dart';
 import 'fakes.dart';
 import 'mocks.dart';
+import 'notifications_fakes.dart';
 
 /// Pumps the real [ZebdaApp] (theme, l10n, router, auth redirect) with
 /// fake repositories and storage. With no stored refresh token the app
@@ -42,7 +47,8 @@ import 'mocks.dart';
 ///
 /// The catalog always uses [catalogRepository] (default: a mock with an
 /// empty home and listing), [searchHistory] (default: empty, in memory) and
-/// the in-memory test image, also with [api]. The cart always uses
+/// the in-memory test image, also with [api]. The notifications inbox
+/// always uses [notificationsRepository] (default: empty). The cart always uses
 /// [cartRepository] (default: a mock with an empty cart), also with [api],
 /// unless [realCatalogAndCart] is set: then the real catalog and cart
 /// repositories run over [api] too (P3.7 guest request checks).
@@ -66,6 +72,8 @@ Future<ProviderContainer> pumpZebdaApp(
   CartRepository? cartRepository,
   bool realCatalogAndCart = false,
   bool playSplashIntro = false,
+  PushMessaging? push,
+  NotificationsRepository? notificationsRepository,
   List<Override> overrides = const [],
 }) async {
   assert(!realCatalogAndCart || api != null, 'needs a fake HTTP adapter');
@@ -99,6 +107,14 @@ Future<ProviderContainer> pumpZebdaApp(
       sessionRefresherProvider.overrideWith(
         (ref) => ref.watch(tokenRefresherProvider),
       ),
+      sessionEndReporterProvider.overrideWith(
+        (ref) => ref.watch(tokenRefresherProvider),
+      ),
+      pushMessagingProvider.overrideWithValue(push ?? FakePushMessaging()),
+      // The M05 bell loads the inbox for every signed-in customer.
+      notificationsRepositoryProvider.overrideWithValue(
+        notificationsRepository ?? emptyNotificationsRepository(),
+      ),
       if (api == null) ...[
         authRepositoryProvider.overrideWithValue(auth),
         profileRepositoryProvider.overrideWithValue(
@@ -118,6 +134,7 @@ Future<ProviderContainer> pumpZebdaApp(
             _apiBase,
             tokens,
             refresher: ref.watch(sessionRefresherProvider),
+            sessionEndReporter: ref.watch(sessionEndReporterProvider),
           )..httpClientAdapter = api,
         ),
         authDioProvider.overrideWith(

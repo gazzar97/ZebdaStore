@@ -187,8 +187,11 @@ class CartController extends _$CartController {
         if (!_isCurrent(epoch)) {
           return CartAction.ignored;
         }
-        _promoCode = code;
-        state = AsyncData(CartState(quote: quote, promoCode: code));
+        // Defensive (P3 Part B suggestion 2): an answer without `promoCode`
+        // for a code that was sent drops the code here too.
+        final kept = quote.promoCode == null ? null : code;
+        _promoCode = kept;
+        state = AsyncData(CartState(quote: quote, promoCode: kept));
       } on Object catch (error, stack) {
         if (!_isCurrent(epoch)) {
           return CartAction.ignored;

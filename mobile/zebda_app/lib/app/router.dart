@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -16,7 +17,13 @@ import '../features/catalog/presentation/home_screen.dart';
 import '../features/catalog/presentation/product_details_screen.dart';
 import '../features/catalog/presentation/product_listing_screen.dart';
 import '../features/catalog/presentation/search_screen.dart';
+import '../features/checkout/domain/checkout.dart';
+import '../features/checkout/presentation/checkout_screen.dart';
+import '../features/checkout/presentation/order_placed_screen.dart';
 import '../features/group_order/presentation/join_placeholder_screen.dart';
+import '../features/notifications/presentation/notifications_screen.dart';
+import '../features/orders/presentation/order_details_screen.dart';
+import '../features/orders/presentation/orders_screen.dart';
 import '../features/profile/presentation/address_form_screen.dart';
 import '../features/profile/presentation/addresses_screen.dart';
 import '../features/profile/presentation/complete_profile_screen.dart';
@@ -38,6 +45,40 @@ GoRouter router(Ref ref) {
   final authState = ValueNotifier<AuthState>(ref.read(authControllerProvider));
   final introDone = ValueNotifier<bool>(ref.read(splashIntroProvider));
   late final GoRouter router;
+  var disposed = false;
+
+  // F6: once a guest-open route is shown after a session end (the one
+  // redirect to Home, or the guest was already on such a route), customer-
+  // only routes go through `/login?from=` again. Checked after a frame, so
+  // the session state never changes while the router notifies or builds,
+  // and only once the router has also reported the location: a refresh
+  // re-runs the redirect on the reported location, which lags the shown
+  // one by a frame.
+  void acknowledgeSignedOut([int framesLeft = 3]) {
+    if (disposed) {
+      return;
+    }
+    if (authState.value case Unauthenticated(signedOut: true)) {
+      final shown = _currentLocation(router);
+      if (shown == null || !isGuestOpenPath(shown.path)) {
+        // The redirect has not landed yet; the next route change retries.
+        return;
+      }
+      final reported = router.routeInformationProvider.value.uri;
+      if (isGuestOpenPath(reported.path)) {
+        ref.read(authControllerProvider.notifier).acknowledgeSignedOut();
+      } else if (framesLeft > 0) {
+        _afterFrame(() => acknowledgeSignedOut(framesLeft - 1));
+      }
+    }
+  }
+
+  void scheduleAcknowledge() {
+    if (authState.value case Unauthenticated(signedOut: true)) {
+      _afterFrame(acknowledgeSignedOut);
+    }
+  }
+
   ref
     ..listen<AuthState>(authControllerProvider, (_, next) {
       // Read before the refresh below, which may already replace the stack.
@@ -46,6 +87,7 @@ GoRouter router(Ref ref) {
       if (pushedTop != null) {
         _redirectPushedTop(router, next, pushedTop);
       }
+      scheduleAcknowledge();
     })
     ..listen<bool>(splashIntroProvider, (_, next) => introDone.value = next)
     ..onDispose(authState.dispose)
@@ -178,6 +220,48 @@ GoRouter router(Ref ref) {
               state.uri.queryParameters[AppRoutes.addToCartParam],
         ),
       ),
+      // P4 checkout and orders: customer-only (deny by default in
+      // authRedirect).
+      GoRoute(
+        path: AppRoutes.checkout,
+        builder: (context, state) => const CheckoutScreen(),
+        routes: [
+          GoRoute(
+            path: 'addresses/new',
+            builder: (context, state) => const AddressFormScreen(),
+          ),
+        ],
+      ),
+      // M16 before `/orders`: its own top-level route (not a child of M18),
+      // so `go` shows M16 alone and back goes Home.
+      GoRoute(
+        path: AppRoutes.orderPlaced,
+        builder: (context, state) {
+          final extra = state.extra;
+          return OrderPlacedScreen(
+            key: state.pageKey,
+            orderId: state.pathParameters[AppRoutes.orderIdParam] ?? '',
+            placed: extra is PlacedOrder ? extra : null,
+          );
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.orders,
+        builder: (context, state) => const OrdersScreen(),
+        routes: [
+          GoRoute(
+            path: ':${AppRoutes.orderIdParam}',
+            builder: (context, state) => OrderDetailsScreen(
+              key: state.pageKey,
+              orderId: state.pathParameters[AppRoutes.orderIdParam] ?? '',
+            ),
+          ),
+        ],
+      ),
+      GoRoute(
+        path: AppRoutes.notifications,
+        builder: (context, state) => const NotificationsScreen(),
+      ),
       GoRoute(
         path: AppRoutes.serverStatus,
         builder: (context, state) => const ServerStatusScreen(),
@@ -191,7 +275,12 @@ GoRouter router(Ref ref) {
     ],
     errorBuilder: (context, state) => const NotFoundScreen(),
   );
-  ref.onDispose(router.dispose);
+  router.routerDelegate.addListener(scheduleAcknowledge);
+  ref.onDispose(() {
+    disposed = true;
+    router.routerDelegate.removeListener(scheduleAcknowledge);
+    router.dispose();
+  });
   return router;
 }
 
@@ -221,3 +310,15 @@ Uri? _pushedTop(GoRouter router) {
   final top = router.state.uri;
   return top == configuration.uri ? null : top;
 }
+
+/// The top-most location (pushed routes included), or `null` before the
+/// first route was matched.
+Uri? _currentLocation(GoRouter router) =>
+    router.routerDelegate.currentConfiguration.isEmpty
+    ? null
+    : router.state.uri;
+
+/// Runs [callback] after the next frame (and makes sure one is scheduled).
+void _afterFrame(VoidCallback callback) => SchedulerBinding.instance
+  ..addPostFrameCallback((_) => callback())
+  ..ensureVisualUpdate();

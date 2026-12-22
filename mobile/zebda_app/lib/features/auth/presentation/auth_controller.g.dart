@@ -12,6 +12,9 @@ part of 'auth_controller.dart';
 ///
 /// Starts as [AuthUnknown]; the splash screen (M01) calls [bootstrap].
 /// Never decides profile completeness itself: it mirrors the API.
+///
+/// Every session end also deletes the push token, best effort
+/// ([PushMessaging.deleteToken]; 07 "P4 scope", push).
 
 @ProviderFor(AuthController)
 final authControllerProvider = AuthControllerProvider._();
@@ -20,12 +23,18 @@ final authControllerProvider = AuthControllerProvider._();
 ///
 /// Starts as [AuthUnknown]; the splash screen (M01) calls [bootstrap].
 /// Never decides profile completeness itself: it mirrors the API.
+///
+/// Every session end also deletes the push token, best effort
+/// ([PushMessaging.deleteToken]; 07 "P4 scope", push).
 final class AuthControllerProvider
     extends $NotifierProvider<AuthController, AuthState> {
   /// The customer session (drives the router through `authRedirect`).
   ///
   /// Starts as [AuthUnknown]; the splash screen (M01) calls [bootstrap].
   /// Never decides profile completeness itself: it mirrors the API.
+  ///
+  /// Every session end also deletes the push token, best effort
+  /// ([PushMessaging.deleteToken]; 07 "P4 scope", push).
   AuthControllerProvider._()
     : super(
         from: null,
@@ -53,12 +62,15 @@ final class AuthControllerProvider
   }
 }
 
-String _$authControllerHash() => r'5c2c62a9da975eb21d1ebdea304abfd36fbc36ad';
+String _$authControllerHash() => r'50f3f0a62b441d1fa3871b41034243f3777ac0c1';
 
 /// The customer session (drives the router through `authRedirect`).
 ///
 /// Starts as [AuthUnknown]; the splash screen (M01) calls [bootstrap].
 /// Never decides profile completeness itself: it mirrors the API.
+///
+/// Every session end also deletes the push token, best effort
+/// ([PushMessaging.deleteToken]; 07 "P4 scope", push).
 
 abstract class _$AuthController extends $Notifier<AuthState> {
   AuthState build();

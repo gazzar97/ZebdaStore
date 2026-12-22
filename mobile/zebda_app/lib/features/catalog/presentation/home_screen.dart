@@ -7,6 +7,7 @@ import '../../../app/theme/app_tokens.dart';
 import '../../../core/ui/feedback.dart';
 import '../../../core/ui/skeleton.dart';
 import '../../../l10n/gen/app_localizations.dart';
+import '../../notifications/presentation/widgets/notifications_bell.dart';
 import '../domain/catalog.dart';
 import 'home_controller.dart';
 import 'widgets/category_avatar.dart';
@@ -14,6 +15,7 @@ import 'widgets/product_card_view.dart';
 
 /// M05 home (P2 scope, 07): brand app bar with a search field, top-level
 /// categories, "on sale" and "newest" strips. Empty sections are hidden.
+/// Customers also get the notifications bell (P4).
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
@@ -78,6 +80,7 @@ class HomeScreen extends ConsumerWidget {
             ),
           ],
         ),
+        actions: const [NotificationsBell()],
         bottom: const PreferredSize(
           preferredSize: Size.fromHeight(
             AppSizes.minTouchTarget + AppSpacing.space4,

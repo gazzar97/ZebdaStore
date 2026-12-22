@@ -4,7 +4,14 @@ import 'package:dio/dio.dart' as transport;
 
 import 'exports.dart'
     as clients
-    show AuthClient, CartClient, CatalogClient, PlatformClient, ProfileClient;
+    show
+        AuthClient,
+        CartClient,
+        CatalogClient,
+        NotificationsClient,
+        OrdersClient,
+        PlatformClient,
+        ProfileClient;
 
 export 'exports.dart';
 
@@ -24,6 +31,9 @@ final class ZebdaApiClient {
   late final clients.AuthClient auth = clients.AuthClient(_client);
   late final clients.CartClient cart = clients.CartClient(_client);
   late final clients.CatalogClient catalog = clients.CatalogClient(_client);
+  late final clients.NotificationsClient notifications =
+      clients.NotificationsClient(_client);
+  late final clients.OrdersClient orders = clients.OrdersClient(_client);
   late final clients.PlatformClient platform = clients.PlatformClient(_client);
   late final clients.ProfileClient profile = clients.ProfileClient(_client);
 }

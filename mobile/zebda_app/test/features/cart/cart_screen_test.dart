@@ -9,6 +9,7 @@ import 'package:zebda_app/core/network/api_failure.dart';
 import 'package:zebda_app/features/cart/domain/cart.dart';
 import 'package:zebda_app/features/cart/presentation/cart_screen.dart';
 import 'package:zebda_app/features/catalog/presentation/home_screen.dart';
+import 'package:zebda_app/features/checkout/presentation/checkout_screen.dart';
 
 import '../../support/cart_fakes.dart';
 import '../../support/catalog_fakes.dart';
@@ -317,21 +318,154 @@ void main() {
     expect(find.byKey(const Key('free-delivery-reached')), findsNothing);
   });
 
-  testWidgets('no checkout, credit or group controls (P4/P5)', (tester) async {
+  testWidgets('no credit or group controls (P5)', (tester) async {
     quote = testQuote(meetsMinimumOrder: true, canCheckout: true);
     await pumpCart(tester);
 
     expect(find.byType(Switch), findsNothing);
     expect(find.byType(SwitchListTile), findsNothing);
-    expect(find.textContaining('إتمام'), findsNothing);
     expect(find.textContaining('صحابك'), findsNothing);
     expect(find.textContaining('رصيد'), findsNothing);
-    final filled = find.descendant(
-      of: find.byType(CartScreen),
-      matching: find.byType(FilledButton),
+  });
+
+  group('checkout button (P4 C3, AC 3)', () {
+    FilledButton checkoutButton(WidgetTester tester) =>
+        tester.widget<FilledButton>(find.byKey(const Key('cart-checkout')));
+
+    testWidgets('«إتمام الطلب» under the totals, full width, disabled while '
+        'the quote cannot be checked out', (tester) async {
+      quote = testQuote();
+      await pumpCart(tester);
+
+      final button = find.byKey(const Key('cart-checkout'));
+      expect(
+        find.descendant(of: button, matching: find.text('إتمام الطلب')),
+        findsOneWidget,
+      );
+      expect(checkoutButton(tester).onPressed, isNull);
+      final totals = tester.getRect(find.byKey(const Key('cart-totals')));
+      final rect = tester.getRect(button);
+      expect(rect.top, greaterThan(totals.bottom));
+      expect(rect.width, totals.width);
+      expect(rect.height, greaterThanOrEqualTo(48));
+    });
+
+    testWidgets('enabled with canCheckout; opens M14', (tester) async {
+      quote = testQuote(meetsMinimumOrder: true, canCheckout: true);
+      tallView(tester);
+      final profile = MockProfileRepository();
+      when(() => profile.listAddresses()).thenAnswer((_) async => const []);
+      final container = await pumpSignedInAt(
+        tester,
+        AppRoutes.cart,
+        catalog: catalog,
+        cart: cart,
+        profileRepository: profile,
+      );
+
+      expect(checkoutButton(tester).onPressed, isNotNull);
+      await tester.tap(find.byKey(const Key('cart-checkout')));
+      await tester.pumpAndSettle();
+
+      expect(currentLocation(container), '/checkout');
+      expect(find.byType(CheckoutScreen), findsOneWidget);
+    });
+  });
+
+  group('promo code edited in place (P4 C3, AC 3)', () {
+    const invalid = PromoCodeResult(
+      code: 'WRONG',
+      status: PromoCodeStatus.invalid,
+      message: 'كود الخصم غير صحيح',
     );
-    // Only the promo «تطبيق» button (hidden here: a code is applied).
-    expect(filled, findsNothing);
+
+    testWidgets('an unapplied code stays in the field; editing it and '
+        '«تطبيق» re-quotes with the new code, without «إزالة»', (tester) async {
+      quote = testQuote(promoCode: invalid);
+      await pumpCart(tester);
+
+      final field = find.byKey(const Key('promo-field'));
+      expect(tester.widget<TextField>(field).controller!.text, 'WRONG');
+      expect(find.byKey(const Key('promo-result')), findsNothing);
+      expect(find.byKey(const Key('promo-remove')), findsOneWidget);
+      expect(
+        tester
+            .widget<FilledButton>(find.byKey(const Key('promo-apply')))
+            .onPressed,
+        isNotNull,
+      );
+
+      await tester.enterText(field, 'ZEBDA10');
+      await tester.pump();
+      quote = testQuote();
+      clearInteractions(cart);
+      await tester.tap(find.byKey(const Key('promo-apply')));
+      await tester.pumpAndSettle();
+
+      verify(() => cart.quote(promoCode: 'ZEBDA10')).called(1);
+      verifyNever(() => cart.getCart());
+      expect(find.byKey(const Key('promo-result')), findsOneWidget);
+      expect(find.byKey(const Key('promo-field')), findsNothing);
+    });
+
+    testWidgets('re-applying a still unapplied code keeps the new code in '
+        'the field; «إزالة» clears it', (tester) async {
+      quote = testQuote(promoCode: invalid);
+      await pumpCart(tester);
+
+      await tester.enterText(find.byKey(const Key('promo-field')), 'other');
+      await tester.pump();
+      quote = testQuote(
+        promoCode: const PromoCodeResult(
+          code: 'OTHER',
+          status: PromoCodeStatus.notApplicable,
+          message: 'كود الخصم لا ينطبق على هذا الطلب',
+        ),
+      );
+      await tester.tap(find.byKey(const Key('promo-apply')));
+      await tester.pumpAndSettle();
+
+      verify(() => cart.quote(promoCode: 'other')).called(1);
+      TextField field() =>
+          tester.widget<TextField>(find.byKey(const Key('promo-field')));
+      expect(field().controller!.text, 'OTHER');
+      expect(find.text('كود الخصم لا ينطبق على هذا الطلب'), findsOneWidget);
+
+      quote = testQuote(promoCode: null);
+      await tester.tap(find.byKey(const Key('promo-remove')));
+      await tester.pumpAndSettle();
+
+      expect(field().controller!.text, isEmpty);
+      expect(find.byKey(const Key('promo-message')), findsNothing);
+    });
+
+    testWidgets('a quote without promoCode for a sent code clears the field '
+        'and the code sent later', (tester) async {
+      quote = testQuote(promoCode: invalid);
+      await pumpCart(tester);
+
+      quote = testQuote(promoCode: null);
+      await tester.enterText(find.byKey(const Key('promo-field')), 'ZEBDA10');
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('promo-apply')));
+      await tester.pumpAndSettle();
+
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const Key('promo-field')))
+            .controller!
+            .text,
+        isEmpty,
+      );
+      clearInteractions(cart);
+      await tester.drag(
+        find.byKey(const Key('cart-list')),
+        const Offset(0, 300),
+      );
+      await tester.pumpAndSettle();
+      verify(() => cart.getCart()).called(1);
+      verifyNever(() => cart.quote(promoCode: any(named: 'promoCode')));
+    });
   });
 
   testWidgets('empty cart: «سلتك فاضية» and «تصفح المنتجات» -> home', (

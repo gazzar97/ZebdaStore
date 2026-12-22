@@ -51,6 +51,7 @@ URLs to mention when useful: API http://localhost:5080/scalar, Admin http://loca
    flutter run -d <serial> --flavor dev -t lib/main_dev.dart --dart-define=API_BASE_URL=http://localhost:5080
    ```
 4. Follow it with `read_terminal` (long waits; install over wireless can take 2–3 min) until `Flutter run key commands` / `Dart VM Service` appears. On a build error, show the relevant lines and stop.
+   - Exception: if Gradle fails with `Unable to establish loopback connection` (JDK 25 on Windows), create `C:\tmp\uds`, set `$env:JAVA_TOOL_OPTIONS="-Djdk.net.unixdomain.tmpdir=C:\tmp\uds"` in that tab and relaunch once (README → Troubleshooting).
 
 ## 4. Report
 

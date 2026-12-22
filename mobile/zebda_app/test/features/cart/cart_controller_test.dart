@@ -63,6 +63,20 @@ void main() {
   setUp(() {
     cart = MockCartRepository();
     stubCart(cart, testQuote(promoCode: null));
+    // Like the API: a quote with a code reports that code's outcome.
+    when(() => cart.quote(promoCode: any(named: 'promoCode')))
+        .thenAnswer((call) async {
+          final code = call.namedArguments[#promoCode] as String?;
+          return testQuote(
+            promoCode: code == null
+                ? null
+                : PromoCodeResult(
+                    code: code.toUpperCase(),
+                    status: PromoCodeStatus.applied,
+                    message: 'تم تطبيق كود الخصم',
+                  ),
+          );
+        });
   });
 
   group('session', () {
@@ -224,6 +238,22 @@ void main() {
       verify(() => cart.quote(promoCode: 'zebda10')).called(4);
       verify(() => cart.getCart()).called(1); // only the session start
       verify(() => cart.clear()).called(1);
+    });
+
+    test('a quote without promoCode for a sent code drops the code '
+        '(P4 C3, AC 3)', () async {
+      make();
+      await loaded();
+      when(() => cart.quote(promoCode: any(named: 'promoCode')))
+          .thenAnswer((_) async => testQuote(promoCode: null));
+
+      await notifier().applyPromo('ZEBDA10');
+
+      expect(read().value!.promoCode, isNull);
+      clearInteractions(cart);
+      await notifier().load();
+      verify(() => cart.getCart()).called(1);
+      verifyNever(() => cart.quote(promoCode: any(named: 'promoCode')));
     });
 
     test('removePromo re-quotes without a code (GET /cart)', () async {

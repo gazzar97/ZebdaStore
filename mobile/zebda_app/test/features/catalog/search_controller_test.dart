@@ -4,6 +4,7 @@ import 'package:fake_async/fake_async.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:zebda_app/core/network/session_refresher.dart';
 import 'package:zebda_app/features/auth/presentation/auth_controller.dart';
 import 'package:zebda_app/features/catalog/domain/catalog.dart';
 import 'package:zebda_app/features/catalog/presentation/catalog_providers.dart';
@@ -297,7 +298,9 @@ void main() {
       ]);
       expect(history.clears, 0);
 
-      container.read(authControllerProvider.notifier).sessionEnded();
+      container
+          .read(authControllerProvider.notifier)
+          .sessionEnded(const SessionEnd(SessionEndReason.refreshRejected));
       await Future<void>.delayed(Duration.zero);
       await Future<void>.delayed(Duration.zero);
 

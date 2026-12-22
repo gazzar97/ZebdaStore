@@ -1,20 +1,30 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:zebda_app/app/app_shell.dart';
 import 'package:zebda_app/app/router.dart';
+import 'package:zebda_app/core/network/session_refresher.dart';
+import 'package:zebda_app/features/auth/domain/auth_state.dart';
+import 'package:zebda_app/features/auth/presentation/auth_controller.dart';
 import 'package:zebda_app/features/cart/presentation/cart_screen.dart';
 import 'package:zebda_app/features/catalog/domain/catalog.dart';
 import 'package:zebda_app/features/catalog/presentation/categories_screen.dart';
 import 'package:zebda_app/features/catalog/presentation/home_screen.dart';
 import 'package:zebda_app/features/catalog/presentation/product_listing_screen.dart';
 import 'package:zebda_app/features/profile/presentation/addresses_screen.dart';
+import 'package:zebda_app/features/profile/presentation/profile_providers.dart';
 import 'package:zebda_app/features/profile/presentation/profile_screen.dart';
 
 import '../support/cart_fakes.dart';
 import '../support/catalog_fakes.dart';
+import '../support/fake_push_messaging.dart';
+import '../support/fakes.dart';
 import '../support/mocks.dart';
 import '../support/pump_app.dart';
+import '../support/session_api.dart';
 
 /// P2 AC 10 and P3 AC 8: 4-tab bottom bar with the cart badge.
 void main() {
@@ -325,6 +335,158 @@ void main() {
         tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
         0,
       );
+    });
+  });
+
+  group('session ended by the API (P4 C1-2, 07 "P4 scope" sign-out)', () {
+    late SessionApi api;
+    late InMemoryTokenStore tokens;
+
+    /// Signed in over the fake HTTP API (real interceptors, refresher and
+    /// profile repository) on M23 (customer-only).
+    Future<ProviderContainer> signedInOnAddresses(WidgetTester tester) async {
+      api = SessionApi();
+      tokens = InMemoryTokenStore(accessToken: 'a', refreshToken: 'r');
+      final container = await pumpZebdaApp(
+        tester,
+        api: api.adapter,
+        tokenStore: tokens,
+        catalogRepository: catalog,
+        location: AppRoutes.addresses,
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(AddressesScreen), findsOneWidget);
+      return container;
+    }
+
+    /// `GET /me/addresses` outside any screen (errors ignored).
+    void fireListAddresses(ProviderContainer container) => unawaited(
+      container
+          .read(profileRepositoryProvider)
+          .listAddresses()
+          .then<void>((_) {}, onError: (Object _) {}),
+    );
+
+    Finder dialogWith(String text) => find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.text(text),
+    );
+
+    testWidgets('403 customer.blocked: Home as a guest and the API title once '
+        'in the info dialog', (tester) async {
+      final container = await signedInOnAddresses(tester);
+      api.answer = SessionApi.blocked;
+
+      // Pull-to-refresh-like reload of M23: GET /me/addresses -> 403.
+      container.invalidate(addressesControllerProvider);
+      await tester.pumpAndSettle();
+
+      expect(currentLocation(container), AppRoutes.home);
+      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(dialogWith(SessionApi.blockedTitle), findsOneWidget);
+      expect(tokens.refreshToken, isNull);
+      expect(container.read(authControllerProvider), isA<Unauthenticated>());
+
+      await tester.tap(find.byKey(const Key('info-dialog-ok')));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+
+      // Shown once: later navigation does not bring it back.
+      container.read(routerProvider).go(AppRoutes.categories);
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+    });
+
+    testWidgets('two parallel 403s end the session once: one dialog, one '
+        'deleteToken', (tester) async {
+      final push = FakePushMessaging();
+      api = SessionApi();
+      tokens = InMemoryTokenStore(accessToken: 'a', refreshToken: 'r');
+      final container = await pumpZebdaApp(
+        tester,
+        api: api.adapter,
+        tokenStore: tokens,
+        catalogRepository: catalog,
+        push: push,
+        location: AppRoutes.addresses,
+      );
+      await tester.pumpAndSettle();
+      api.answer = SessionApi.blocked;
+
+      // Not awaited: the fake API runs in the test's fake time.
+      fireListAddresses(container);
+      fireListAddresses(container);
+      await tester.pumpAndSettle();
+
+      expect(api.callsTo('/api/v1/me/addresses'), greaterThanOrEqualTo(3));
+      expect(currentLocation(container), AppRoutes.home);
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(push.deleteTokenCalls, 1);
+    });
+
+    testWidgets('blocked while on a guest-open route: stays there, dialog '
+        'once', (tester) async {
+      final container = await signedInOnAddresses(tester);
+      container.read(routerProvider).go(AppRoutes.categories);
+      await tester.pumpAndSettle();
+      api.answer = SessionApi.blocked;
+
+      fireListAddresses(container);
+      await tester.pumpAndSettle();
+
+      expect(currentLocation(container), AppRoutes.categories);
+      expect(dialogWith(SessionApi.blockedTitle), findsOneWidget);
+    });
+
+    testWidgets('a later refresh answering 401 auth.refresh_invalid ends the '
+        'session without a dialog', (tester) async {
+      final container = await signedInOnAddresses(tester);
+      api
+        ..answer = SessionApi.unauthorized
+        ..refresh = SessionApi.refreshInvalid;
+
+      container.invalidate(addressesControllerProvider);
+      await tester.pumpAndSettle();
+
+      expect(currentLocation(container), AppRoutes.home);
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(tokens.refreshToken, isNull);
+      expect(api.callsTo('/api/v1/auth/token/refresh'), 1);
+    });
+
+    testWidgets('blocked, then signed in again before a guest-open route '
+        'settles: no dialog, and no listener left behind (P4 C5, C1 '
+        'review suggestion 2)', (tester) async {
+      final container = await signedInOnAddresses(tester);
+      final auth = container.read(authControllerProvider.notifier);
+
+      // No frame between the two: the notice has not found its route yet.
+      auth.sessionEnded(
+        const SessionEnd(
+          SessionEndReason.blocked,
+          message: SessionApi.blockedTitle,
+        ),
+      );
+      await auth.signedIn(
+        testSession(profileComplete: true, fullName: 'أحمد علي'),
+      );
+      await tester.pumpAndSettle();
+
+      expect(container.read(authControllerProvider), isA<Authenticated>());
+      expect(find.byType(AlertDialog), findsNothing);
+
+      // A stale listener would show the old notice on the next guest-open
+      // route after a plain logout.
+      // Not awaited: the fake API answers in the test's fake time.
+      unawaited(auth.logout());
+      await tester.pumpAndSettle();
+      expect(container.read(authControllerProvider), isA<Unauthenticated>());
+      container.read(routerProvider).go(AppRoutes.categories);
+      await tester.pumpAndSettle();
+
+      expect(currentLocation(container), AppRoutes.categories);
+      expect(find.byType(AlertDialog), findsNothing);
     });
   });
 }

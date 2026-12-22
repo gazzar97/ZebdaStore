@@ -58,6 +58,26 @@ abstract final class AppRoutes {
   static const addressEdit = '/account/addresses/:id';
   static const addressIdParam = 'id';
 
+  /// M14 checkout (customer-only, P4); pushed from M09.
+  static const checkout = '/checkout';
+
+  /// M23 form opened from M14 (D13); pops with the created address.
+  static const checkoutAddressNew = '/checkout/addresses/new';
+
+  /// M16 order placed (customer-only, P4). A top-level route of its own,
+  /// not a child of M18, so going there shows M16 alone.
+  static const orderPlaced = '/orders/:orderId/placed';
+
+  /// M17 orders list (customer-only, P4).
+  static const orders = '/orders';
+
+  /// M18 order details (customer-only; deep link from order pushes).
+  static const order = '/orders/:orderId';
+  static const orderIdParam = 'orderId';
+
+  /// M21 notifications (customer-only, P4).
+  static const notifications = '/notifications';
+
   /// P0.9 server status shell screen.
   static const serverStatus = '/server-status';
 
@@ -119,6 +139,12 @@ abstract final class AppRoutes {
 
   static String addressEditPath(String id) =>
       '$addresses/${Uri.encodeComponent(id)}';
+
+  /// M18 for order [id].
+  static String orderPath(String id) => '$orders/${Uri.encodeComponent(id)}';
+
+  /// M16 for the just-placed order [id].
+  static String orderPlacedPath(String id) => '${orderPath(id)}/placed';
 
   /// [path] with `?from=<from>` when [from] is given.
   static String withFrom(String path, String? from) => from == null

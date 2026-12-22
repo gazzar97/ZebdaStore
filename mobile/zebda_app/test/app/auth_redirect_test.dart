@@ -475,4 +475,58 @@ void main() {
     expect(safeFrom(Uri.parse('/x?from=${_enc('//a.b')}')), isNull);
     expect(safeFrom(Uri.parse('/x?from=${_enc('http://a.b')}')), isNull);
   });
+
+  group('F6: session end, then acknowledged (P4 C1)', () {
+    const blocked = Unauthenticated(signedOut: true, notice: 'حسابك موقوف');
+
+    for (final state in const [_sessionEnded, blocked]) {
+      test('right after the end (notice: ${state.notice != null}): '
+          'customer-only -> /home, guest-open stays', () {
+        expect(authRedirect(state, Uri.parse('/cart')), '/home');
+        expect(authRedirect(state, Uri.parse('/orders/x')), '/home');
+        expect(authRedirect(state, Uri.parse('/home')), isNull);
+        expect(authRedirect(state, Uri.parse('/account')), isNull);
+      });
+    }
+
+    test('after the acknowledgement (cold-start guest rules): customer-only '
+        '-> /login?from=', () {
+      expect(
+        authRedirect(_guest, Uri.parse('/cart')),
+        '/login?from=${_enc('/cart')}',
+      );
+      expect(
+        authRedirect(_guest, Uri.parse('/orders/x')),
+        '/login?from=${_enc('/orders/x')}',
+      );
+    });
+
+    test('isGuestOpenPath is the guest allow-list used for the '
+        'acknowledgement', () {
+      for (final path in [
+        '/home',
+        '/categories',
+        '/categories/c-1',
+        '/search',
+        '/products',
+        '/products/p-1',
+        '/account',
+        '/server-status',
+        '/g/abc',
+      ]) {
+        expect(isGuestOpenPath(path), isTrue, reason: path);
+      }
+      for (final path in [
+        '/cart',
+        '/account/addresses',
+        '/orders',
+        '/notifications',
+        '/login',
+        '/',
+        '/products/p-1/x',
+      ]) {
+        expect(isGuestOpenPath(path), isFalse, reason: path);
+      }
+    });
+  });
 }

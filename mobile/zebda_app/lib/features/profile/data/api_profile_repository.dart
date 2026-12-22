@@ -1,5 +1,6 @@
 import '../../../core/api/generated/zebda_api_client.dart';
 import '../../../core/network/helpers.dart';
+import '../../../core/platform/app_platform.dart';
 import '../domain/profile.dart';
 
 /// [ProfileRepository] over the generated `Profile` client. DTO <-> domain
@@ -50,6 +51,24 @@ final class ApiProfileRepository implements ProfileRepository {
   @override
   Future<void> deleteAddress(String id) =>
       guardApi(() => _client.profile.deleteAddress(id: id));
+
+  @override
+  Future<void> registerCurrentDevice({
+    required String deviceId,
+    required AppPlatform platform,
+    String? fcmToken,
+  }) => guardApi(
+    () => _client.profile.registerCurrentDevice(
+      body: RegisterDeviceRequest(
+        deviceId: deviceId,
+        platform: switch (platform) {
+          AppPlatform.android => DevicePlatform.android,
+          AppPlatform.ios => DevicePlatform.iOS,
+        },
+        fcmToken: fcmToken,
+      ),
+    ),
+  );
 
   static Me _me(MeResponse r) => Me(
     id: r.id,

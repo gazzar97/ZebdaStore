@@ -39,7 +39,7 @@ String? authRedirect(AuthState state, Uri location, {bool introDone = true}) {
         if (destination == null) {
           return AppRoutes.home;
         }
-        return _isGuestOpen(Uri.parse(destination).path)
+        return isGuestOpenPath(Uri.parse(destination).path)
             ? destination
             : AppRoutes.withFrom(AppRoutes.login, destination);
       }
@@ -47,7 +47,7 @@ String? authRedirect(AuthState state, Uri location, {bool introDone = true}) {
           path == AppRoutes.createPassword) {
         return AppRoutes.home;
       }
-      if (_isEntryPath(path) || _isGuestOpen(path)) {
+      if (_isEntryPath(path) || isGuestOpenPath(path)) {
         return null;
       }
       return signedOut
@@ -119,7 +119,7 @@ bool _isEntryPath(String path) =>
 /// Routes a guest may open (07 "Guest browsing"): Home, categories, one
 /// category, search, listings, one product, the account guest view (exact
 /// `/account`), server status and a join link. Query is ignored.
-bool _isGuestOpen(String path) {
+bool isGuestOpenPath(String path) {
   if (path == AppRoutes.home ||
       path == AppRoutes.categories ||
       path == AppRoutes.search ||

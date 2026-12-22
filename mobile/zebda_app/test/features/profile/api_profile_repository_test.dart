@@ -6,6 +6,7 @@ import 'package:zebda_app/core/api/generated/zebda_api_client.dart';
 import 'package:zebda_app/core/network/api_failure.dart';
 import 'package:zebda_app/core/network/auth_interceptor.dart';
 import 'package:zebda_app/core/network/dio_provider.dart';
+import 'package:zebda_app/core/platform/app_platform.dart';
 import 'package:zebda_app/features/profile/data/api_profile_repository.dart';
 import 'package:zebda_app/features/profile/domain/profile.dart';
 
@@ -265,5 +266,59 @@ void main() {
     final me = await repository.getMe();
 
     expect(me.passwordSet, isFalse);
+  });
+
+  group('registerCurrentDevice (P4 C5, D6)', () {
+    Object? bodyOf(RequestOptions request) {
+      final data = request.data;
+      return data is String ? jsonDecode(data) : data;
+    }
+
+    for (final (platform, wire) in [
+      (AppPlatform.android, 'Android'),
+      (AppPlatform.ios, 'iOS'),
+    ]) {
+      test('PUT /api/v1/me/devices/current with $wire', () async {
+        withAdapter(
+          FakeHttpClientAdapter(
+            (_) => textResponse('', status: 204, contentType: 'text/plain'),
+          ),
+        );
+
+        await repository.registerCurrentDevice(
+          deviceId: 'device-1',
+          platform: platform,
+          fcmToken: 'fcm-1',
+        );
+
+        final request = adapter.requests.single;
+        expect(request.method, 'PUT');
+        expect(request.uri.path, '/api/v1/me/devices/current');
+        expect(bodyOf(request), {
+          'deviceId': 'device-1',
+          'platform': wire,
+          'fcmToken': 'fcm-1',
+        });
+      });
+    }
+
+    test('a problem becomes ApiProblem', () async {
+      withAdapter(
+        FakeHttpClientAdapter.json(
+          {'title': 't', 'status': 400, 'code': 'common.validation'},
+          status: 400,
+          contentType: 'application/problem+json',
+        ),
+      );
+
+      await expectLater(
+        repository.registerCurrentDevice(
+          deviceId: 'device-1',
+          platform: AppPlatform.android,
+          fcmToken: 'fcm-1',
+        ),
+        throwsA(isA<ApiProblem>()),
+      );
+    });
   });
 }
