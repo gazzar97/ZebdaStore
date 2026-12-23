@@ -91,6 +91,35 @@ public partial class PlaceOrderTests(ZebdaApiFactory factory)
         (await buyer.Client.GetCartAsync()).GetProperty("lines").GetArrayLength().ShouldBe(0);
     }
 
+    /// <summary>P5 B2b AC 6: every line keeps its own part of the promotion and of the code.</summary>
+    [Fact]
+    public async Task LineDiscounts_AreStoredPerLine()
+    {
+        var admin = await factory.SuperAdminClientAsync();
+        var categoryId = await admin.CreateCategoryIdAsync(CatalogTestHelpers.Unique("ألبان"));
+        var outside = await admin.NewVariantAsync(price: 3_333);
+        var (_, onSale) = await admin.PublishProductAsync(categoryId, CatalogTestHelpers.Unique("لبن"), price: 10_000, salePrice: 9_000, stock: 10);
+        var (_, plain) = await admin.PublishProductAsync(categoryId, CatalogTestHelpers.Unique("جبنة"), price: 7_777, stock: 10);
+        await admin.LivePromotionAsync(PricingTestHelpers.PromotionBody(scope: "Category", targetIds: [categoryId], value: 1000));
+        var code = await admin.LivePromoCodeAsync(PricingTestHelpers.PromoCodeBody(value: 1000));
+        var buyer = await factory.NewBuyerAsync();
+        await buyer.Client.SetItemOkAsync(outside, 2);
+        await buyer.Client.SetItemOkAsync(onSale, 3);
+        await buyer.Client.SetItemOkAsync(plain, 1);
+        var quote = await buyer.Client.QuoteAsync(code);
+
+        var response = await buyer.PlaceOrderAsync(quote.Long("total"), code);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Created, await response.Content.ReadAsStringAsync(Ct));
+        var orderId = (await response.JsonAsync()).GetProperty("orderId").GetGuid();
+        await using var db = factory.CreateDbContext();
+        var order = await db.Orders.Include(o => o.Items).SingleAsync(o => o.Id == orderId, Ct);
+
+        // Code only: 667 of 6,666. Promotion and code: 2,700 + 2,430 of 27,000 and 778 + 700 of 7,777.
+        order.Items.OrderBy(i => i.Position).Select(i => (i.VariantId, i.LineDiscount)).ShouldBe([(outside, 667L), (onSale, 5_130L), (plain, 1_478L)]);
+        order.DiscountTotal.ShouldBe(7_275);
+    }
+
     [Fact]
     public async Task EmptyCart_Is409_WithoutQuote()
     {

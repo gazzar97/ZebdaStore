@@ -31,11 +31,11 @@ internal sealed class AdminListCustomersQueryHandler(ZebdaDbContext dbContext, P
         customers = ApplySearch(customers, query.Q);
 
         var total = await customers.CountAsync(cancellationToken);
-        var rows = total == 0
+        var rows = Paging.OffsetOf(query.Page, query.PageSize, total) is not { } offset
             ? []
             : await customers
                 .OrderByDescending(c => c.CreatedAt).ThenByDescending(c => c.Id)
-                .Skip((query.Page - 1) * query.PageSize).Take(query.PageSize)
+                .Skip(offset).Take(query.PageSize)
                 .Select(c => new { c.Id, c.FullName, c.PhoneE164, c.Status, c.CreatedAt })
                 .ToListAsync(cancellationToken);
 

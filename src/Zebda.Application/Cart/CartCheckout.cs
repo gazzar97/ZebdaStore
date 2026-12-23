@@ -38,7 +38,7 @@ internal sealed class CartCheckout(ICartRepository carts, CartPricer pricer, Tim
                 l.Input.UnitSalePrice,
                 l.Input.Quantity,
                 (l.Input.UnitSalePrice ?? l.Input.UnitPrice) * l.Input.Quantity,
-                priced.LineDiscountsByVariant.GetValueOrDefault(l.Snapshot.VariantId)))
+                priced.LineDiscounts.GetValueOrDefault(l.Input.Position)))
             .ToList();
         return new CartCheckoutPricing(priced.Quote, checkoutLines, priced.AppliedPromoCodeId, priced.PromoCodeAmount);
     }

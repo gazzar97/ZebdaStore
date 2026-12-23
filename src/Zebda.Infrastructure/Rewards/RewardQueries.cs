@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
+using Zebda.Application.Common.Paging;
 using Zebda.Application.Rewards.Abstractions;
 using Zebda.Domain.Rewards;
 using Zebda.Infrastructure.Persistence;
@@ -58,15 +59,14 @@ internal sealed class RewardQueries(ZebdaDbContext dbContext) : IRewardQueries
         IQueryable<RewardLedgerEntry> entries, int page, int pageSize, Expression<Func<RewardLedgerEntry, TRow>> row, CancellationToken cancellationToken)
     {
         var total = await entries.CountAsync(cancellationToken);
-        var skip = (page - 1L) * pageSize;
-        if (skip >= total)
+        if (Paging.OffsetOf(page, pageSize, total) is not { } offset)
         {
             return ([], total);
         }
 
         var rows = await entries
             .OrderByDescending(e => e.CreatedAt).ThenByDescending(e => e.Id)
-            .Skip((int)skip).Take(pageSize)
+            .Skip(offset).Take(pageSize)
             .Select(row)
             .ToListAsync(cancellationToken);
         return (rows, total);

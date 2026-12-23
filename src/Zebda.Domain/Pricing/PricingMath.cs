@@ -1,3 +1,5 @@
+using Zebda.Domain.Common;
+
 namespace Zebda.Domain.Pricing;
 
 /// <summary>
@@ -7,15 +9,10 @@ namespace Zebda.Domain.Pricing;
 public static class PricingMath
 {
     /// <summary>Basis points of 100 %.</summary>
-    public const int FullBp = 10_000;
+    public const int FullBp = BasisPoints.Full;
 
-    /// <summary><c>round_half_up(amount × bp / 10 000)</c> = <c>(amount × bp + 5 000) / 10 000</c>.</summary>
-    public static long PercentHalfUp(long amount, int bp)
-    {
-        ArgumentOutOfRangeException.ThrowIfNegative(amount);
-        ArgumentOutOfRangeException.ThrowIfNegative(bp);
-        return (long)((((Int128)amount * bp) + (FullBp / 2)) / FullBp);
-    }
+    /// <inheritdoc cref="BasisPoints.HalfUp"/>
+    public static long PercentHalfUp(long amount, int bp) => BasisPoints.HalfUp(amount, bp);
 
     /// <summary>
     /// Splits <paramref name="amount"/> over <paramref name="weights"/> by the largest-remainder method: each share is

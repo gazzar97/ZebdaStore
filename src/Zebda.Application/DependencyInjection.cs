@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Zebda.Application.Cart;
 using Zebda.Application.Cart.Contracts;
+using Zebda.Application.Gamification.Admin;
 using Zebda.Application.Identity;
 using Zebda.Application.Identity.Contracts;
 using Zebda.Application.Ordering;
@@ -12,6 +13,7 @@ using Zebda.Application.Pricing.Contracts;
 using Zebda.Application.Pricing.Quotes;
 using Zebda.Application.Rewards;
 using Zebda.Application.Rewards.Contracts;
+using Zebda.Domain.Gamification.Campaigns;
 
 namespace Zebda.Application;
 
@@ -29,6 +31,8 @@ public static class DependencyInjection
         services.AddScoped<IPromotionBadgeProvider, PromotionBadgeProvider>();
         services.AddScoped<IRewardLedger, RewardLedger>();
         services.AddSingleton<IPromoCodeGenerator, Pricing.Admin.PromoCodeGenerator>();
+        services.AddSingleton<ICampaignType, GroupOrderCampaignType>();
+        services.AddScoped<CampaignChecker>();
         return services;
     }
 }

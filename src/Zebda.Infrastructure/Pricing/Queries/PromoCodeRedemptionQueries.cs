@@ -30,11 +30,11 @@ internal sealed class AdminListPromoCodeRedemptionsQueryHandler(ZebdaDbContext d
         }
 
         var total = await redemptions.CountAsync(cancellationToken);
-        var page = total == 0
+        var page = Paging.OffsetOf(query.Page, query.PageSize, total) is not { } offset
             ? []
             : await redemptions
                 .OrderByDescending(r => r.CreatedAt).ThenByDescending(r => r.Id)
-                .Skip((query.Page - 1) * query.PageSize).Take(query.PageSize)
+                .Skip(offset).Take(query.PageSize)
                 .ToListAsync(cancellationToken);
         var references = page.Count == 0
             ? new Dictionary<Guid, OrderReference>()

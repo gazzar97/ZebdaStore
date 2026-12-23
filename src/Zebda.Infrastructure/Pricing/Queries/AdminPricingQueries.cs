@@ -113,10 +113,12 @@ internal sealed class AdminListPromotionsQueryHandler(ZebdaDbContext dbContext, 
         }
 
         var total = await promotions.CountAsync(cancellationToken);
-        var page = await promotions
-            .OrderByDescending(p => p.UpdatedAt).ThenBy(p => p.Id)
-            .Skip((query.Page - 1) * query.PageSize).Take(query.PageSize)
-            .ToListAsync(cancellationToken);
+        var page = Paging.OffsetOf(query.Page, query.PageSize, total) is not { } offset
+            ? []
+            : await promotions
+                .OrderByDescending(p => p.UpdatedAt).ThenBy(p => p.Id)
+                .Skip(offset).Take(query.PageSize)
+                .ToListAsync(cancellationToken);
         return new PagedResponse<PromotionResponse>(await mapper.ToResponsesAsync(page, cancellationToken), query.Page, query.PageSize, total);
     }
 }
@@ -140,10 +142,12 @@ internal sealed class AdminListPromoCodesQueryHandler(ZebdaDbContext dbContext, 
         }
 
         var total = await codes.CountAsync(cancellationToken);
-        var page = await codes
-            .OrderByDescending(c => c.UpdatedAt).ThenBy(c => c.Id)
-            .Skip((query.Page - 1) * query.PageSize).Take(query.PageSize)
-            .ToListAsync(cancellationToken);
+        var page = Paging.OffsetOf(query.Page, query.PageSize, total) is not { } offset
+            ? []
+            : await codes
+                .OrderByDescending(c => c.UpdatedAt).ThenBy(c => c.Id)
+                .Skip(offset).Take(query.PageSize)
+                .ToListAsync(cancellationToken);
         return new PagedResponse<PromoCodeResponse>(page.Select(mapper.ToResponse).ToList(), query.Page, query.PageSize, total);
     }
 }

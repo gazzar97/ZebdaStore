@@ -15,12 +15,16 @@ using Zebda.Application.Ordering;
 using Zebda.Application.Ordering.Abstractions;
 using Zebda.Application.Ordering.Contracts;
 using Zebda.Application.Ordering.Handlers;
+using Zebda.Application.Platform.Contracts;
 using Zebda.Application.Pricing;
 using Zebda.Application.Pricing.Contracts;
 using Zebda.Application.Pricing.Handlers;
+using Zebda.Application.Pricing.Quotes;
+using Zebda.Application.Rewards.Contracts;
 using Zebda.Application.Tests.Cart;
 using Zebda.Domain.Catalog;
 using Zebda.Domain.Identity;
+using Zebda.Domain.Pricing;
 using CustomerCart = Zebda.Domain.Cart.Cart;
 using OrderStockLine = Zebda.Application.Ordering.Contracts.OrderStockLine;
 
@@ -222,7 +226,7 @@ public sealed class OrderingSupportTests
         var quote = OrderingTestData.Quote();
         var promoCodeId = Guid.CreateVersion7();
         calculator.PriceAsync(Arg.Any<CartQuoteInput>(), Arg.Any<CancellationToken>())
-            .Returns(new PricedQuote(quote, new Dictionary<Guid, long> { [good.VariantId] = 640 }, promoCodeId, 300));
+            .Returns(new PricedQuote(quote, new Dictionary<int, long> { [0] = 640 }, promoCodeId, 300));
         var checkout = new CartCheckout(carts, new CartPricer(catalog, calculator, time, NullLogger<CartPricer>.Instance), time);
 
         var pricing = await checkout.PriceLockedCartAsync(customerId, "ZEBDA10", true, TestContext.Current.CancellationToken);
@@ -247,5 +251,48 @@ public sealed class OrderingSupportTests
 
         carts.GetItemsAsync(customerId, Arg.Any<CancellationToken>()).Returns([]);
         (await checkout.QuoteAsync(customerId, null, false, TestContext.Current.CancellationToken)).ShouldBeSameAs(quote);
+    }
+
+    /// <summary>P5 B2b AC 6: the real calculator, with a line before the others that is not priced.</summary>
+    [Fact]
+    public async Task CartCheckout_GivesEveryLineItsOwnDiscount()
+    {
+        var time = new FakeTimeProvider(Now);
+        var carts = Substitute.For<ICartRepository>();
+        var catalog = Substitute.For<ICatalogVariantReader>();
+        var promotions = Substitute.For<IPromotionReader>();
+        var codes = Substitute.For<IPromoCodeReader>();
+        var settings = Substitute.For<IAppSettings>();
+        var customerId = Guid.CreateVersion7();
+        CatalogVariantSnapshot[] snapshots =
+        [
+            CartHandlerTests.Snapshot(orderable: false),
+            CartHandlerTests.Snapshot(price: 3_333),
+            CartHandlerTests.Snapshot(price: 10_000, sale: 9_000),
+            CartHandlerTests.Snapshot(price: 7_777),
+        ];
+        var cart = CustomerCart.Create(customerId, Now);
+        foreach (var (index, quantity) in new[] { (0, 1), (1, 2), (2, 3), (3, 1) })
+        {
+            cart.SetQuantity(snapshots[index].VariantId, quantity, Now.AddSeconds(index)).IsSuccess.ShouldBeTrue();
+        }
+
+        carts.GetForUpdateAsync(customerId, Arg.Any<CancellationToken>()).Returns(cart);
+        catalog.GetSnapshotsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(snapshots);
+        promotions.GetLiveAsync(Now, Arg.Any<CancellationToken>()).Returns(
+            [new PromotionRule(Guid.CreateVersion7(), "عرض", PromotionScope.Product, [snapshots[2].ProductId, snapshots[3].ProductId], DiscountType.Percent, 1000, null, null, 1, true)]);
+        var code = new PromoCodeRule(Guid.CreateVersion7(), "ZEBDA10", DiscountType.Percent, 1000, null, null, true);
+        codes.FindAsync("ZEBDA10", Arg.Any<CancellationToken>()).Returns(new PromoCodeSnapshot(code, MarketingStatus.Active, Now.AddDays(-1), null, null, 1, 0, false));
+        settings.GetDeliveryAsync(Arg.Any<CancellationToken>()).Returns(DeliverySettings.Default);
+        settings.GetDiscountCapAsync(Arg.Any<CancellationToken>()).Returns(DiscountCapSettings.Default);
+        var calculator = new CartQuoteCalculator(promotions, codes, Substitute.For<ICustomerOrderHistory>(), settings, Substitute.For<IRewardCreditReader>(), time);
+        var checkout = new CartCheckout(carts, new CartPricer(catalog, calculator, time, NullLogger<CartPricer>.Instance), time);
+
+        var pricing = await checkout.PriceLockedCartAsync(customerId, "ZEBDA10", false, TestContext.Current.CancellationToken);
+
+        pricing.Lines.Select(l => (l.VariantId, l.LineDiscount))
+            .ShouldBe([(snapshots[1].VariantId, 667L), (snapshots[2].VariantId, 5_130L), (snapshots[3].VariantId, 1_478L)]);
+        pricing.Quote.DiscountTotal.ShouldBe(7_275);
+        pricing.PromoCodeAmount.ShouldBe(3_797);
     }
 }

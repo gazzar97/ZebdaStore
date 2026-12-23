@@ -31,6 +31,29 @@ public class HomeTests(ZebdaApiFactory factory)
         home.TryGetProperty("campaigns", out _).ShouldBeFalse();
     }
 
+    /// <summary>P5 B1b, AC 8: the sections are the first rows of the public list, which counts them and this does not.</summary>
+    [Fact]
+    public async Task Sections_AreTheFirstRowsOfTheList()
+    {
+        await using var small = factory.WithWebHostBuilder(b => b.UseSetting("Catalog:Home:SectionSize", "3"));
+        var admin = await factory.SuperAdminClientAsync();
+        var category = await admin.CreateCategoryIdAsync();
+        for (var i = 0; i < 6; i++)
+        {
+            await admin.PublishProductAsync(category, salePrice: i % 2 == 0 ? 4000 : null);
+        }
+
+        var client = small.CreateClient();
+        var home = await (await client.GetAsync("/api/v1/home", Ct)).JsonAsync();
+
+        foreach (var (section, query) in new[] { ("newest", "sort=Newest"), ("onSale", "sort=Newest&onSale=true") })
+        {
+            var list = await (await client.GetAsync($"/api/v1/products?{query}&pageSize=3", Ct)).JsonAsync();
+            list.GetProperty("items").GetArrayLength().ShouldBe(3);
+            home.GetProperty(section).GetRawText().ShouldBe(list.GetProperty("items").GetRawText(), section);
+        }
+    }
+
     [Fact]
     public async Task EmptyCatalog_ReturnsEmptySections()
     {

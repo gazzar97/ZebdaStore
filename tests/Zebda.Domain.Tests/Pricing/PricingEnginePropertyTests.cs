@@ -5,7 +5,7 @@ namespace Zebda.Domain.Tests.Pricing;
 
 /// <summary>
 /// P3 AC 4 (P3.6): the invariants of 08 §7.1 over generated carts (1–50 lines, prices 1–100 000 000, quantities 1–999,
-/// 0–8 promotions of any scope/type/stackability/cap, optional code and group reward, random settings). Each property runs
+/// 0–8 promotions of any scope/type/stackability/cap, optional code and group reward on all or some lines, random settings). Each property runs
 /// 2 000 cases; CsCheck shrinks a failure and prints its seed in the exception message.
 /// </summary>
 public class PricingEnginePropertyTests
@@ -97,11 +97,24 @@ public class PricingEnginePropertyTests
             ? new GroupRewardRule(Guid.CreateVersion7(), "مكافأة", type, type == DiscountType.Percent ? percent : fixedValue, hasMax ? maxAmount : null, stackable)
             : null;
 
+    /// <summary>No choice, no line, any lines or every line.</summary>
+    private static Gen<int[]?> PositionsGen(int lines) =>
+        from kind in Gen.Int[0, 3]
+        from chosen in Gen.Bool.Array[lines]
+        select kind switch
+        {
+            0 => null,
+            1 => [],
+            2 => Enumerable.Range(0, lines).Where(i => chosen[i]).ToArray(),
+            _ => Enumerable.Range(0, lines).ToArray(),
+        };
+
     private static readonly Gen<PricingInput> InputGen =
         from lines in LineGen.Array[1, 50]
         from promotions in PromotionGen.Array[0, 8]
         from code in CodeGen
         from reward in GroupGen
+        from positions in PositionsGen(lines.Length)
         from credit in Gen.Long[0, 1_000_000_000]
         from useCredit in Gen.Bool
         from flatFee in Gen.Long[0, 100_000]
@@ -112,7 +125,7 @@ public class PricingEnginePropertyTests
             lines.Select((line, index) => line with { Position = index }).ToList(),
             promotions,
             code,
-            reward,
+            reward is null ? null : reward with { OnlyPositions = positions },
             credit,
             useCredit,
             new DeliveryRules(flatFee, Math.Min(10_000_000, minOrder + thresholdExtra), minOrder),
@@ -206,6 +219,46 @@ public class PricingEnginePropertyTests
     });
 
     [Fact]
+    public void AGroupReward_LiesOnlyOnChosenPositions() => Check(input =>
+    {
+        if (input.GroupReward?.OnlyPositions is { } positions)
+        {
+            PricingEngine.Calculate(input).Discounts.Where(d => d.Source == DiscountSource.GroupReward)
+                .SelectMany(d => d.LineAmounts.Keys).ShouldAllBe(p => positions.Contains(p));
+        }
+    });
+
+    [Fact]
+    public void AllPositions_AreTheSameAsNoChoice() => Check(input =>
+    {
+        PricingInput On(IReadOnlyCollection<int>? positions) => input with { GroupReward = input.GroupReward! with { OnlyPositions = positions } };
+
+        if (input.GroupReward is not null)
+        {
+            var all = Describe(PricingEngine.Calculate(On(null)));
+            Describe(PricingEngine.Calculate(On([.. input.Lines.Select(l => l.Position)]))).ShouldBe(all);
+            Describe(PricingEngine.Calculate(On([.. input.Lines.Select(l => l.Position), 999]))).ShouldBe(all);
+        }
+    });
+
+    /// <summary>Otherwise the two properties above could pass without a reward on some lines.</summary>
+    [Fact]
+    public void TheGenerator_ReachesARewardOnSomeLines()
+    {
+        var some = 0;
+        Check(input =>
+        {
+            if (input.GroupReward?.OnlyPositions is { Count: > 0 } positions && positions.Count < input.Lines.Count
+                && PricingEngine.Calculate(input).Discounts.Any(d => d.Source == DiscountSource.GroupReward))
+            {
+                some++;
+            }
+        });
+
+        some.ShouldBeGreaterThan(20);
+    }
+
+    [Fact]
     public void WithoutAnyDiscountSource_TheTotalIsSubtotalPlusDelivery() => Check(input =>
     {
         var plain = input with { Promotions = [], PromoCode = null, GroupReward = null, AvailableCredit = 0 };
@@ -225,7 +278,7 @@ public class PricingEnginePropertyTests
     private static string Describe(PricingInput input) =>
         $"lines=[{string.Join("; ", input.Lines.Select(l => $"#{l.Position} p={l.ProductId.ToString()[^2..]} c={string.Join('/', l.CategoryPath.Select(c => c.ToString()[^2..]))} {l.UnitPrice}/{l.UnitSalePrice}x{l.Quantity}"))}] "
         + $"promotions=[{string.Join("; ", input.Promotions.Select(p => $"{p.Scope} {p.DiscountType} {p.Value} min={p.MinSubtotal} max={p.MaxDiscount} prio={p.Priority} stack={p.IsStackable} targets={string.Join('/', p.TargetIds.Select(t => t.ToString()[^2..]))}"))}] "
-        + $"code={input.PromoCode} group={input.GroupReward} credit={input.AvailableCredit}/{input.UseCredit} delivery={input.Delivery} cap={input.MaxDiscountBp}";
+        + $"code={input.PromoCode} group={input.GroupReward} positions={(input.GroupReward?.OnlyPositions is { } positions ? $"[{string.Join(',', positions)}]" : "all")} credit={input.AvailableCredit}/{input.UseCredit} delivery={input.Delivery} cap={input.MaxDiscountBp}";
 
     private static string Describe(PricingResult result) =>
         string.Join(

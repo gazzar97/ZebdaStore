@@ -1,3 +1,5 @@
+using Zebda.Domain.Common;
+
 namespace Zebda.Domain.Pricing;
 
 /// <summary>

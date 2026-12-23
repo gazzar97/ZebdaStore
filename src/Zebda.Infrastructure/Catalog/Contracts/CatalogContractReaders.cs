@@ -72,7 +72,7 @@ internal sealed class CatalogVariantReader(ZebdaDbContext dbContext) : ICatalogV
     }
 }
 
-/// <summary><see cref="ICatalogLookup"/>: names in any status (admin promotion targets).</summary>
+/// <summary><see cref="ICatalogLookup"/>: names in any status and image existence.</summary>
 internal sealed class CatalogLookup(ZebdaDbContext dbContext) : ICatalogLookup
 {
     public async Task<IReadOnlyDictionary<Guid, string>> GetProductNamesAsync(IReadOnlyCollection<Guid> productIds, CancellationToken cancellationToken)
@@ -86,6 +86,9 @@ internal sealed class CatalogLookup(ZebdaDbContext dbContext) : ICatalogLookup
         var ids = categoryIds.ToList();
         return await dbContext.Categories.AsNoTracking().Where(c => ids.Contains(c.Id)).ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken);
     }
+
+    public Task<bool> ImageExistsAsync(Guid imageId, CancellationToken cancellationToken) =>
+        dbContext.Images.AnyAsync(i => i.Id == imageId, cancellationToken);
 }
 
 /// <summary><see cref="IOrderStock"/> over <see cref="IStockLedger"/> (caller's transaction; variants ascending, 05 §4 rule 9).</summary>

@@ -21,11 +21,11 @@ internal sealed class ListOrdersQueryHandler(ZebdaDbContext dbContext) : IQueryH
         }
 
         var total = await orders.CountAsync(cancellationToken);
-        var rows = total == 0
+        var rows = Paging.OffsetOf(query.Page, query.PageSize, total) is not { } offset
             ? []
             : await orders
                 .OrderByDescending(o => o.PlacedAt).ThenByDescending(o => o.Id)
-                .Skip((query.Page - 1) * query.PageSize).Take(query.PageSize)
+                .Skip(offset).Take(query.PageSize)
                 .Select(o => new
                 {
                     o.Id,

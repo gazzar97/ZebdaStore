@@ -41,14 +41,18 @@ public sealed record PromoCodeRule(
     long? MaxDiscount,
     bool IsStackable);
 
-/// <summary>An instant group reward (P5 hook; always absent in P3).</summary>
+/// <summary>An instant group reward (08 §5); <c>null</c> for a personal cart.</summary>
+/// <param name="OnlyPositions">
+/// The lines the reward is calculated on and given to; <c>null</c> = all lines, empty = no line. A position that is not priced is ignored.
+/// </param>
 public sealed record GroupRewardRule(
     Guid SourceId,
     string Label,
     DiscountType ValueType,
     long Value,
     long? MaxAmount,
-    bool IsStackable);
+    bool IsStackable,
+    IReadOnlyCollection<int>? OnlyPositions = null);
 
 /// <summary>Settings <c>delivery</c> (05 §3.9).</summary>
 public sealed record DeliveryRules(long FlatFee, long FreeThreshold, long MinOrder);

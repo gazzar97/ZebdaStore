@@ -4,7 +4,7 @@ using Zebda.Infrastructure.Persistence;
 
 namespace Zebda.Api.IntegrationTests;
 
-/// <summary>P0 AC 13 / P1 AC 2: P3 AC 2 / P4 AC 2 / P4 Part B AC 2: migrations create exactly the tables of docs/05 §3.1–§3.5 and §3.7–§3.9.</summary>
+/// <summary>P0 AC 13 / P1 AC 2: P3 AC 2 / P4 AC 2 / P4 Part B AC 2: migrations create exactly the tables of docs/05 §3.1–§3.9.</summary>
 [Collection(ApiCollection.Name)]
 public class DatabaseSchemaTests(ZebdaApiFactory factory)
 {
@@ -32,6 +32,7 @@ public class DatabaseSchemaTests(ZebdaApiFactory factory)
                 "ordering.orders", "ordering.order_items", "ordering.order_discounts", "ordering.order_status_history",
                 "notifications.notifications",
                 "rewards.reward_ledger", "rewards.reward_spend_allocations", "rewards.reward_balances",
+                "gamification.campaigns",
             ],
             ignoreOrder: true);
 
@@ -48,7 +49,8 @@ public class DatabaseSchemaTests(ZebdaApiFactory factory)
         schemas.ShouldContain("ordering");
         schemas.ShouldContain("notifications");
         schemas.ShouldContain("rewards");
-        schemas.Except(["platform", "identity", "catalog", "cart", "pricing", "ordering", "notifications", "rewards", "hangfire", "public"]).ShouldBeEmpty();
+        schemas.ShouldContain("gamification");
+        schemas.Except(["platform", "identity", "catalog", "cart", "pricing", "ordering", "notifications", "rewards", "gamification", "hangfire", "public"]).ShouldBeEmpty();
     }
 
     public static TheoryData<string, string[]> ExpectedColumns => new()
@@ -151,7 +153,7 @@ public class DatabaseSchemaTests(ZebdaApiFactory factory)
     {
         var migrations = await factory.QueryAsync("SELECT migration_id FROM platform.__ef_migrations_history", r => r.GetString(0));
 
-        migrations.Count.ShouldBe(12);
+        migrations.Count.ShouldBe(13);
         migrations.ShouldContain(m => m.EndsWith("_InitialPlatform", StringComparison.Ordinal));
         migrations.ShouldContain(m => m.EndsWith("_AddIdentity", StringComparison.Ordinal));
         migrations.ShouldContain(m => m.EndsWith("_AddCatalog", StringComparison.Ordinal));
@@ -164,5 +166,6 @@ public class DatabaseSchemaTests(ZebdaApiFactory factory)
         migrations.ShouldContain(m => m.EndsWith("_AddRewardRestore", StringComparison.Ordinal));
         migrations.ShouldContain(m => m.EndsWith("_AddRewardAdjustments", StringComparison.Ordinal));
         migrations.ShouldContain(m => m.EndsWith("_AddStockAdjustmentKey", StringComparison.Ordinal));
+        migrations.ShouldContain(m => m.EndsWith("_AddCampaigns", StringComparison.Ordinal));
     }
 }

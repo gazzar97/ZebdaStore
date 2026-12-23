@@ -1,5 +1,6 @@
 using FluentValidation;
 using Zebda.Application.Common.Paging;
+using Zebda.Application.Common.Validation;
 using Zebda.Application.Identity.Contracts;
 using Zebda.Application.Identity.Profile;
 
@@ -81,7 +82,10 @@ public sealed class ListAdminUsersQueryValidator : AbstractValidator<ListAdminUs
     {
         RuleFor(q => q.Page).GreaterThanOrEqualTo(1).WithMessage("رقم الصفحة غير صحيح");
         RuleFor(q => q.PageSize).InclusiveBetween(1, Paging.MaxPageSize).WithMessage($"حجم الصفحة يجب أن يكون بين 1 و{Paging.MaxPageSize}");
-        RuleFor(q => q.Q).MaximumLength(200).WithMessage("نص البحث طويل جداً");
+        RuleFor(q => q.Q!)
+            .MaximumLength(200).WithMessage("نص البحث طويل جداً")
+            .StorableText()
+            .When(q => q.Q is not null);
     }
 }
 

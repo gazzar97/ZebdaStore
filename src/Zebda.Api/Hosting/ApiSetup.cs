@@ -6,6 +6,7 @@ using Zebda.Api.Endpoints;
 using Zebda.Api.Http;
 using Zebda.Api.Http.Auth;
 using Zebda.Api.Http.Idempotency;
+using Zebda.Api.Http.Json;
 using Zebda.Api.Http.OpenApi;
 using Zebda.Api.Http.RateLimiting;
 using Zebda.Application;
@@ -40,6 +41,7 @@ public static class ApiSetup
         services.ConfigureHttpJsonOptions(options =>
         {
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
+            options.SerializerOptions.Converters.Add(new OffsetDateTimeConverter());
             options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
         });
         services.AddZebdaProblemDetails();

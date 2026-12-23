@@ -37,7 +37,7 @@ public interface ICatalogVariantReader
     Task<IReadOnlyList<CatalogVariantSnapshot>> GetSnapshotsAsync(IReadOnlyCollection<Guid> variantIds, DateTimeOffset now, CancellationToken cancellationToken);
 }
 
-/// <summary>Names of products and categories in any status (admin promotion targets).</summary>
+/// <summary>Names of products and categories in any status, and whether an image exists (admin promotion targets, campaigns).</summary>
 public interface ICatalogLookup
 {
     /// <returns>Known ids only.</returns>
@@ -45,6 +45,8 @@ public interface ICatalogLookup
 
     /// <returns>Known ids only.</returns>
     Task<IReadOnlyDictionary<Guid, string>> GetCategoryNamesAsync(IReadOnlyCollection<Guid> categoryIds, CancellationToken cancellationToken);
+
+    Task<bool> ImageExistsAsync(Guid imageId, CancellationToken cancellationToken);
 }
 
 /// <summary>Quantity of one variant to take out of stock for an order (Catalog's own twin of the Ordering contract record).</summary>
@@ -66,4 +68,7 @@ public static class CatalogImageLinks
 {
     /// <summary><c>/api/v1/images/{id}/thumb</c>, or <c>null</c>.</summary>
     public static string? Thumb(Guid? imageId) => CatalogImageUrls.For(imageId, Domain.Catalog.ImageSize.Thumb);
+
+    /// <summary><c>/api/v1/images/{id}/large</c>, or <c>null</c>.</summary>
+    public static string? Large(Guid? imageId) => CatalogImageUrls.For(imageId, Domain.Catalog.ImageSize.Large);
 }

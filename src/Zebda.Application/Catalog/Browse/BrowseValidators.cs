@@ -1,5 +1,6 @@
 using FluentValidation;
 using Zebda.Application.Common.Paging;
+using Zebda.Application.Common.Validation;
 
 namespace Zebda.Application.Catalog.Browse;
 
@@ -9,7 +10,10 @@ public sealed class ListProductsQueryValidator : AbstractValidator<ListProductsQ
 
     public ListProductsQueryValidator()
     {
-        RuleFor(q => q.Q).MaximumLength(MaxQueryLength).WithMessage($"نص البحث يجب ألا يزيد عن {MaxQueryLength} حرف");
+        RuleFor(q => q.Q!)
+            .MaximumLength(MaxQueryLength).WithMessage($"نص البحث يجب ألا يزيد عن {MaxQueryLength} حرف")
+            .StorableText()
+            .When(q => q.Q is not null);
         RuleFor(q => q.Sort)
             .Must(sort => ProductSorts.TryParse(sort, out _))
             .When(q => q.Sort is not null)

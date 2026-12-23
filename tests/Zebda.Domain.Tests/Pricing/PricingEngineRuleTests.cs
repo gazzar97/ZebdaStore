@@ -116,6 +116,92 @@ public class PricingEngineRuleTests
             .Discounts.Select(d => d.Source).ShouldBe([DiscountSource.Promotion]);
     }
 
+    /// <summary>P5 B2b: the 08 §5.1 group; lines 0 and 1 are the organiser's, and only line 0 is dairy.</summary>
+    private static PricingLine[] GroupLines(long c = 8_000) =>
+        [Line(0, 20_000, categoryPath: Dairy), Line(1, 10_000), Line(2, 15_000), Line(3, c), Line(4, 12_000)];
+
+    /// <summary>A 10,000 and 5,000, B 15,000.</summary>
+    private static PricingLine[] SmallGroupLines() => [Line(0, 10_000), Line(1, 5_000), Line(2, 15_000)];
+
+    private static PromotionRule DairyPromotion() => Promotion(PromotionScope.Category, DiscountType.Percent, 1000, targets: Dairy);
+
+    private static PromotionRule CartPromotion(long value) => Promotion(PromotionScope.Cart, DiscountType.Percent, value);
+
+    /// <summary><c>Promotion 2000</c>, <c>GroupReward 1400: 0=900 1=500</c>.</summary>
+    private static string[] Discounts(PricingResult result) =>
+        [.. result.Discounts.Select(d => $"{d.Source} {d.Amount}{(d.Source == DiscountSource.GroupReward ? $": {string.Join(' ', d.LineAmounts.OrderBy(l => l.Key).Select(l => $"{l.Key}={l.Value}"))}" : string.Empty)}")];
+
+    [Theory]
+    [InlineData(8_000, 500, null, "GroupReward 3150: 0=900 1=500 2=750 3=400 4=600", 59_850)] // example 1 (08 §5.1)
+    [InlineData(10_000, 800, null, "GroupReward 5200: 0=1440 1=800 2=1200 3=800 4=960", 59_800)] // example 2 (08 §5.1)
+    [InlineData(8_000, 500, new[] { 0, 1 }, "GroupReward 1400: 0=900 1=500", 61_600)] // example 3
+    [InlineData(8_000, 500, new[] { 1, 0, 1, 7 }, "GroupReward 1400: 0=900 1=500", 61_600)] // any order, twice, and one that is not priced
+    public void GroupReward_AfterThePromotion(long c, long value, int[]? positions, string reward, long total)
+    {
+        var group = Group(DiscountType.Percent, value, maxAmount: 15_000) with { OnlyPositions = positions };
+
+        var result = Run(Input(GroupLines(c), [DairyPromotion()], group: group));
+
+        Discounts(result).ShouldBe(["Promotion 2000", reward]);
+        result.DeliveryFee.ShouldBe(0);
+        result.Total.ShouldBe(total);
+    }
+
+    /// <summary>Example 4: the same variant of two people is two lines.</summary>
+    [Theory]
+    [InlineData(null, "GroupReward 1000: 0=333 1=667")]
+    [InlineData(new[] { 0 }, "GroupReward 1000: 0=1000")]
+    public void GroupReward_OnOneVariantOfTwoPeople(int[]? positions, string expected)
+    {
+        var first = Line(0, 3_333);
+
+        var result = Run(Input([first, first with { Position = 1, Quantity = 2 }], group: Group(DiscountType.Fixed, 1_000) with { OnlyPositions = positions }));
+
+        Discounts(result).ShouldBe([expected]);
+    }
+
+    /// <summary>Example 5.</summary>
+    [Fact]
+    public void GroupReward_TrimmedByTheCap_StaysOnItsLines()
+    {
+        var group = Group(DiscountType.Fixed, 3_000) with { OnlyPositions = [0, 1] };
+
+        Discounts(Run(Input(SmallGroupLines(), [CartPromotion(2500)], group: group))).ShouldBe(["Promotion 7500", "GroupReward 1500: 0=1000 1=500"]);
+    }
+
+    /// <summary>Examples 6 and 6b.</summary>
+    [Theory]
+    [InlineData(800, false, "Promotion 3000")]
+    [InlineData(1000, false, "Promotion 3000")]
+    [InlineData(1200, false, "GroupReward 3600: 0=1200 1=600 2=1800")]
+    [InlineData(800, true, "Promotion 3000", "GroupReward 2160: 0=720 1=360 2=1080")]
+    public void GroupReward_AgainstAPromotion(long value, bool stackable, params string[] expected) =>
+        Discounts(Run(Input(SmallGroupLines(), [CartPromotion(1000)], group: Group(DiscountType.Percent, value, stackable)))).ShouldBe(expected);
+
+    /// <summary>Example 7: the credit of the same case is in the joined test of the Application layer.</summary>
+    [Fact]
+    public void GroupReward_AfterAPromotionOverTheCap_IsZero()
+    {
+        var result = Run(Input(SmallGroupLines(), [CartPromotion(4000)], group: Group(DiscountType.Percent, 500)));
+
+        Discounts(result).ShouldBe(["Promotion 9000"]);
+    }
+
+    /// <summary>Examples 9 and 10, and what limits a reward on chosen lines.</summary>
+    [Theory]
+    [InlineData(DiscountType.Percent, 500, null, new int[0])]
+    [InlineData(DiscountType.Fixed, 500, null, new[] { 7 })]
+    [InlineData(DiscountType.Fixed, 16_000, null, new[] { 1 }, "GroupReward 5000: 1=5000")]
+    [InlineData(DiscountType.Percent, 500, 600L, new[] { 0, 1 }, "GroupReward 600: 0=400 1=200")]
+    public void GroupReward_OnChosenLines(DiscountType type, long value, long? maxAmount, int[] positions, params string[] expected) =>
+        Discounts(Run(Input(SmallGroupLines(), group: Group(type, value, maxAmount: maxAmount) with { OnlyPositions = positions }))).ShouldBe(expected);
+
+    /// <summary>A line that is not priced leaves a gap, so the position is not the index.</summary>
+    [Fact]
+    public void GroupReward_ChoosesByPosition_NotByIndex() =>
+        Discounts(Run(Input([Line(4, 15_000), Line(1, 10_000), Line(2, 5_000)], group: Group(DiscountType.Fixed, 300) with { OnlyPositions = [0, 1, 2] })))
+            .ShouldBe(["GroupReward 300: 1=200 2=100"]);
+
     [Fact]
     public void Ties_PreferTheLargerPromotionsAmount()
     {

@@ -1,5 +1,7 @@
 using FluentValidation;
 using Zebda.Application.Common.Paging;
+using Zebda.Application.Common.Validation;
+using Zebda.Domain.Common;
 using Zebda.Domain.Pricing;
 
 namespace Zebda.Application.Pricing.Admin;
@@ -25,7 +27,10 @@ public sealed class AdminListPromotionsQueryValidator : AbstractValidator<AdminL
 {
     public AdminListPromotionsQueryValidator()
     {
-        RuleFor(q => q.Q).MaximumLength(PricingValidation.MaxQueryLength).WithMessage($"نص البحث يجب ألا يزيد عن {PricingValidation.MaxQueryLength} حرف");
+        RuleFor(q => q.Q!)
+            .MaximumLength(PricingValidation.MaxQueryLength).WithMessage($"نص البحث يجب ألا يزيد عن {PricingValidation.MaxQueryLength} حرف")
+            .StorableText()
+            .When(q => q.Q is not null);
         RuleFor(q => q.Status).Must(s => MarketingStatusFilter.TryParse(s, out _)).WithMessage(PricingValidation.StatusMessage);
         PricingValidation.AddPaging(this, q => q.Page, q => q.PageSize);
     }
@@ -35,7 +40,10 @@ public sealed class AdminListPromoCodesQueryValidator : AbstractValidator<AdminL
 {
     public AdminListPromoCodesQueryValidator()
     {
-        RuleFor(q => q.Q).MaximumLength(PricingValidation.MaxQueryLength).WithMessage($"نص البحث يجب ألا يزيد عن {PricingValidation.MaxQueryLength} حرف");
+        RuleFor(q => q.Q!)
+            .MaximumLength(PricingValidation.MaxQueryLength).WithMessage($"نص البحث يجب ألا يزيد عن {PricingValidation.MaxQueryLength} حرف")
+            .StorableText()
+            .When(q => q.Q is not null);
         RuleFor(q => q.Status).Must(s => MarketingStatusFilter.TryParse(s, out _)).WithMessage(PricingValidation.StatusMessage);
         PricingValidation.AddPaging(this, q => q.Page, q => q.PageSize);
     }

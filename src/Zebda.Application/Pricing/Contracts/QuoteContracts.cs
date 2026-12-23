@@ -90,14 +90,44 @@ public sealed record QuoteLineInput(
     LineAvailability Availability,
     QuoteLineIssue? Issue);
 
+/// <summary>What the value of a <see cref="QuoteGroupReward"/> is; the same names as the domain's <c>DiscountType</c>.</summary>
+public enum GroupRewardValueType
+{
+    Percent,
+    Fixed,
+}
+
+/// <summary>An instant group reward, already decided by the caller; the quote only calculates its amount (08 §5).</summary>
+/// <param name="SourceId">The campaign (05 <c>order_discounts</c>).</param>
+/// <param name="Value">Basis points or piastres.</param>
+/// <param name="OnlyPositions">Positions of <see cref="CartQuoteInput.Lines"/>; <c>null</c> = all lines, empty = no line.</param>
+public sealed record QuoteGroupReward(
+    Guid SourceId,
+    string Label,
+    GroupRewardValueType ValueType,
+    long Value,
+    long MaxAmount,
+    bool IsStackable,
+    IReadOnlyCollection<int>? OnlyPositions);
+
 /// <summary>Input of <see cref="ICartQuoteCalculator"/>.</summary>
-public sealed record CartQuoteInput(Guid CustomerId, IReadOnlyList<QuoteLineInput> Lines, string? PromoCode, bool UseCredit);
+/// <param name="GroupReward"><c>null</c> for a personal cart.</param>
+public sealed record CartQuoteInput(
+    Guid CustomerId,
+    IReadOnlyList<QuoteLineInput> Lines,
+    string? PromoCode,
+    bool UseCredit,
+    QuoteGroupReward? GroupReward = null);
 
 /// <summary>
-/// The quote plus what checkout needs to persist it: the engine's line allocations summed per variant over every discount
-/// (08 §7.1), and the promo code id and amount when <c>promoCode.status = Applied</c>.
+/// The quote plus what checkout needs to persist it: the engine's line allocations (08 §7.1), and the promo code id and amount when
+/// <c>promoCode.status = Applied</c>.
 /// </summary>
-public sealed record PricedQuote(Quote Quote, IReadOnlyDictionary<Guid, long> LineDiscountsByVariant, Guid? AppliedPromoCodeId, long PromoCodeAmount);
+/// <param name="LineDiscounts">
+/// Line position → sum of all discounts on that line; lines without a discount are absent. By position and not by variant, because in
+/// a group two people can have the same variant.
+/// </param>
+public sealed record PricedQuote(Quote Quote, IReadOnlyDictionary<int, long> LineDiscounts, Guid? AppliedPromoCodeId, long PromoCodeAmount);
 
 /// <summary>Runs the single pricing engine for a cart (used by the cart quote and checkout; group quotes in P5).</summary>
 public interface ICartQuoteCalculator

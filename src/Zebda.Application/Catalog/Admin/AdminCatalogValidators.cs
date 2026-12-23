@@ -1,5 +1,6 @@
 using FluentValidation;
 using Zebda.Application.Catalog.Browse;
+using Zebda.Application.Common.Validation;
 using Zebda.Domain.Catalog;
 using Zebda.Domain.Common;
 
@@ -97,8 +98,10 @@ public sealed class AdminListProductsQueryValidator : AbstractValidator<AdminLis
 {
     public AdminListProductsQueryValidator()
     {
-        RuleFor(q => q.Q).MaximumLength(ListProductsQueryValidator.MaxQueryLength)
-            .WithMessage($"نص البحث يجب ألا يزيد عن {ListProductsQueryValidator.MaxQueryLength} حرف");
+        RuleFor(q => q.Q!)
+            .MaximumLength(ListProductsQueryValidator.MaxQueryLength).WithMessage($"نص البحث يجب ألا يزيد عن {ListProductsQueryValidator.MaxQueryLength} حرف")
+            .StorableText()
+            .When(q => q.Q is not null);
         RuleFor(q => q.Stock)
             .Must(s => StockFilters.TryParse(s, out _))
             .WithMessage("حالة المخزون يجب أن تكون \"منخفض\" أو \"نفد\"");

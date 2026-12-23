@@ -25,12 +25,14 @@ internal sealed class ListAdminUsersQueryHandler(ZebdaDbContext dbContext, TimeP
         }
 
         var total = await admins.CountAsync(cancellationToken);
-        var page = await admins
-            .Include(a => a.Roles)
-            .OrderBy(a => a.Email)
-            .Skip((query.Page - 1) * query.PageSize)
-            .Take(query.PageSize)
-            .ToListAsync(cancellationToken);
+        var page = Paging.OffsetOf(query.Page, query.PageSize, total) is not { } offset
+            ? []
+            : await admins
+                .Include(a => a.Roles)
+                .OrderBy(a => a.Email)
+                .Skip(offset)
+                .Take(query.PageSize)
+                .ToListAsync(cancellationToken);
 
         var roleIds = page.SelectMany(a => a.Roles.Select(r => r.RoleId)).Distinct().ToList();
         var roles = await dbContext.AdminRoles.AsNoTracking().Where(r => roleIds.Contains(r.Id)).ToListAsync(cancellationToken);

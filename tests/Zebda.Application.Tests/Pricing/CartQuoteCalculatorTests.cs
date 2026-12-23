@@ -276,6 +276,103 @@ public sealed class CartQuoteCalculatorTests
         quote.CanCheckout.ShouldBeFalse();
     }
 
+    private static QuoteGroupReward Reward(
+        GroupRewardValueType type = GroupRewardValueType.Percent,
+        long value = 500,
+        long maxAmount = 1_000_000,
+        bool stackable = true,
+        params int[]? positions) =>
+        new(Guid.CreateVersion7(), "مكافأة الطلب الجماعي", type, value, maxAmount, stackable, positions);
+
+    private Task<PricedQuote> PriceAsync(QuoteGroupReward? reward, params QuoteLineInput[] lines) =>
+        Calculator().PriceAsync(new CartQuoteInput(CustomerId, lines, null, UseCredit: false, reward), TestContext.Current.CancellationToken);
+
+    private void GivenCartPromotion() =>
+        _promotions.GetLiveAsync(Now, Arg.Any<CancellationToken>())
+            .Returns([new PromotionRule(Guid.CreateVersion7(), "عرض", PromotionScope.Cart, [], DiscountType.Percent, 1000, null, null, 1, true)]);
+
+    private static (int, long)[] ByPosition(PricedQuote priced) => [.. priced.LineDiscounts.OrderBy(l => l.Key).Select(l => (l.Key, l.Value))];
+
+    [Theory]
+    [InlineData(GroupRewardValueType.Percent, 500, 1_000_000, 1_500)]
+    [InlineData(GroupRewardValueType.Percent, 500, 700, 700)]
+    [InlineData(GroupRewardValueType.Fixed, 500, 1_000_000, 500)]
+    public async Task GroupReward_IsADiscountOfTheCampaign(GroupRewardValueType type, long value, long maxAmount, long expected)
+    {
+        var reward = Reward(type, value, maxAmount, positions: null);
+
+        var priced = await PriceAsync(reward, Line(0), Line(1, quantity: 1));
+
+        priced.Quote.Discounts.ShouldHaveSingleItem().ShouldBe(new QuoteDiscount(ContractDiscountSource.GroupReward, reward.SourceId, "مكافأة الطلب الجماعي", expected));
+        priced.Quote.DiscountTotal.ShouldBe(expected);
+    }
+
+    [Theory]
+    [InlineData(true, ContractDiscountSource.Promotion, ContractDiscountSource.GroupReward)]
+    [InlineData(false, ContractDiscountSource.Promotion)]
+    public async Task GroupReward_KeepsItsStacking(bool stackable, params ContractDiscountSource[] expected)
+    {
+        GivenCartPromotion();
+
+        var priced = await PriceAsync(Reward(stackable: stackable, positions: null), Line(0));
+
+        priced.Quote.Discounts.Select(d => d.Source).ShouldBe(expected);
+    }
+
+    /// <summary>The positions are those of the input, also when a line before them is not priced.</summary>
+    [Fact]
+    public async Task GroupReward_IgnoresALineWithAnIssue()
+    {
+        var blocked = Line(0, issue: new QuoteLineIssue("cart.item_unavailable", "x"));
+
+        ByPosition(await PriceAsync(Reward(positions: [0, 2]), blocked, Line(1), Line(2))).ShouldBe([(2, 1_000L)]);
+        ByPosition(await PriceAsync(Reward(positions: [0]), blocked, Line(1), Line(2))).ShouldBeEmpty();
+    }
+
+    /// <summary>Example 4, with a promotion on both lines.</summary>
+    [Fact]
+    public async Task LineDiscounts_KeepTwoLinesOfOneVariantApart()
+    {
+        GivenCartPromotion();
+        var first = Line(0, price: 3_333, quantity: 1);
+
+        var priced = await PriceAsync(Reward(GroupRewardValueType.Fixed, 1_000, positions: [0]), first, first with { Position = 1, Quantity = 2 });
+
+        // Promotion 333 and 667; the reward only on the first line.
+        ByPosition(priced).ShouldBe([(0, 1_333L), (1, 667L)]);
+        priced.LineDiscounts.Values.Sum().ShouldBe(priced.Quote.DiscountTotal);
+    }
+
+    [Fact]
+    public async Task LineDiscounts_HaveNoEntryWithoutADiscount()
+    {
+        ByPosition(await PriceAsync(null, Line(0), Line(1))).ShouldBeEmpty();
+        ByPosition(await PriceAsync(Reward(positions: [1]), Line(0), Line(1), Line(2))).ShouldBe([(1, 1_000L)]);
+    }
+
+    [Fact]
+    public void GroupRewardValueType_HasTheNamesOfDiscountType() =>
+        Enum.GetNames<GroupRewardValueType>().ShouldBe(Enum.GetNames<DiscountType>());
+
+    /// <summary>The position is the key of the line discounts, so two lines with the same one would share a discount.</summary>
+    [Theory]
+    [InlineData(false, false)] // no discount
+    [InlineData(true, false)] // a discount on one of the two
+    [InlineData(false, true)] // one of the two has an issue
+    [InlineData(true, true)]
+    public async Task TwoLinesWithOnePosition_AreRefused_BeforeAnyPricing(bool discount, bool issue)
+    {
+        var first = Line(0);
+        var second = Line(0, issue: issue ? new QuoteLineIssue("cart.item_unavailable", "x") : null);
+        _promotions.GetLiveAsync(Now, Arg.Any<CancellationToken>()).Returns(
+            discount ? [new PromotionRule(Guid.CreateVersion7(), "عرض", PromotionScope.Product, [first.ProductId], DiscountType.Percent, 1000, null, null, 1, true)] : []);
+
+        (await Should.ThrowAsync<ArgumentException>(() => PriceAsync(null, first, second))).ParamName.ShouldBe("input");
+
+        await _settings.DidNotReceive().GetDeliveryAsync(Arg.Any<CancellationToken>());
+        await _promotions.DidNotReceive().GetLiveAsync(Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>());
+    }
+
     [Fact]
     public async Task NullInput_Throws() =>
         await Should.ThrowAsync<ArgumentNullException>(() => Calculator().PriceAsync(null!, TestContext.Current.CancellationToken));

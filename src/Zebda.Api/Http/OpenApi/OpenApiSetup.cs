@@ -30,6 +30,7 @@ public static class OpenApiSetup
             options.AddOperationTransformer(AddIdempotencyHeader);
             options.AddOperationTransformer(CatalogOpenApi.TransformAsync);
             options.AddOperationTransformer(PricingOpenApi.TransformAsync);
+            options.AddOperationTransformer(GamificationOpenApi.TransformAsync);
             options.AddOperationTransformer(OrderingOpenApi.TransformAsync);
             options.AddOperationTransformer(AdminCustomersOpenApi.TransformAsync);
             options.AddDocumentTransformer(OrderingOpenApi.TransformDocumentAsync);
@@ -37,6 +38,7 @@ public static class OpenApiSetup
             options.AddDocumentTransformer(AdminCustomersOpenApi.TransformDocumentAsync);
             options.AddDocumentTransformer(RewardsOpenApi.TransformDocumentAsync);
             options.AddSchemaTransformer(DescribeEnumsAndProblems);
+            options.AddSchemaTransformer(DescribeDates);
         });
 
     private static OpenApiSecurityScheme Bearer(string description) => new()
@@ -136,6 +138,22 @@ public static class OpenApiSetup
                 Description = "Stable error code, e.g. auth.otp_invalid (docs/06 §1.1).",
             };
             schema.Properties[ProblemDetailsSetup.TraceIdKey] = new OpenApiSchema { Type = JsonSchemaType.String | JsonSchemaType.Null };
+        }
+
+        return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// A type with its own converter (<see cref="Json.OffsetDateTimeConverter"/>) has an unknown schema. This writes the one that the
+    /// built-in converter gives: <c>null</c> is allowed in a nullable body property, while an optional parameter is left out instead.
+    /// </summary>
+    private static Task DescribeDates(OpenApiSchema schema, OpenApiSchemaTransformerContext context, CancellationToken cancellationToken)
+    {
+        var type = context.JsonTypeInfo.Type;
+        if (type == typeof(DateTimeOffset) || type == typeof(DateTimeOffset?))
+        {
+            schema.Type = context.JsonPropertyInfo?.PropertyType == typeof(DateTimeOffset?) ? JsonSchemaType.String | JsonSchemaType.Null : JsonSchemaType.String;
+            schema.Format = "date-time";
         }
 
         return Task.CompletedTask;

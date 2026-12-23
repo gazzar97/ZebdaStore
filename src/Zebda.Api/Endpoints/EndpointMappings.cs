@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Scalar.AspNetCore;
 using Zebda.Api.Endpoints.Cart;
 using Zebda.Api.Endpoints.Catalog;
+using Zebda.Api.Endpoints.Gamification;
 using Zebda.Api.Endpoints.Identity;
 using Zebda.Api.Endpoints.Notifications;
 using Zebda.Api.Endpoints.Ordering;
@@ -67,6 +68,7 @@ public static class EndpointMappings
         api.MapAdminCustomerOrderEndpoints();
         api.MapAdminRewardEndpoints();
         api.MapAdminSettingsEndpoints();
+        api.MapAdminCampaignEndpoints();
 
         foreach (var contributor in app.Services.GetServices<IApiEndpointsContributor>())
         {

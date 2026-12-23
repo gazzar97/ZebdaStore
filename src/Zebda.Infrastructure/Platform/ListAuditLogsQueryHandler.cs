@@ -43,12 +43,14 @@ internal sealed class ListAuditLogsQueryHandler(ZebdaDbContext dbContext, IAdmin
         }
 
         var total = await logs.CountAsync(cancellationToken);
-        var page = await logs
-            .OrderByDescending(l => l.CreatedAt)
-            .ThenByDescending(l => l.Id)
-            .Skip((query.Page - 1) * query.PageSize)
-            .Take(query.PageSize)
-            .ToListAsync(cancellationToken);
+        var page = Paging.OffsetOf(query.Page, query.PageSize, total) is not { } offset
+            ? []
+            : await logs
+                .OrderByDescending(l => l.CreatedAt)
+                .ThenByDescending(l => l.Id)
+                .Skip(offset)
+                .Take(query.PageSize)
+                .ToListAsync(cancellationToken);
 
         var admins = await directory.GetByIdsAsync(page.Select(l => l.AdminUserId).Distinct().ToList(), cancellationToken);
         var items = page.Select(l =>

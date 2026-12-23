@@ -13,7 +13,7 @@ namespace Zebda.Application.Pricing.Quotes;
 /// the promo code after its status checks (in order: unknown / not <c>Active</c> / outside its window → <c>Invalid</c>;
 /// total or per-customer limit → <c>LimitReached</c>; new-customers-only for a returning customer →
 /// <c>NotApplicable</c>; then the engine), settings <c>delivery</c>/<c>discountCap</c> and the reward credit, which
-/// is always reported but used only with <c>useCredit</c>. Only lines without an issue are priced. The quote never fails because of a promo code.
+/// is always reported but used only with <c>useCredit</c>. A group reward is passed on as it is. Only lines without an issue are priced. The quote never fails because of a promo code.
 /// </summary>
 internal sealed class CartQuoteCalculator(
     IPromotionReader promotions,
@@ -33,6 +33,10 @@ internal sealed class CartQuoteCalculator(
     public async Task<PricedQuote> PriceAsync(CartQuoteInput input, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(input);
+        if (input.Lines.DistinctBy(l => l.Position).Count() != input.Lines.Count)
+        {
+            throw new ArgumentException("Two lines have the same position.", nameof(input));
+        }
 
         var now = timeProvider.GetUtcNow();
         var ordered = input.Lines.OrderBy(l => l.Position).ToList();
@@ -51,7 +55,7 @@ internal sealed class CartQuoteCalculator(
             priced.Select(l => new PricingLine(l.Position, l.VariantId, l.ProductId, l.CategoryPath, l.UnitPrice, l.UnitSalePrice, l.Quantity)).ToList(),
             live,
             rule,
-            GroupReward: null,
+            input.GroupReward is null ? null : ToRule(input.GroupReward),
             input.UseCredit ? creditAvailable : 0,
             input.UseCredit,
             new DeliveryRules(delivery.FlatFee, delivery.FreeThreshold, delivery.MinOrder),
@@ -86,12 +90,10 @@ internal sealed class CartQuoteCalculator(
             result.MeetsMinimumOrder && ordered.All(l => l.Issue is null),
             promoCode);
 
-        var variantByPosition = priced.ToDictionary(l => l.Position, l => l.VariantId);
-        var lineDiscounts = new Dictionary<Guid, long>();
+        var lineDiscounts = new Dictionary<int, long>();
         foreach (var (position, amount) in result.Discounts.SelectMany(d => d.LineAmounts))
         {
-            var variantId = variantByPosition[position];
-            lineDiscounts[variantId] = lineDiscounts.GetValueOrDefault(variantId) + amount;
+            lineDiscounts[position] = lineDiscounts.GetValueOrDefault(position) + amount;
         }
 
         var applied = promoCode?.Status == QuotePromoCodeStatus.Applied ? rule : null;
@@ -149,6 +151,15 @@ internal sealed class CartQuoteCalculator(
             _ => new QuotePromoCode(code, QuotePromoCodeStatus.NotApplicable, NotApplicableMessage),
         };
     }
+
+    private static GroupRewardRule ToRule(QuoteGroupReward reward) => new(
+        reward.SourceId,
+        reward.Label,
+        reward.ValueType == GroupRewardValueType.Percent ? DiscountType.Percent : DiscountType.Fixed,
+        reward.Value,
+        reward.MaxAmount,
+        reward.IsStackable,
+        reward.OnlyPositions);
 
     private static ContractDiscountSource ToContract(DomainDiscountSource source) => source switch
     {

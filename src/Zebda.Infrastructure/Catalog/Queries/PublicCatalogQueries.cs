@@ -38,10 +38,10 @@ internal sealed class GetHomeQueryHandler(
         var now = timeProvider.GetUtcNow();
         var size = options.Value.SectionSize;
 
-        var (onSale, _) = await ProductCardQuery.QueryAsync(
-            dbContext, new ProductCardFilter(visible, [], OnSale: true, ProductSort.Newest), snapshot, badges, now, 1, size, countTotal: false, cancellationToken);
-        var (newest, _) = await ProductCardQuery.QueryAsync(
-            dbContext, new ProductCardFilter(visible, [], OnSale: false, ProductSort.Newest), snapshot, badges, now, 1, size, countTotal: false, cancellationToken);
+        var onSale = await ProductCardQuery.FirstAsync(
+            dbContext, new ProductCardFilter(visible, [], OnSale: true, ProductSort.Newest), snapshot, badges, now, size, cancellationToken);
+        var newest = await ProductCardQuery.FirstAsync(
+            dbContext, new ProductCardFilter(visible, [], OnSale: false, ProductSort.Newest), snapshot, badges, now, size, cancellationToken);
 
         return new HomeResponse(categories.Where(c => c.Depth == 1).ToList(), onSale, newest);
     }
@@ -59,7 +59,7 @@ internal sealed class ListProductsQueryHandler(ZebdaDbContext dbContext, IPromot
         ProductSort? requested = ProductSorts.TryParse(query.Sort, out var parsed) ? parsed : null;
         var sort = ProductSorts.Effective(requested, tokens.Count > 0);
 
-        var (items, total) = await ProductCardQuery.QueryAsync(
+        var (items, total) = await ProductCardQuery.PageAsync(
             dbContext,
             new ProductCardFilter(categoryIds, tokens, query.OnSale == true, sort),
             snapshot,
@@ -67,7 +67,6 @@ internal sealed class ListProductsQueryHandler(ZebdaDbContext dbContext, IPromot
             timeProvider.GetUtcNow(),
             query.Page,
             query.PageSize,
-            countTotal: true,
             cancellationToken);
         return new PagedResponse<ProductCard>(items, query.Page, query.PageSize, total);
     }

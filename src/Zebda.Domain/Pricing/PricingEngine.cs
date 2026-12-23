@@ -133,7 +133,7 @@ public static class PricingEngine
 
         if (group is not null)
         {
-            var amounts = GroupReward(group, remaining);
+            var amounts = GroupReward(group, cart.Lines, remaining);
             if (Take(DiscountSource.GroupReward, group.SourceId, group.Label, group.IsStackable, amounts, remaining, discounts))
             {
                 sources++;
@@ -220,10 +220,16 @@ public static class PricingEngine
         return Limit(amounts, max);
     }
 
-    /// <summary>Step 4 (08 §5): percent of <c>Σ rem</c> or a fixed value, capped at <c>maxAmount</c>, allocated by <c>rem</c>.</summary>
-    private static long[] GroupReward(GroupRewardRule group, long[] remaining)
+    /// <summary>
+    /// Step 4 (08 §5): percent of <c>Σ rem</c> or a fixed value, capped at <c>maxAmount</c>, allocated by <c>rem</c>; with
+    /// <see cref="GroupRewardRule.OnlyPositions"/>, <c>rem</c> of the other lines counts as 0.
+    /// </summary>
+    private static long[] GroupReward(GroupRewardRule group, IReadOnlyList<PricingLine> lines, long[] remaining)
     {
-        var basis = remaining.Sum();
+        var weights = group.OnlyPositions is { } positions
+            ? remaining.Select((rem, line) => positions.Contains(lines[line].Position) ? rem : 0).ToArray()
+            : remaining;
+        var basis = weights.Sum();
         var amount = group.ValueType == DiscountType.Percent
             ? PricingMath.PercentHalfUp(basis, (int)Math.Clamp(group.Value, 0, PricingMath.FullBp))
             : Math.Max(0, group.Value);
@@ -232,7 +238,7 @@ public static class PricingEngine
             amount = Math.Min(amount, maxAmount);
         }
 
-        return PricingMath.Allocate(Math.Min(amount, basis), remaining);
+        return PricingMath.Allocate(Math.Min(amount, basis), weights);
     }
 
     /// <summary>The cap of one discount: above <paramref name="max"/> it becomes <paramref name="max"/>, re-allocated by the uncapped amounts.</summary>

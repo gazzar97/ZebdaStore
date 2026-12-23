@@ -492,6 +492,120 @@ namespace Zebda.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Zebda.Domain.Gamification.Campaigns.Campaign", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("BannerImageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("banner_image_id");
+
+                    b.Property<long?>("BudgetLimit")
+                        .HasColumnType("bigint")
+                        .HasColumnName("budget_limit");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedByAdminId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_admin_id");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("description");
+
+                    b.Property<DateTimeOffset>("EndsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ends_at");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.Property<bool>("PausedByBudget")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("paused_by_budget");
+
+                    b.Property<int>("Priority")
+                        .HasColumnType("integer")
+                        .HasColumnName("priority");
+
+                    b.Property<long>("RewardCostCommitted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(0L)
+                        .HasColumnName("reward_cost_committed");
+
+                    b.Property<string>("Rules")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("rules");
+
+                    b.Property<int>("RulesVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("rules_version");
+
+                    b.Property<DateTimeOffset>("StartsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("starts_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("title");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("type");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_campaigns");
+
+                    b.HasIndex("Status")
+                        .HasDatabaseName("ix_campaigns_status");
+
+                    b.ToTable("campaigns", "gamification", t =>
+                        {
+                            t.HasCheckConstraint("ck_campaigns_budget_limit", "budget_limit > 0");
+
+                            t.HasCheckConstraint("ck_campaigns_paused_by_budget", "NOT paused_by_budget OR status = 'Paused'");
+
+                            t.HasCheckConstraint("ck_campaigns_priority", "priority BETWEEN 0 AND 1000");
+
+                            t.HasCheckConstraint("ck_campaigns_reward_cost_committed", "reward_cost_committed >= 0");
+
+                            t.HasCheckConstraint("ck_campaigns_status", "status IN ('Draft', 'Scheduled', 'Active', 'Paused', 'Ended')");
+
+                            t.HasCheckConstraint("ck_campaigns_type", "type IN ('GroupOrder')");
+
+                            t.HasCheckConstraint("ck_campaigns_window", "starts_at < ends_at");
+                        });
+                });
+
             modelBuilder.Entity("Zebda.Domain.Identity.AdminRefreshToken", b =>
                 {
                     b.Property<Guid>("Id")

@@ -8333,6 +8333,719 @@
           }
         ]
       }
+    },
+    "/api/v1/admin/campaigns": {
+      "get": {
+        "tags": [
+          "AdminCampaigns"
+        ],
+        "summary": "قائمة الحملات",
+        "operationId": "AdminListCampaigns",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/CampaignStatus"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedResponseOfAdminCampaignListItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Admin": [ ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "AdminCampaigns"
+        ],
+        "summary": "إضافة حملة (مسودة)",
+        "operationId": "AdminCreateCampaign",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CampaignRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "headers": {
+              "ETag": {
+                "description": "Version of the returned resource; send it back in If-Match.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminCampaignResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Admin": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/campaigns/{id}": {
+      "get": {
+        "tags": [
+          "AdminCampaigns"
+        ],
+        "summary": "بيانات حملة",
+        "operationId": "AdminGetCampaign",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "Version of the returned resource; send it back in If-Match.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminCampaignResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Admin": [ ]
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "AdminCampaigns"
+        ],
+        "summary": "تعديل حملة",
+        "operationId": "AdminUpdateCampaign",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The ETag of the version being edited (missing → 428, stale → 412).",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CampaignRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "Version of the returned resource; send it back in If-Match.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminCampaignResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Precondition Required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Admin": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/campaigns/validate": {
+      "post": {
+        "tags": [
+          "AdminCampaigns"
+        ],
+        "summary": "فحص بيانات حملة بدون حفظ",
+        "operationId": "AdminValidateCampaign",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CampaignRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignValidationResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Admin": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/campaigns/{id}/activate": {
+      "post": {
+        "tags": [
+          "AdminCampaigns"
+        ],
+        "summary": "تفعيل الحملة أو جدولتها",
+        "operationId": "AdminActivateCampaign",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Admin": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/campaigns/{id}/pause": {
+      "post": {
+        "tags": [
+          "AdminCampaigns"
+        ],
+        "summary": "إيقاف الحملة مؤقتاً",
+        "operationId": "AdminPauseCampaign",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Admin": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/campaigns/{id}/resume": {
+      "post": {
+        "tags": [
+          "AdminCampaigns"
+        ],
+        "summary": "استئناف الحملة",
+        "operationId": "AdminResumeCampaign",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Admin": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/campaigns/{id}/end": {
+      "post": {
+        "tags": [
+          "AdminCampaigns"
+        ],
+        "summary": "إنهاء الحملة",
+        "operationId": "AdminEndCampaign",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Admin": [ ]
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -8545,6 +9258,172 @@
             "maxLength": 200,
             "minLength": 1,
             "type": "string"
+          }
+        }
+      },
+      "AdminCampaignListItem": {
+        "required": [
+          "id",
+          "name",
+          "title",
+          "status",
+          "isLive",
+          "pausedByBudget",
+          "startsAt",
+          "endsAt",
+          "priority",
+          "budgetLimit",
+          "rewardCostCommitted",
+          "updatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CampaignStatus"
+          },
+          "isLive": {
+            "type": "boolean"
+          },
+          "pausedByBudget": {
+            "type": "boolean"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "priority": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "budgetLimit": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "rewardCostCommitted": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AdminCampaignResponse": {
+        "required": [
+          "id",
+          "type",
+          "name",
+          "title",
+          "description",
+          "bannerImageId",
+          "bannerUrl",
+          "startsAt",
+          "endsAt",
+          "priority",
+          "budgetLimit",
+          "rewardCostCommitted",
+          "status",
+          "isLive",
+          "pausedByBudget",
+          "rules",
+          "rulesSummary",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "$ref": "#/components/schemas/CampaignType"
+          },
+          "name": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "bannerImageId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "bannerUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "priority": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "budgetLimit": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "rewardCostCommitted": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CampaignStatus"
+          },
+          "isLive": {
+            "type": "boolean"
+          },
+          "pausedByBudget": {
+            "type": "boolean"
+          },
+          "rules": {
+            "$ref": "#/components/schemas/CampaignRules"
+          },
+          "rulesSummary": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -9957,6 +10836,160 @@
           }
         }
       },
+      "CampaignRequest": {
+        "required": [
+          "name",
+          "title",
+          "description",
+          "bannerImageId",
+          "startsAt",
+          "endsAt",
+          "priority",
+          "budgetLimit",
+          "rules"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "bannerImageId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "priority": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "budgetLimit": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "rules": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CampaignRules"
+              }
+            ]
+          }
+        }
+      },
+      "CampaignRules": {
+        "required": [
+          "version",
+          "participation",
+          "eligibility",
+          "group",
+          "organiserReward",
+          "stackable"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "participation": {
+            "$ref": "#/components/schemas/ParticipationRules"
+          },
+          "eligibility": {
+            "$ref": "#/components/schemas/EligibilityRules"
+          },
+          "group": {
+            "$ref": "#/components/schemas/GroupRules"
+          },
+          "organiserReward": {
+            "$ref": "#/components/schemas/OrganiserReward"
+          },
+          "inviteeReward": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/InviteeReward"
+              }
+            ]
+          },
+          "stackable": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CampaignStatus": {
+        "enum": [
+          "Draft",
+          "Scheduled",
+          "Active",
+          "Paused",
+          "Ended"
+        ],
+        "type": "string"
+      },
+      "CampaignType": {
+        "enum": [
+          "GroupOrder"
+        ],
+        "type": "string"
+      },
+      "CampaignValidationResponse": {
+        "required": [
+          "errors",
+          "warnings",
+          "summary"
+        ],
+        "type": "object",
+        "properties": {
+          "errors": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "summary": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "CancelOrderRequest": {
         "required": [
           "reason"
@@ -10341,6 +11374,33 @@
         ],
         "type": "string"
       },
+      "EligibilityRules": {
+        "required": [
+          "invitees",
+          "maxRewardedGroupsPerOrganiser",
+          "periodDays",
+          "maxTimesSamePairRewarded"
+        ],
+        "type": "object",
+        "properties": {
+          "invitees": {
+            "$ref": "#/components/schemas/InviteeEligibility"
+          },
+          "maxRewardedGroupsPerOrganiser": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "periodDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxTimesSamePairRewarded": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
       "ExpiringCredit": {
         "required": [
           "amount",
@@ -10357,6 +11417,37 @@
             "format": "date-time"
           }
         }
+      },
+      "GroupRules": {
+        "required": [
+          "joinWindowMinutes",
+          "maxMembers",
+          "maxMemberSubtotal",
+          "minQualifyingMembersToCheckout"
+        ],
+        "type": "object",
+        "properties": {
+          "joinWindowMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxMembers": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxMemberSubtotal": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "minQualifyingMembersToCheckout": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
       },
       "HomeResponse": {
         "required": [
@@ -10464,6 +11555,39 @@
             "type": "string"
           }
         }
+      },
+      "InviteeEligibility": {
+        "enum": [
+          "NewCustomersOnly",
+          "AnyCustomer"
+        ],
+        "type": "string"
+      },
+      "InviteeReward": {
+        "required": [
+          "enabled",
+          "valueType",
+          "value",
+          "creditExpiryDays"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "valueType": {
+            "$ref": "#/components/schemas/RewardValueType"
+          },
+          "value": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "creditExpiryDays": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
       },
       "JsonElement": { },
       "LineAvailability": {
@@ -10996,6 +12120,50 @@
           }
         }
       },
+      "OrganiserReward": {
+        "required": [
+          "kind",
+          "valueType",
+          "basis",
+          "tiers",
+          "maxAmount",
+          "creditExpiryDays"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/OrganiserRewardKind"
+          },
+          "valueType": {
+            "$ref": "#/components/schemas/RewardValueType"
+          },
+          "basis": {
+            "$ref": "#/components/schemas/RewardBasis"
+          },
+          "tiers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RewardTier"
+            }
+          },
+          "maxAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "creditExpiryDays": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "OrganiserRewardKind": {
+        "enum": [
+          "Instant",
+          "Credit"
+        ],
+        "type": "string"
+      },
       "OtpSettingsRequest": {
         "required": [
           "ttlSeconds",
@@ -11059,6 +12227,35 @@
               "string"
             ],
             "format": "date-time"
+          }
+        }
+      },
+      "PagedResponseOfAdminCampaignListItem": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "totalCount"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminCampaignListItem"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -11438,6 +12635,52 @@
             "format": "int32"
           }
         }
+      },
+      "ParticipationRule": {
+        "enum": [
+          "CopyOrganiserCart",
+          "MinMemberSubtotal",
+          "EligibleProducts"
+        ],
+        "type": "string"
+      },
+      "ParticipationRules": {
+        "required": [
+          "rule",
+          "minMemberSubtotal",
+          "eligibleProductIds",
+          "eligibleCategoryIds",
+          "minEligibleQuantity"
+        ],
+        "type": "object",
+        "properties": {
+          "rule": {
+            "$ref": "#/components/schemas/ParticipationRule"
+          },
+          "minMemberSubtotal": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "eligibleProductIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "eligibleCategoryIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "minEligibleQuantity": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
       },
       "PasswordLoginRequest": {
         "required": [
@@ -12542,6 +13785,13 @@
           }
         }
       },
+      "RewardBasis": {
+        "enum": [
+          "GroupSubtotal",
+          "OrganiserItemsSubtotal"
+        ],
+        "type": "string"
+      },
       "RewardEntryState": {
         "enum": [
           "Pending",
@@ -12644,6 +13894,31 @@
             "format": "date-time"
           }
         }
+      },
+      "RewardTier": {
+        "required": [
+          "qualifyingMembers",
+          "value"
+        ],
+        "type": "object",
+        "properties": {
+          "qualifyingMembers": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "value": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RewardValueType": {
+        "enum": [
+          "Percent",
+          "Fixed"
+        ],
+        "type": "string"
       },
       "RoleRequest": {
         "required": [
@@ -13128,6 +14403,9 @@
     },
     {
       "name": "AdminSettings"
+    },
+    {
+      "name": "AdminCampaigns"
     }
   ]
 }

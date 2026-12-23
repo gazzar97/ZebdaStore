@@ -9,6 +9,7 @@ using Zebda.Application.Cart;
 using Zebda.Application.Platform.Settings;
 using Zebda.Infrastructure.Cart.Persistence;
 using Zebda.Infrastructure.Catalog;
+using Zebda.Infrastructure.Gamification;
 using Zebda.Infrastructure.Identity;
 using Zebda.Infrastructure.Jobs;
 using Zebda.Infrastructure.Notifications;
@@ -75,6 +76,7 @@ public static class DependencyInjection
         services.AddOrderingInfrastructure();
         services.AddNotificationsInfrastructure(runtimeServices);
         services.AddRewardsInfrastructure();
+        services.AddGamificationInfrastructure();
 
         services.AddHangfire((sp, config) => config
             .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)

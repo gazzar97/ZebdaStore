@@ -13,8 +13,10 @@ public sealed class AdminListCustomersQueryValidator : AbstractValidator<AdminLi
     public AdminListCustomersQueryValidator()
     {
         RuleFor(q => q.Status).Must(s => CustomerStatusFilter.TryParse(s, out _)).WithMessage("حالة العميل غير صحيحة");
-        RuleFor(q => q.Q).Must(q => q is null || q.Trim().Length <= MaxQueryLength)
-            .WithMessage($"نص البحث يجب ألا يزيد عن {MaxQueryLength} حرف");
+        RuleFor(q => q.Q!)
+            .Must(q => q.Trim().Length <= MaxQueryLength).WithMessage($"نص البحث يجب ألا يزيد عن {MaxQueryLength} حرف")
+            .StorableText()
+            .When(q => q.Q is not null);
         RuleFor(q => q.Page).GreaterThanOrEqualTo(1).WithMessage("رقم الصفحة غير صحيح");
         RuleFor(q => q.PageSize).InclusiveBetween(1, Paging.MaxPageSize).WithMessage($"حجم الصفحة يجب أن يكون بين 1 و{Paging.MaxPageSize}");
     }

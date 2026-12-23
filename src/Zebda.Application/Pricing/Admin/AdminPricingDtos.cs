@@ -1,4 +1,5 @@
 using Zebda.Application.Common.Paging;
+using Zebda.Domain.Common;
 using Zebda.Domain.Pricing;
 
 namespace Zebda.Application.Pricing.Admin;
@@ -39,8 +40,20 @@ public sealed record PromotionRequest(
     int Priority,
     bool IsStackable)
 {
+    /// <summary>With the dates as they are stored, so the checks and the audit row see the same values as the table.</summary>
     public PromotionValues ToValues() =>
-        new(Name, Scope, TargetIds ?? [], DiscountType, Value, MinSubtotal, MaxDiscount, StartsAt, EndsAt, Priority, IsStackable);
+        new(
+            Name,
+            Scope,
+            TargetIds ?? [],
+            DiscountType,
+            Value,
+            MinSubtotal,
+            MaxDiscount,
+            UtcTime.ToStored(StartsAt),
+            EndsAt is { } endsAt ? UtcTime.ToStored(endsAt) : null,
+            Priority,
+            IsStackable);
 }
 
 /// <summary>A promo code for the admin (list item, <c>GET {id}</c>, <c>POST</c> 201, <c>PUT</c> 200).</summary>
@@ -77,8 +90,20 @@ public sealed record PromoCodeRequest(
     DateTimeOffset? EndsAt,
     bool IsStackable)
 {
+    /// <summary>With the dates as they are stored, so the checks and the audit row see the same values as the table.</summary>
     public PromoCodeValues ToValues() =>
-        new(string.IsNullOrWhiteSpace(Code) ? null : Code, DiscountType, Value, MinSubtotal, MaxDiscount, UsageLimitTotal, UsageLimitPerCustomer, NewCustomersOnly, StartsAt, EndsAt, IsStackable);
+        new(
+            string.IsNullOrWhiteSpace(Code) ? null : Code,
+            DiscountType,
+            Value,
+            MinSubtotal,
+            MaxDiscount,
+            UsageLimitTotal,
+            UsageLimitPerCustomer,
+            NewCustomersOnly,
+            UtcTime.ToStored(StartsAt),
+            EndsAt is { } endsAt ? UtcTime.ToStored(endsAt) : null,
+            IsStackable);
 }
 
 /// <summary>Lifecycle actions (06 §3.5).</summary>

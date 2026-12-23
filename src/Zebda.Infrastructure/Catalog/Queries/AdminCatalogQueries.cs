@@ -90,14 +90,19 @@ internal sealed class AdminListProductsQueryHandler(ZebdaDbContext dbContext, Ti
         AppendText(from, parameters, query.Q);
 
         var total = (await RawSql.QueryAsync(dbContext, "SELECT count(*)::int " + from, Clone(parameters), r => r.GetInt32(0), cancellationToken))[0];
+        if (Paging.OffsetOf(query.Page, query.PageSize, total) is not { } offset)
+        {
+            return new PagedResponse<AdminProductListItem>([], query.Page, query.PageSize, total);
+        }
+
         var sql = "SELECT p.id, p.name, p.category_id, c.name, agg.variant_count, agg.min_price, agg.max_price, agg.total_stock, p.is_active, " +
             "agg.any_sale, agg.best_rank, p.updated_at, " +
             "(SELECT pi.image_id FROM catalog.product_images pi WHERE pi.product_id = p.id ORDER BY pi.sort_order, pi.image_id LIMIT 1) " +
             from + " ORDER BY p.updated_at DESC, p.id DESC LIMIT @limit OFFSET @offset";
         var pageParameters = Clone(parameters);
         pageParameters.Add(new NpgsqlParameter("limit", query.PageSize));
-        pageParameters.Add(new NpgsqlParameter("offset", (query.Page - 1) * query.PageSize));
-        var items = total == 0 ? [] : await RawSql.QueryAsync(dbContext, sql, pageParameters, Map, cancellationToken);
+        pageParameters.Add(new NpgsqlParameter("offset", offset));
+        var items = await RawSql.QueryAsync(dbContext, sql, pageParameters, Map, cancellationToken);
 
         return new PagedResponse<AdminProductListItem>(items, query.Page, query.PageSize, total);
     }
@@ -162,11 +167,13 @@ internal sealed class ListStockMovementsQueryHandler(ZebdaDbContext dbContext, I
 
         var movements = dbContext.StockMovements.AsNoTracking().Where(m => m.VariantId == query.VariantId);
         var total = await movements.CountAsync(cancellationToken);
-        var page = await movements
-            .OrderByDescending(m => m.CreatedAt).ThenByDescending(m => m.Id)
-            .Skip((query.Page - 1) * query.PageSize)
-            .Take(query.PageSize)
-            .ToListAsync(cancellationToken);
+        var page = Paging.OffsetOf(query.Page, query.PageSize, total) is not { } offset
+            ? []
+            : await movements
+                .OrderByDescending(m => m.CreatedAt).ThenByDescending(m => m.Id)
+                .Skip(offset)
+                .Take(query.PageSize)
+                .ToListAsync(cancellationToken);
 
         var adminIds = page.Where(m => m.AdminUserId is not null).Select(m => m.AdminUserId!.Value).Distinct().ToList();
         var admins = await adminUsers.GetByIdsAsync(adminIds, cancellationToken);

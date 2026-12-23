@@ -1,5 +1,6 @@
 using FluentValidation;
 using Zebda.Application.Common.Paging;
+using Zebda.Application.Common.Validation;
 using Zebda.Domain.Ordering;
 
 namespace Zebda.Application.Ordering;
@@ -66,8 +67,10 @@ public sealed class AdminListOrdersQueryValidator : AbstractValidator<AdminListO
             .WithMessage(OrderingValidation.StatusMessage);
         RuleFor(q => q.To).Must((q, to) => q.From is null || to is null || q.From < to)
             .WithMessage("تاريخ النهاية يجب أن يكون بعد تاريخ البداية");
-        RuleFor(q => q.Q).Must(q => q is null || q.Trim().Length <= MaxQueryLength)
-            .WithMessage($"نص البحث يجب ألا يزيد عن {MaxQueryLength} حرف");
+        RuleFor(q => q.Q!)
+            .Must(q => q.Trim().Length <= MaxQueryLength).WithMessage($"نص البحث يجب ألا يزيد عن {MaxQueryLength} حرف")
+            .StorableText()
+            .When(q => q.Q is not null);
         OrderingValidation.AddPaging(this, q => q.Page, q => q.PageSize);
     }
 }

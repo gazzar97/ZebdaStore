@@ -4,6 +4,7 @@ using Npgsql;
 using NpgsqlTypes;
 using Zebda.Application.Catalog;
 using Zebda.Application.Catalog.Browse;
+using Zebda.Application.Common.Paging;
 using Zebda.Application.Pricing.Contracts;
 using Zebda.Domain.Catalog;
 using Zebda.Infrastructure.Persistence;
@@ -26,7 +27,27 @@ internal static class ProductCardQuery
     private const string StatusRank =
         "(CASE WHEN v.stock_qty <= 0 THEN 0 WHEN v.stock_qty <= v.low_stock_threshold THEN 1 ELSE 2 END)";
 
-    public static async Task<(IReadOnlyList<ProductCard> Items, int Total)> QueryAsync(
+    /// <summary>The first <paramref name="count"/> cards, without a total.</summary>
+    public static async Task<IReadOnlyList<ProductCard>> FirstAsync(
+        ZebdaDbContext dbContext,
+        ProductCardFilter filter,
+        CategorySnapshot snapshot,
+        IPromotionBadgeProvider badges,
+        DateTimeOffset now,
+        int count,
+        CancellationToken cancellationToken)
+    {
+        if (filter.CategoryIds.Length == 0)
+        {
+            return [];
+        }
+
+        var (from, parameters) = BuildFrom(filter, now);
+        return await CardsAsync(dbContext, filter, from, parameters(), snapshot, badges, now, offset: 0, count, cancellationToken);
+    }
+
+    /// <summary>One page and the number of all matching cards.</summary>
+    public static async Task<(IReadOnlyList<ProductCard> Items, int Total)> PageAsync(
         ZebdaDbContext dbContext,
         ProductCardFilter filter,
         CategorySnapshot snapshot,
@@ -34,7 +55,6 @@ internal static class ProductCardQuery
         DateTimeOffset now,
         int page,
         int pageSize,
-        bool countTotal,
         CancellationToken cancellationToken)
     {
         if (filter.CategoryIds.Length == 0)
@@ -43,17 +63,24 @@ internal static class ProductCardQuery
         }
 
         var (from, parameters) = BuildFrom(filter, now);
-        var total = 0;
-        if (countTotal)
-        {
-            var counted = await RawSql.QueryAsync(dbContext, "SELECT count(*)::int " + from, parameters(), r => r.GetInt32(0), cancellationToken);
-            total = counted[0];
-            if (total == 0)
-            {
-                return ([], 0);
-            }
-        }
+        var total = (await RawSql.QueryAsync(dbContext, "SELECT count(*)::int " + from, parameters(), r => r.GetInt32(0), cancellationToken))[0];
+        return Paging.OffsetOf(page, pageSize, total) is { } offset
+            ? (await CardsAsync(dbContext, filter, from, parameters(), snapshot, badges, now, offset, pageSize, cancellationToken), total)
+            : ([], total);
+    }
 
+    private static async Task<IReadOnlyList<ProductCard>> CardsAsync(
+        ZebdaDbContext dbContext,
+        ProductCardFilter filter,
+        string from,
+        List<NpgsqlParameter> parameters,
+        CategorySnapshot snapshot,
+        IPromotionBadgeProvider badges,
+        DateTimeOffset now,
+        int offset,
+        int limit,
+        CancellationToken cancellationToken)
+    {
         var sql = new StringBuilder()
             .Append("SELECT p.id, p.name, cv.price, cv.sale_price, agg.active_count, agg.best_rank, ")
             .Append("(SELECT pi.image_id FROM catalog.product_images pi WHERE pi.product_id = p.id ORDER BY pi.sort_order, pi.image_id LIMIT 1) AS image_id, p.category_id ")
@@ -61,13 +88,11 @@ internal static class ProductCardQuery
             .Append(" ORDER BY ").Append(OrderBy(filter))
             .Append(" LIMIT @limit OFFSET @offset")
             .ToString();
-        var pageParameters = parameters();
-        pageParameters.Add(new NpgsqlParameter("limit", pageSize));
-        pageParameters.Add(new NpgsqlParameter("offset", (page - 1) * pageSize));
+        parameters.Add(new NpgsqlParameter("limit", limit));
+        parameters.Add(new NpgsqlParameter("offset", offset));
 
-        var rows = await RawSql.QueryAsync(dbContext, sql, pageParameters, Map, cancellationToken);
-        var items = await CardBadges.ApplyAsync(rows, snapshot, badges, now, cancellationToken);
-        return (items, countTotal ? total : items.Count);
+        var rows = await RawSql.QueryAsync(dbContext, sql, parameters, Map, cancellationToken);
+        return await CardBadges.ApplyAsync(rows, snapshot, badges, now, cancellationToken);
     }
 
     private static (string From, Func<List<NpgsqlParameter>> Parameters) BuildFrom(ProductCardFilter filter, DateTimeOffset now)
