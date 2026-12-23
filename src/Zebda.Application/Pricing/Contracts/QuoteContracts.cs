@@ -53,12 +53,15 @@ public sealed record QuoteDiscount(DiscountSource Source, Guid? SourceId, string
 public sealed record QuotePromoCode(string Code, QuotePromoCodeStatus Status, string Message);
 
 /// <summary>The authoritative quote (06 §1.2, P3 shape — D-043). Amounts are piastres.</summary>
+/// <param name="CreditApplied">Reward credit used in this quote.</param>
+/// <param name="CreditAvailable">Reward credit the customer could spend now, also when the quote does not use it.</param>
 public sealed record Quote(
     IReadOnlyList<QuoteLine> Lines,
     long Subtotal,
     IReadOnlyList<QuoteDiscount> Discounts,
     long DiscountTotal,
     long CreditApplied,
+    long CreditAvailable,
     long DeliveryFee,
     long FreeDeliveryThreshold,
     long FreeDeliveryRemaining,

@@ -1,5 +1,6 @@
 using FluentValidation;
 using Zebda.Application.Common.Paging;
+using Zebda.Application.Common.Validation;
 using Zebda.Domain.Identity;
 
 namespace Zebda.Application.Identity.AdminCustomers;
@@ -26,5 +27,6 @@ public sealed class AdminBlockCustomerRequestValidator : AbstractValidator<Admin
         RuleFor(r => (r.Reason ?? string.Empty).Trim())
             .NotEmpty().WithMessage("سبب الإيقاف مطلوب")
             .MaximumLength(Customer.MaxBlockedReasonLength).WithMessage($"سبب الإيقاف يجب ألا يزيد عن {Customer.MaxBlockedReasonLength} حرف")
+            .StorableText()
             .OverridePropertyName("reason");
 }

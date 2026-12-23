@@ -83,9 +83,9 @@ public partial class PricingRulesTests
         var services = new ServiceCollection().AddLogging();
         services.AddInfrastructure(configuration, runtimeServices: false);
 
-        // The real order history (P4) replaced the P3 stub; rewards credit stays a stub until P5.
+        // The real order history (P4) and reward credit (P5) replaced the P3 stubs.
         services.Single(d => d.ServiceType == typeof(ICustomerOrderHistory)).ImplementationType!.Name.ShouldBe("CustomerOrderHistory");
-        services.Single(d => d.ServiceType == typeof(IRewardCreditReader)).ImplementationType!.Name.ShouldBe("ZeroRewardCredit");
+        services.Single(d => d.ServiceType == typeof(IRewardCreditReader)).ImplementationType!.Name.ShouldBe("RewardCreditReader");
     }
 
     [Fact]

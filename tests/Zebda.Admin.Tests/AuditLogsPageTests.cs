@@ -64,4 +64,49 @@ public sealed class AuditLogsPageTests : ComponentTestBase
         changed.Count.ShouldBe(1);
         System.Net.WebUtility.HtmlDecode(changed[0].InnerHtml).ShouldContain("جديد");
     }
+
+    // P5 A4b AC 7
+    [Fact]
+    public void AnAdjustment_IsShownWithArabicLabels_AndCanBeFiltered()
+    {
+        GivenEntries(new AuditLogEntryResponse
+        {
+            Id = Guid.NewGuid(),
+            AdminUserId = Guid.NewGuid(),
+            Action = "reward_adjustment.create",
+            EntityType = "reward_adjustment",
+            EntityId = Guid.NewGuid().ToString(),
+            After = new JsonElement
+            {
+                AdditionalProperties = new Dictionary<string, object> { ["customerId"] = Guid.NewGuid(), ["amount"] = -1500, ["reason"] = "سبب", ["expiresAt"] = null! },
+            },
+            CreatedAt = DateTimeOffset.UtcNow,
+        });
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/audit-logs?entityType=reward_adjustment");
+        var host = RenderWithProviders<AuditLogs>();
+        host.WaitForAssertion(() => host.FindAll(".toggle-diff").Count.ShouldBe(1));
+
+        host.Find(".toggle-diff").Click();
+
+        host.WaitForAssertion(() => host.FindAll(".diff-table tbody tr").Count.ShouldBe(4));
+        TextOf(host).ShouldContain("إضافة تعديل رصيد");
+        host.FindAll(".diff-table tbody tr td:first-child").Select(c => System.Net.WebUtility.HtmlDecode(c.TextContent)).ShouldBe(["العميل", "المبلغ (بالقرش)", "السبب", "ينتهي في"]);
+        host.FindAll(".diff-table tbody tr")[1].LastElementChild!.TextContent.ShouldBe("-1500");
+        Api.Received().ListAuditLogsAsync(null, "reward_adjustment", null, null, null, 1, 20, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task TheTypeFilter_OffersAdjustmentsAndSettings()
+    {
+        GivenEntries();
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/audit-logs");
+        var host = RenderWithProviders<AuditLogs>();
+        var filter = host.FindComponents<MudBlazor.MudSelect<string>>().Single(s => s.Instance.Class!.Contains("filter-entity", StringComparison.Ordinal));
+
+        await host.InvokeAsync(filter.Instance.OpenMenu);
+
+        host.WaitForAssertion(() => TextOf(host).ShouldContain("تعديل رصيد"));
+        TextOf(host).ShouldContain("إعداد");
+        Zebda.Admin.Components.Shared.AdminLabels.Action("app_setting.update").ShouldBe("تعديل إعداد");
+    }
 }

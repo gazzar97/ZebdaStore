@@ -1473,6 +1473,146 @@
         ]
       }
     },
+    "/api/v1/me/rewards": {
+      "get": {
+        "tags": [
+          "Rewards"
+        ],
+        "summary": "رصيد مكافآتي",
+        "operationId": "GetMyRewards",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyRewardsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Customer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/rewards/ledger": {
+      "get": {
+        "tags": [
+          "Rewards"
+        ],
+        "summary": "سجل رصيد مكافآتي",
+        "operationId": "ListMyRewardLedger",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedResponseOfRewardLedgerItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Customer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/admin/auth/login": {
       "post": {
         "tags": [
@@ -7522,6 +7662,216 @@
         ]
       }
     },
+    "/api/v1/admin/customers/{id}/rewards/ledger": {
+      "get": {
+        "tags": [
+          "AdminCustomers"
+        ],
+        "summary": "رصيد مكافآت عميل وحركاته",
+        "operationId": "AdminGetCustomerRewards",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminCustomerRewardsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Admin": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/customers/{id}/rewards/adjustments": {
+      "post": {
+        "tags": [
+          "AdminCustomers"
+        ],
+        "summary": "إضافة أو خصم رصيد مكافآت",
+        "operationId": "AdminAdjustCustomerRewards",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "A new UUID per user action; a retry with the same key replays the stored response (docs/06 §1).",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdjustRewardsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminRewardLedgerItem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Admin": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/admin/settings": {
       "get": {
         "tags": [
@@ -7879,6 +8229,110 @@
           }
         ]
       }
+    },
+    "/api/v1/admin/settings/rewards": {
+      "put": {
+        "tags": [
+          "AdminSettings"
+        ],
+        "summary": "تعديل إعدادات المكافآت",
+        "operationId": "AdminUpdateRewardsSettings",
+        "parameters": [
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The ETag of the version being edited (missing → 428, stale → 412).",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RewardsSettingsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "Version of the returned resource; send it back in If-Match.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RewardsSettingsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Precondition Required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Admin": [ ]
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -8031,6 +8485,24 @@
           "updatedAt": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "AdjustRewardsRequest": {
+        "required": [
+          "amount",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "reason": {
+            "maxLength": 200,
+            "minLength": 3,
+            "type": "string"
           }
         }
       },
@@ -8394,6 +8866,32 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "AdminCustomerRewardsResponse": {
+        "required": [
+          "available",
+          "pending",
+          "defaultExpiryDays",
+          "entries"
+        ],
+        "type": "object",
+        "properties": {
+          "available": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "pending": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "defaultExpiryDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "entries": {
+            "$ref": "#/components/schemas/PagedResponseOfAdminRewardLedgerItem"
           }
         }
       },
@@ -9082,6 +9580,85 @@
           }
         }
       },
+      "AdminRewardLedgerItem": {
+        "required": [
+          "id",
+          "type",
+          "state",
+          "amount",
+          "remaining",
+          "label",
+          "reason",
+          "orderId",
+          "orderNumber",
+          "adminFullName",
+          "expiresAt",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "$ref": "#/components/schemas/RewardEntryType"
+          },
+          "state": {
+            "$ref": "#/components/schemas/RewardEntryState"
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "remaining": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "label": {
+            "type": "string"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "orderId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "orderNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "adminFullName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "expiresAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "AdminRoleRef": {
         "required": [
           "id",
@@ -9102,7 +9679,8 @@
         "required": [
           "delivery",
           "discountCap",
-          "otp"
+          "otp",
+          "rewards"
         ],
         "type": "object",
         "properties": {
@@ -9114,6 +9692,9 @@
           },
           "otp": {
             "$ref": "#/components/schemas/OtpSettingsResponse"
+          },
+          "rewards": {
+            "$ref": "#/components/schemas/RewardsSettingsResponse"
           }
         }
       },
@@ -9760,6 +10341,23 @@
         ],
         "type": "string"
       },
+      "ExpiringCredit": {
+        "required": [
+          "amount",
+          "expiresAt"
+        ],
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "HomeResponse": {
         "required": [
           "categories",
@@ -9940,6 +10538,7 @@
           "email",
           "profileComplete",
           "passwordSet",
+          "rewards",
           "createdAt"
         ],
         "type": "object",
@@ -9969,9 +10568,53 @@
           "passwordSet": {
             "type": "boolean"
           },
+          "rewards": {
+            "$ref": "#/components/schemas/MeRewards"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "MeRewards": {
+        "required": [
+          "available",
+          "pending"
+        ],
+        "type": "object",
+        "properties": {
+          "available": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "pending": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "MyRewardsResponse": {
+        "required": [
+          "available",
+          "pending",
+          "expiringSoon"
+        ],
+        "type": "object",
+        "properties": {
+          "available": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "pending": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "expiringSoon": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExpiringCredit"
+            }
           }
         }
       },
@@ -10506,6 +11149,35 @@
           }
         }
       },
+      "PagedResponseOfAdminRewardLedgerItem": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "totalCount"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminRewardLedgerItem"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "PagedResponseOfAdminUserResponse": {
         "required": [
           "items",
@@ -10693,6 +11365,35 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PromotionResponse"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "PagedResponseOfRewardLedgerItem": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "totalCount"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RewardLedgerItem"
             }
           },
           "page": {
@@ -11517,6 +12218,7 @@
           "discounts",
           "discountTotal",
           "creditApplied",
+          "creditAvailable",
           "deliveryFee",
           "freeDeliveryThreshold",
           "freeDeliveryRemaining",
@@ -11549,6 +12251,10 @@
             "format": "int64"
           },
           "creditApplied": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "creditAvailable": {
             "type": "integer",
             "format": "int64"
           },
@@ -11833,6 +12539,109 @@
           },
           "maskedPhone": {
             "type": "string"
+          }
+        }
+      },
+      "RewardEntryState": {
+        "enum": [
+          "Pending",
+          "Available"
+        ],
+        "type": "string"
+      },
+      "RewardEntryType": {
+        "enum": [
+          "Earned",
+          "Spent",
+          "SpendReversed",
+          "Reversed",
+          "Expired",
+          "Adjustment"
+        ],
+        "type": "string"
+      },
+      "RewardLedgerItem": {
+        "required": [
+          "id",
+          "type",
+          "state",
+          "amount",
+          "label",
+          "orderNumber",
+          "expiresAt",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "$ref": "#/components/schemas/RewardEntryType"
+          },
+          "state": {
+            "$ref": "#/components/schemas/RewardEntryState"
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "label": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "expiresAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "RewardsSettingsRequest": {
+        "required": [
+          "defaultExpiryDays"
+        ],
+        "type": "object",
+        "properties": {
+          "defaultExpiryDays": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "RewardsSettingsResponse": {
+        "required": [
+          "defaultExpiryDays",
+          "version",
+          "updatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "defaultExpiryDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "version": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -12292,6 +13101,9 @@
     },
     {
       "name": "Notifications"
+    },
+    {
+      "name": "Rewards"
     },
     {
       "name": "AdminAuth"

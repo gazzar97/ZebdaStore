@@ -7,7 +7,6 @@ using Microsoft.Extensions.Options;
 using Zebda.Application.Abstractions;
 using Zebda.Application.Cart;
 using Zebda.Application.Platform.Settings;
-using Zebda.Application.Rewards.Contracts;
 using Zebda.Infrastructure.Cart.Persistence;
 using Zebda.Infrastructure.Catalog;
 using Zebda.Infrastructure.Identity;
@@ -61,10 +60,12 @@ public static class DependencyInjection
 
         services.AddScoped<IOutbox, Outbox>();
         services.AddScoped<IIdempotencyStore, IdempotencyStore>();
+        services.AddScoped<IAuditTrail, AuditTrail>();
         services.AddScoped<OutboxProcessor>();
         services.AddSingleton<DomainEventTypeRegistry>();
         services.AddScoped<PurgeIdempotencyKeysJob>();
         services.AddScoped<PurgeOutboxMessagesJob>();
+        services.AddScoped<ReportFailedOutboxJob>();
         services.AddIdentityInfrastructure(runtimeServices);
         services.AddCatalogInfrastructure(configuration, runtimeServices);
         services.AddPricingInfrastructure();
@@ -73,9 +74,7 @@ public static class DependencyInjection
 
         services.AddOrderingInfrastructure();
         services.AddNotificationsInfrastructure(runtimeServices);
-
-        // Stub of a later module's contract (P5 rewards).
-        services.AddScoped<IRewardCreditReader, ZeroRewardCredit>();
+        services.AddRewardsInfrastructure();
 
         services.AddHangfire((sp, config) => config
             .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)

@@ -5,6 +5,7 @@ using Zebda.Domain.Identity;
 using Zebda.Domain.Notifications;
 using Zebda.Domain.Ordering;
 using Zebda.Domain.Pricing;
+using Zebda.Domain.Rewards;
 using Zebda.Infrastructure.Platform;
 using Zebda.Infrastructure.Platform.Settings;
 
@@ -85,6 +86,12 @@ public class ZebdaDbContext : DbContext
     public DbSet<OrderStatusHistoryEntry> OrderStatusHistory => Set<OrderStatusHistoryEntry>();
 
     public DbSet<Notification> Notifications => Set<Notification>();
+
+    public DbSet<RewardLedgerEntry> RewardLedger => Set<RewardLedgerEntry>();
+
+    public DbSet<RewardSpendAllocation> RewardSpendAllocations => Set<RewardSpendAllocation>();
+
+    public DbSet<RewardAccount> RewardBalances => Set<RewardAccount>();
 
     /// <summary>Npgsql settings shared by the application, design-time tooling and tests.</summary>
     public static DbContextOptionsBuilder ConfigureNpgsql(DbContextOptionsBuilder builder, string connectionString)

@@ -53,6 +53,9 @@ public sealed class StockMovement : Entity
 
     public DateTimeOffset CreatedAt { get; private set; }
 
+    /// <summary>The request's <c>Idempotency-Key</c>; only admin adjustments through the API have one (docs/05 §3.2).</summary>
+    public Guid? IdempotencyKey { get; private set; }
+
     /// <summary>A movement for an applied change; <paramref name="stockAfter"/> is the quantity returned by the conditional update.</summary>
     public static StockMovement Create(
         Guid variantId,
@@ -62,7 +65,8 @@ public sealed class StockMovement : Entity
         Guid? referenceId,
         Guid? adminUserId,
         int stockAfter,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        Guid? idempotencyKey = null)
     {
         ArgumentOutOfRangeException.ThrowIfZero(delta);
         ArgumentOutOfRangeException.ThrowIfNegative(stockAfter);
@@ -72,11 +76,14 @@ public sealed class StockMovement : Entity
             VariantId = variantId,
             Delta = delta,
             Reason = reason,
-            Note = string.IsNullOrWhiteSpace(note) ? null : note.Trim(),
+            Note = TrimNote(note),
             ReferenceId = referenceId,
             AdminUserId = adminUserId,
             StockAfter = stockAfter,
-            CreatedAt = now,
+
+            // PostgreSQL keeps microseconds: a repeat, which reads the row, must give the same time as the first answer.
+            CreatedAt = now.AddTicks(-(now.Ticks % TimeSpan.TicksPerMicrosecond)),
+            IdempotencyKey = idempotencyKey,
         };
     }
 
@@ -88,8 +95,15 @@ public sealed class StockMovement : Entity
         string? note,
         Guid? adminUserId,
         int stockAfter,
-        DateTimeOffset now) =>
-        Create(variantId, delta, reason, note, referenceId: null, adminUserId, stockAfter, now);
+        DateTimeOffset now,
+        Guid? idempotencyKey = null) =>
+        Create(variantId, delta, reason, note, referenceId: null, adminUserId, stockAfter, now, idempotencyKey);
+
+    /// <summary>Whether a request with this movement's key is a repeat of it, not another request.</summary>
+    public bool IsSameAdjustment(Guid variantId, int delta, StockMovementReason reason, string? note, Guid? adminUserId) =>
+        VariantId == variantId && Delta == delta && Reason == reason && Note == TrimNote(note) && AdminUserId == adminUserId;
+
+    private static string? TrimNote(string? note) => string.IsNullOrWhiteSpace(note) ? null : note.Trim();
 }
 
 /// <summary>Admin adjustment rules (docs/05 §3.2): sign per reason, |delta| 1–100 000, note ≤ 200 and required for <c>Other</c>.</summary>

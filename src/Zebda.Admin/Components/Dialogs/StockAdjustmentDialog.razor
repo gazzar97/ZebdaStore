@@ -1,30 +1,42 @@
 @inject ApiCaller Caller
 
-@* Stock adjustment (catalog.stock): signed delta, reason, note (required for «أخرى»); one fresh Idempotency-Key per
-   dialog, reused if the same submission is retried after a connection error. *@
-<MudDialog Class="stock-adjustment-dialog">
+@* Stock adjustment (catalog.stock): signed delta, reason, note (required for «أخرى»). IdempotentSubmission gives every
+   submission its own Idempotency-Key; while a result is unknown only that same request can be repeated. *@
+<MudDialog Class="stock-adjustment-dialog touch-targets">
     <TitleContent>
         <MudText Typo="Typo.h6">تعديل المخزون</MudText>
     </TitleContent>
     <DialogContent>
         <MudText Typo="Typo.subtitle1">@Variant.Name — المخزون الحالي: <span class="current-stock">@Variant.StockQty</span></MudText>
-        <MudNumericField T="int" @bind-Value="_delta" Label="الكمية (+ إضافة، − خصم)" Class="field-delta" Error="@_errors.Has("delta")" ErrorText="@_errors.Of("delta")" />
-        <MudSelect T="StockMovementReason" @bind-Value="_reason" Label="السبب" Class="field-reason" Error="@_errors.Has("reason")" ErrorText="@_errors.Of("reason")">
+        <MudNumericField T="int" @bind-Value="_delta" Label="الكمية (+ إضافة، − خصم)" ReadOnly="_submission.Locked" Class="field-delta" Error="@_errors.Has("delta")" ErrorText="@_errors.Of("delta")" />
+        <MudSelect T="StockMovementReason" @bind-Value="_reason" Label="السبب" ReadOnly="_submission.Locked" Class="field-reason" Error="@_errors.Has("reason")" ErrorText="@_errors.Of("reason")">
             @foreach (var reason in CatalogLabels.AdminReasons)
             {
                 <MudSelectItem T="StockMovementReason" Value="@reason">@CatalogLabels.Reason(reason)</MudSelectItem>
             }
         </MudSelect>
-        <MudTextField @bind-Value="_note" Label="@(_reason == StockMovementReason.Other ? "ملاحظة (مطلوبة)" : "ملاحظة (اختيارية)")" Class="field-note"
+        <MudTextField @bind-Value="_note" Label="@(_reason == StockMovementReason.Other ? "ملاحظة (مطلوبة)" : "ملاحظة (اختيارية)")" ReadOnly="_submission.Locked" Class="field-note"
                       Error="@_errors.Has("note")" ErrorText="@_errors.Of("note")" />
         @if (_problemTitle is not null)
         {
             <MudAlert Severity="Severity.Error" Dense="true" Class="mt-2 adjustment-error">@_problemTitle</MudAlert>
         }
+        @if (_submission.ResultUnknown)
+        {
+            <ResultUnknownAlert />
+        }
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="Cancel">إلغاء</MudButton>
-        <MudButton Color="Color.Primary" Variant="MudBlazor.Variant.Filled" OnClick="SaveAsync" Disabled="_saving" Class="save-adjustment">حفظ</MudButton>
+        @if (_submission.ResultUnknown)
+        {
+            <MudButton OnClick="Close" Disabled="_submission.Sending" Class="close-unknown">إغلاق</MudButton>
+            <MudButton Color="Color.Primary" Variant="MudBlazor.Variant.Filled" OnClick="RetryAsync" Disabled="_submission.Sending" Class="retry-adjustment">إعادة المحاولة</MudButton>
+        }
+        else
+        {
+            <MudButton OnClick="Close" Disabled="_submission.Sending" Class="cancel-adjustment">إلغاء</MudButton>
+            <MudButton Color="Color.Primary" Variant="MudBlazor.Variant.Filled" OnClick="SaveAsync" Disabled="_submission.Sending" Class="save-adjustment">حفظ</MudButton>
+        }
     </DialogActions>
 </MudDialog>
 
@@ -39,16 +51,23 @@
     [EditorRequired]
     public AdminVariantResponse Variant { get; set; } = default!;
 
-    private readonly Guid _idempotencyKey = Guid.NewGuid();
+    private IdempotentSubmission<StockAdjustmentResponse> _submission = default!;
     private int _delta;
     private StockMovementReason _reason = StockMovementReason.Restock;
     private string? _note;
-    private bool _saving;
+    private bool _sent;
     private string? _problemTitle;
     private FieldErrors _errors = FieldErrors.None;
 
+    protected override void OnInitialized() => _submission = new IdempotentSubmission<StockAdjustmentResponse>(Caller);
+
     private async Task SaveAsync()
     {
+        if (_submission.Locked)
+        {
+            return;
+        }
+
         _problemTitle = null;
         if (_delta == 0)
         {
@@ -62,26 +81,38 @@
             return;
         }
 
-        _saving = true;
-        try
-        {
-            var request = new StockAdjustmentRequest { Delta = _delta, Reason = _reason, Note = string.IsNullOrWhiteSpace(_note) ? null : _note.Trim() };
-            var result = await Caller.CallAsync((api, ct) => api.AdminAdjustStockAsync(Variant.Id, _idempotencyKey, request, ct), showError: false);
-            if (result.Value is { } response)
-            {
-                Caller.Success($"تم تعديل المخزون، المخزون الآن {response.StockQty}");
-                MudDialog.Close(DialogResult.Ok(response.StockQty));
-                return;
-            }
+        _errors = FieldErrors.None;
+        var request = new StockAdjustmentRequest { Delta = _delta, Reason = _reason, Note = string.IsNullOrWhiteSpace(_note) ? null : _note.Trim() };
+        _sent = true;
+        Show(await _submission.SendAsync((api, key, ct) => api.AdminAdjustStockAsync(Variant.Id, key, request, ct)));
+    }
 
-            _errors = FieldErrors.From(result.Problem);
-            _problemTitle = _errors.Any ? null : result.Problem?.Title ?? ApiCaller.GenericError;
-        }
-        finally
+    private async Task RetryAsync() => Show(await _submission.RetryAsync());
+
+    private void Show(ApiCall<StockAdjustmentResponse>? result)
+    {
+        if (result?.Value is { } response)
         {
-            _saving = false;
+            Caller.Success($"تم تعديل المخزون، المخزون الآن {response.StockQty}");
+            MudDialog.Close(DialogResult.Ok(response.StockQty));
+        }
+        else if (result is not null)
+        {
+            _errors = FieldErrors.From(result.Problem);
+            _problemTitle = _errors.Has("delta") || _errors.Has("reason") || _errors.Has("note") ? null : result.Error;
         }
     }
 
-    private void Cancel() => MudDialog.Cancel();
+    /// <summary>Not a cancel once anything was sent: the page reloads, because the stock on it may be old.</summary>
+    private void Close()
+    {
+        if (_sent)
+        {
+            MudDialog.Close(DialogResult.Ok<int?>(null));
+        }
+        else
+        {
+            MudDialog.Cancel();
+        }
+    }
 }

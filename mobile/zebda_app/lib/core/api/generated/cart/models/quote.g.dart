@@ -15,6 +15,7 @@ Quote _$QuoteFromJson(Map<String, dynamic> json) {
       'discounts',
       'discountTotal',
       'creditApplied',
+      'creditAvailable',
       'deliveryFee',
       'freeDeliveryThreshold',
       'freeDeliveryRemaining',
@@ -30,6 +31,7 @@ Quote _$QuoteFromJson(Map<String, dynamic> json) {
       'discounts',
       'discountTotal',
       'creditApplied',
+      'creditAvailable',
       'deliveryFee',
       'freeDeliveryThreshold',
       'freeDeliveryRemaining',
@@ -49,6 +51,7 @@ Quote _$QuoteFromJson(Map<String, dynamic> json) {
         .toList(),
     discountTotal: Quote._read_discountTotal(json['discountTotal']),
     creditApplied: Quote._read_creditApplied(json['creditApplied']),
+    creditAvailable: Quote._read_creditAvailable(json['creditAvailable']),
     deliveryFee: Quote._read_deliveryFee(json['deliveryFee']),
     freeDeliveryThreshold: Quote._read_freeDeliveryThreshold(
       json['freeDeliveryThreshold'],
@@ -75,6 +78,7 @@ Map<String, dynamic> _$QuoteToJson(Quote instance) => <String, dynamic>{
   'discounts': instance.discounts.map((e) => e.toJson()).toList(),
   'discountTotal': ?Quote._write_discountTotal(instance.discountTotal),
   'creditApplied': ?Quote._write_creditApplied(instance.creditApplied),
+  'creditAvailable': ?Quote._write_creditAvailable(instance.creditAvailable),
   'deliveryFee': ?Quote._write_deliveryFee(instance.deliveryFee),
   'freeDeliveryThreshold': ?Quote._write_freeDeliveryThreshold(
     instance.freeDeliveryThreshold,

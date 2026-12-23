@@ -151,46 +151,67 @@ internal sealed class SetVariantActiveHandler(IUnitOfWork unitOfWork, IProductVa
 
 /// <summary>
 /// <c>POST /admin/variants/{id}/stock-adjustments</c>: one conditional update + one movement; a negative result →
-/// <c>catalog.stock_negative</c> and nothing changes. The variant's version is not touched (D-041).
+/// <c>catalog.stock_negative</c> and nothing changes. The variant's version is not touched (D-041). The movement keeps the
+/// request's key: a repeat gives the same movement again, whatever the stock is now.
 /// </summary>
 internal sealed class AdjustStockHandler(
     IUnitOfWork unitOfWork,
     IStockLedger ledger,
-    IProductVariantRepository variants,
     IAdminUserDirectory adminUsers,
     ICurrentActor actor) : ICommandHandler<AdjustStockCommand, Result<StockAdjustmentResponse>>
 {
     public async Task<Result<StockAdjustmentResponse>> HandleAsync(AdjustStockCommand command, CancellationToken cancellationToken)
     {
-        var request = command.Request;
+        var (variantId, key, request) = command;
         if (StockAdjustmentRules.Validate(request.Delta, request.Reason, request.Note) is { } invalid)
         {
             return invalid;
         }
 
         var adminId = actor.Kind == ActorKind.Admin ? actor.Id : null;
-        await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
-        var movement = await ledger.TryAdjustAsync(command.VariantId, request.Delta, request.Reason, request.Note, adminId, cancellationToken);
-        if (movement is null)
-        {
-            // One extra read tells the three "0 rows" causes apart: unknown variant, negative result or the ceiling.
-            return await variants.GetStockAsync(command.VariantId, cancellationToken) switch
-            {
-                null => CatalogErrors.NotFound,
-                { } stock when (long)stock + request.Delta < 0 => CatalogErrors.StockNegative,
-                _ => StockAdjustmentRules.StockCeilingExceeded,
-            };
-        }
-
-        await transaction.CommitAsync(cancellationToken);
         string? adminName = null;
         if (adminId is { } id && (await adminUsers.GetByIdsAsync([id], cancellationToken)).TryGetValue(id, out var admin))
         {
             adminName = admin.FullName;
         }
 
-        return new StockAdjustmentResponse(command.VariantId, movement.StockAfter, movement.ToResponse(adminName));
+        await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
+        if (await ledger.LockAsync(variantId, cancellationToken) is not { } stock)
+        {
+            return CatalogErrors.NotFound;
+        }
+
+        // Before the stock is checked: the repeat of a deduction would otherwise be refused although it was applied.
+        if (await ledger.FindByKeyAsync(key, cancellationToken) is { } applied)
+        {
+            return applied.IsSameAdjustment(variantId, request.Delta, request.Reason, request.Note, adminId)
+                ? Response(applied, adminName)
+                : CatalogErrors.IdempotencyKeyReused;
+        }
+
+        StockMovement? movement;
+        try
+        {
+            movement = await ledger.TryAdjustAsync(variantId, request.Delta, request.Reason, request.Note, adminId, key, cancellationToken);
+        }
+        catch (ConstraintViolationException ex) when (ex.ConstraintName == CatalogConstraints.StockMovementKey)
+        {
+            // The same key at the same moment for another variant, which has another lock. Disposing the transaction rolls this one back.
+            return CatalogErrors.IdempotencyKeyReused;
+        }
+
+        if (movement is null)
+        {
+            return (long)stock + request.Delta < 0 ? CatalogErrors.StockNegative : StockAdjustmentRules.StockCeilingExceeded;
+        }
+
+        // Last, and not cancellable: whatever fails after the change would answer 500 for an adjustment that was applied.
+        await transaction.CommitAsync(CancellationToken.None);
+        return Response(movement, adminName);
     }
+
+    private static StockAdjustmentResponse Response(StockMovement movement, string? adminName) =>
+        new(movement.VariantId, movement.StockAfter, movement.ToResponse(adminName));
 }
 
 internal static class VariantSave

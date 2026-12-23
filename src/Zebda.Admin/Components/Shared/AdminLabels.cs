@@ -26,6 +26,8 @@ public static class AdminLabels
         ["product_variant"] = "عبوة",
         ["product_image"] = "صورة منتج",
         ["catalog_image"] = "صورة",
+        ["reward_adjustment"] = "تعديل رصيد",
+        ["app_setting"] = "إعداد",
     };
 
     public static readonly IReadOnlyDictionary<string, string> Verbs = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -77,6 +79,10 @@ public static class AdminLabels
         ["originalWidth"] = "العرض",
         ["originalHeight"] = "الارتفاع",
         ["createdByAdminId"] = "رفعها",
+        ["customerId"] = "العميل",
+        ["amount"] = "المبلغ (بالقرش)",
+        ["reason"] = "السبب",
+        ["expiresAt"] = "ينتهي في",
     };
 
     public static string Role(string name) => SystemRoles.TryGetValue(name, out var label) ? label : name;

@@ -1,3 +1,6 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Zebda.Api.IntegrationTests.Infrastructure;
 
 namespace Zebda.Api.IntegrationTests.Catalog;
@@ -6,6 +9,8 @@ namespace Zebda.Api.IntegrationTests.Catalog;
 [Collection(ApiCollection.Name)]
 public class CatalogSchemaTests(ZebdaApiFactory factory)
 {
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
     private const string Tz = "timestamp with time zone";
 
     public static TheoryData<string, string[]> ExpectedColumns => new()
@@ -37,7 +42,7 @@ public class CatalogSchemaTests(ZebdaApiFactory factory)
             "stock_movements",
             [
                 "id uuid NO", "variant_id uuid NO", "delta integer NO", "reason text NO", "note text YES", "reference_id uuid YES",
-                "admin_user_id uuid YES", "stock_after integer NO", $"created_at {Tz} NO",
+                "admin_user_id uuid YES", "stock_after integer NO", $"created_at {Tz} NO", "idempotency_key uuid YES",
             ]
         },
         { "product_images", ["product_id uuid NO", "image_id uuid NO", "sort_order integer NO"] },
@@ -97,6 +102,8 @@ public class CatalogSchemaTests(ZebdaApiFactory factory)
         indexes["ux_product_variants_sku"].ShouldEndWith("(sku)");
         indexes["ux_images_sha256"].ShouldContain("UNIQUE INDEX");
         indexes["ix_stock_movements_variant_id_created_at"].ShouldEndWith("USING btree (variant_id, created_at DESC)");
+        indexes["ux_stock_movements_idempotency_key"].ShouldContain("UNIQUE INDEX");
+        indexes["ux_stock_movements_idempotency_key"].ShouldEndWith("(idempotency_key) WHERE (idempotency_key IS NOT NULL)");
         indexes.Keys.ShouldContain("pk_product_images");
         indexes["pk_product_images"].ShouldEndWith("(product_id, image_id)");
         indexes["pk_image_renditions"].ShouldEndWith("(image_id, size)");
@@ -136,6 +143,51 @@ public class CatalogSchemaTests(ZebdaApiFactory factory)
 
         targets.Count.ShouldBe(8);
         targets.ShouldAllBe(schema => schema == "catalog");
+    }
+
+    /// <summary>P5 A5 AC 8: movements written before, with and without a key keep their values in both directions; only the keys are lost.</summary>
+    [Fact]
+    public async Task StockKeyMigration_KeepsMovementsAndStock_AndRevertsAndReapplies()
+    {
+        const string Before = "20261222225913_AddRewardAdjustments";
+        await using var db = ZebdaApiFactory.CreateDbContext(await factory.CreateDatabaseAsync("zebda_stock_key"));
+        var migrator = db.GetService<IMigrator>();
+        await migrator.MigrateAsync(Before, Ct);
+        var variantId = Guid.CreateVersion7();
+        await db.Database.ExecuteSqlAsync(
+            $"""
+            INSERT INTO catalog.categories (id, name, sort_order, is_active, created_at, updated_at) VALUES ({variantId}, 'قسم', 0, true, now(), now());
+            INSERT INTO catalog.products (id, category_id, name, name_normalized, is_active, created_at, updated_at) VALUES ({variantId}, {variantId}, 'منتج', 'منتج', true, now(), now());
+            INSERT INTO catalog.product_variants (id, product_id, name, sku, price, stock_qty, sort_order, is_active, created_at, updated_at)
+            VALUES ({variantId}, {variantId}, 'عبوة', 'KEY-1', 100, 12, 0, true, now(), now());
+            INSERT INTO catalog.stock_movements (id, variant_id, delta, reason, stock_after, created_at)
+            SELECT gen_random_uuid(), {variantId}, 4, 'Restock', n * 4, now() FROM generate_series(1, 3) n;
+            """,
+            Ct);
+
+        await migrator.MigrateAsync(cancellationToken: Ct);
+
+        db.Database.HasPendingModelChanges().ShouldBeFalse();
+        await db.Database.ExecuteSqlAsync(
+            $"""
+            INSERT INTO catalog.stock_movements (id, variant_id, delta, reason, stock_after, created_at, idempotency_key)
+            SELECT gen_random_uuid(), {variantId}, 1, 'Restock', 12 + n, now(), gen_random_uuid() FROM generate_series(1, 2) n;
+            UPDATE catalog.product_variants SET stock_qty = 14 WHERE id = {variantId};
+            """,
+            Ct);
+        await ShouldHoldAsync(keys: 2);
+        await migrator.MigrateAsync(Before, Ct);
+        await migrator.MigrateAsync(cancellationToken: Ct);
+        (await db.Database.GetPendingMigrationsAsync(Ct)).ShouldBeEmpty();
+        await ShouldHoldAsync(keys: 0);
+
+        async Task ShouldHoldAsync(int keys)
+        {
+            var movements = await db.StockMovements.AsNoTracking().OrderBy(m => m.StockAfter).ToListAsync(Ct);
+            movements.Select(m => (m.Delta, m.StockAfter)).ShouldBe([(4, 4), (4, 8), (4, 12), (1, 13), (1, 14)]);
+            movements.Count(m => m.IdempotencyKey is not null).ShouldBe(keys);
+            (await db.ProductVariants.AsNoTracking().Select(v => v.StockQty).SingleAsync(Ct)).ShouldBe(14);
+        }
     }
 
     [Fact]

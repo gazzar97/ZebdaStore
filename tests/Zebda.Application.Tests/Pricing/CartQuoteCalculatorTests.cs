@@ -219,18 +219,40 @@ public sealed class CartQuoteCalculatorTests
     }
 
     [Fact]
-    public async Task Credit_IsReadOnlyWhenUsed()
+    public async Task Credit_IsAlwaysReported_ButAppliedOnlyWhenUsed()
     {
         _credit.GetAvailableAsync(CustomerId, Arg.Any<CancellationToken>()).Returns(1_000);
 
         var used = await QuoteAsync(null, true, Line(0));
         used.CreditApplied.ShouldBe(1_000);
+        used.CreditAvailable.ShouldBe(1_000);
         used.Total.ShouldBe(21_500);
 
-        _credit.ClearReceivedCalls();
         var unused = await QuoteAsync(null, false, Line(0));
         unused.CreditApplied.ShouldBe(0);
-        await _credit.DidNotReceive().GetAvailableAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        unused.CreditAvailable.ShouldBe(1_000);
+        unused.Total.ShouldBe(22_500);
+
+        var empty = await QuoteAsync(null, false);
+        empty.CreditAvailable.ShouldBe(1_000);
+        empty.Total.ShouldBe(0);
+    }
+
+    [Theory]
+    [InlineData(25_000, 0)]
+    [InlineData(25_001, 2_500)]
+    public async Task Credit_ChangesNeitherTheMinimumOrder_NorFreeDelivery(long freeThreshold, long expectedFee)
+    {
+        _credit.GetAvailableAsync(CustomerId, Arg.Any<CancellationToken>()).Returns(1_000_000);
+        _settings.GetDeliveryAsync(Arg.Any<CancellationToken>()).Returns(new DeliverySettings(2_500, freeThreshold, MinOrder: 25_000));
+
+        var quote = await QuoteAsync(null, true, Line(0, price: 25_000, quantity: 1));
+
+        quote.CreditApplied.ShouldBe(25_000);
+        quote.CreditAvailable.ShouldBe(1_000_000);
+        quote.MeetsMinimumOrder.ShouldBeTrue();
+        quote.DeliveryFee.ShouldBe(expectedFee);
+        quote.Total.ShouldBe(expectedFee);
     }
 
     [Fact]

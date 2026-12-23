@@ -57,7 +57,7 @@
             _error = ex.TryGetProblem(out var problem) ? problem.Title : ApiCaller.GenericError;
             return;
         }
-        catch (HttpRequestException)
+        catch (Exception ex) when (ApiCaller.IsNoAnswer(ex, HttpContext.RequestAborted))
         {
             _error = ApiCaller.ConnectionError;
             return;

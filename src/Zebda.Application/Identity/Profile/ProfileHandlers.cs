@@ -2,21 +2,25 @@ using Zebda.Application.Abstractions;
 using Zebda.Application.Identity.Abstractions;
 using Zebda.Application.Identity.Auth;
 using Zebda.Application.Identity.Contracts;
+using Zebda.Application.Rewards.Contracts;
 using Zebda.Domain.Common;
 using Zebda.Domain.Identity;
 
 namespace Zebda.Application.Identity.Profile;
 
-internal sealed class GetMeHandler(ICustomerRepository customers) : IQueryHandler<GetMeQuery, Result<MeResponse>>
+internal sealed class GetMeHandler(ICustomerRepository customers, IRewardCreditReader credit) : IQueryHandler<GetMeQuery, Result<MeResponse>>
 {
     public async Task<Result<MeResponse>> HandleAsync(GetMeQuery query, CancellationToken cancellationToken)
     {
         var customer = await customers.GetByIdAsync(query.CustomerId, cancellationToken);
-        return customer is null ? IdentityErrors.NotFound : MeResponse.From(customer);
+        return customer is null
+            ? IdentityErrors.NotFound
+            : MeResponse.From(customer, await credit.GetBalanceAsync(customer.Id, cancellationToken));
     }
 }
 
-internal sealed class UpdateMeHandler(ICustomerRepository customers, IUnitOfWork unitOfWork, TimeProvider timeProvider)
+internal sealed class UpdateMeHandler(
+    ICustomerRepository customers, IRewardCreditReader credit, IUnitOfWork unitOfWork, TimeProvider timeProvider)
     : ICommandHandler<UpdateMeCommand, Result<MeResponse>>
 {
     public async Task<Result<MeResponse>> HandleAsync(UpdateMeCommand command, CancellationToken cancellationToken)
@@ -29,7 +33,7 @@ internal sealed class UpdateMeHandler(ICustomerRepository customers, IUnitOfWork
 
         customer.UpdateProfile(command.Request.FullName, command.Request.Email, timeProvider.GetUtcNow());
         await unitOfWork.SaveChangesAsync(cancellationToken);
-        return MeResponse.From(customer);
+        return MeResponse.From(customer, await credit.GetBalanceAsync(customer.Id, cancellationToken));
     }
 }
 

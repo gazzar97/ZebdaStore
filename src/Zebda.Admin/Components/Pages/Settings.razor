@@ -43,7 +43,7 @@ else
         }
     </MudPaper>
 
-    <MudPaper Outlined="true" Class="pa-4 settings-otp">
+    <MudPaper Outlined="true" Class="pa-4 mb-4 settings-otp">
         <MudText Typo="Typo.h6" HtmlTag="h2">رمز التحقق</MudText>
         <MudText Typo="Typo.caption" Class="last-change">@LastChange(_settings.Otp.UpdatedAt)</MudText>
         <MudNumericField T="int" @bind-Value="_otp.TtlSeconds" Label="صلاحية الرمز (ثانية)" ReadOnly="!CanWrite" Class="field-ttl"
@@ -57,6 +57,18 @@ else
         @if (CanWrite)
         {
             <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveOtpAsync" Disabled="_saving" Class="mt-4 save-otp">حفظ</MudButton>
+        }
+    </MudPaper>
+
+    <MudPaper Outlined="true" Class="pa-4 settings-rewards">
+        <MudText Typo="Typo.h6" HtmlTag="h2">المكافآت</MudText>
+        <MudText Typo="Typo.caption" Class="last-change">@LastChange(_settings.Rewards.UpdatedAt)</MudText>
+        <MudNumericField T="int" @bind-Value="_rewards.DefaultExpiryDays" Label="صلاحية الرصيد الافتراضية (يوم)" ReadOnly="!CanWrite" Class="field-expiry-days"
+                         HelperText="يُطبَّق على الرصيد الذي يُضاف بعد الحفظ فقط"
+                         Error="@_rewardsErrors.Has("defaultExpiryDays")" ErrorText="@_rewardsErrors.Of("defaultExpiryDays")" />
+        @if (CanWrite)
+        {
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveRewardsAsync" Disabled="_saving" Class="mt-4 touch-target save-rewards">حفظ</MudButton>
         }
     </MudPaper>
 }
@@ -75,9 +87,11 @@ else
     private string? _minOrder;
     private string? _maxPercent;
     private OtpSettingsRequest _otp = new();
+    private RewardsSettingsRequest _rewards = new();
     private FieldErrors _deliveryErrors = FieldErrors.None;
     private FieldErrors _capErrors = FieldErrors.None;
     private FieldErrors _otpErrors = FieldErrors.None;
+    private FieldErrors _rewardsErrors = FieldErrors.None;
     private bool _loading = true;
     private bool _saving;
     private System.Security.Claims.ClaimsPrincipal _user = new();
@@ -108,6 +122,7 @@ else
             ShowDelivery(settings.Delivery);
             ShowCap(settings.DiscountCap);
             ShowOtp(settings.Otp);
+            ShowRewards(settings.Rewards);
         }
 
         _loading = false;
@@ -129,6 +144,8 @@ else
         ResendSeconds = otp.ResendSeconds,
         MaxPerHour = otp.MaxPerHour,
     };
+
+    private void ShowRewards(RewardsSettingsResponse rewards) => _rewards = new RewardsSettingsRequest { DefaultExpiryDays = rewards.DefaultExpiryDays };
 
     private static string IfMatch(string version) => $"\"{version}\"";
 
@@ -196,7 +213,16 @@ else
             saved => { _settings!.Otp = saved; ShowOtp(saved); },
             errors => _otpErrors = errors);
 
-    private async Task SaveAsync<T>(Func<IZebdaApiClient, CancellationToken, Task<SwaggerResponse<T>>> call, Action<T> show, Action<FieldErrors> setErrors)
+    private Task SaveRewardsAsync() =>
+        SaveSectionAsync(
+            (api, ct) => api.AdminUpdateRewardsSettingsAsync(IfMatch(_settings!.Rewards.Version), _rewards, ct),
+            saved => { _settings!.Rewards = saved; ShowRewards(saved); },
+            errors => _rewardsErrors = errors);
+
+    private Task SaveAsync<T>(Func<IZebdaApiClient, CancellationToken, Task<SwaggerResponse<T>>> call, Action<T> show, Action<FieldErrors> setErrors) =>
+        SaveSectionAsync(async (api, ct) => (await call(api, ct)).Result, show, setErrors);
+
+    private async Task SaveSectionAsync<T>(Func<IZebdaApiClient, CancellationToken, Task<T>> call, Action<T> show, Action<FieldErrors> setErrors)
     {
         _saving = true;
         try
@@ -205,7 +231,7 @@ else
             if (result.Value is { } saved)
             {
                 setErrors(FieldErrors.None);
-                show(saved.Result);
+                show(saved);
                 Caller.Success("تم حفظ الإعدادات");
                 return;
             }

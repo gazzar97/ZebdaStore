@@ -126,8 +126,8 @@ public sealed class CustomersPageTests : ComponentTestBase
         host.Find(".filter-q input").Change("  01001234567 ");
         host.Find(".apply-filters").Click();
 
+        host.WaitForAssertion(() => Uri.UnescapeDataString(Navigation.Uri).ShouldContain("q=01001234567"));
         var uri = Uri.UnescapeDataString(Navigation.Uri);
-        uri.ShouldContain("q=01001234567");
         uri.ShouldNotContain("page=");
         uri.ShouldNotContain("status=");
     }

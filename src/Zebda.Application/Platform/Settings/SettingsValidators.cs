@@ -16,6 +16,8 @@ public static class SettingRanges
     public const int MaxResendSeconds = 300;
     public const int MinPerHour = 3;
     public const int MaxPerHour = 20;
+    public const int MinExpiryDays = 1;
+    public const int MaxExpiryDays = 3650;
 }
 
 public sealed class DeliverySettingsRequestValidator : AbstractValidator<DeliverySettingsRequest>
@@ -55,5 +57,14 @@ public sealed class OtpSettingsRequestValidator : AbstractValidator<OtpSettingsR
             .WithMessage($"المدة بين إعادة الإرسال يجب أن تكون بين {SettingRanges.MinResendSeconds} و{SettingRanges.MaxResendSeconds} ثانية");
         RuleFor(r => r.MaxPerHour).InclusiveBetween(SettingRanges.MinPerHour, SettingRanges.MaxPerHour)
             .WithMessage($"عدد الرموز في الساعة يجب أن يكون بين {SettingRanges.MinPerHour} و{SettingRanges.MaxPerHour}");
+    }
+}
+
+public sealed class RewardsSettingsRequestValidator : AbstractValidator<RewardsSettingsRequest>
+{
+    public RewardsSettingsRequestValidator()
+    {
+        RuleFor(r => r.DefaultExpiryDays).InclusiveBetween(SettingRanges.MinExpiryDays, SettingRanges.MaxExpiryDays)
+            .WithMessage($"صلاحية الرصيد يجب أن تكون بين {SettingRanges.MinExpiryDays} و{SettingRanges.MaxExpiryDays} يوم");
     }
 }

@@ -1,5 +1,8 @@
 using System.Net;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 using Zebda.Api.IntegrationTests.Infrastructure;
+using Zebda.Application.Identity.Contracts;
 
 namespace Zebda.Api.IntegrationTests.Catalog;
 
@@ -43,6 +46,38 @@ public class StockAdjustmentTests(ZebdaApiFactory factory)
         replay.StatusCode.ShouldBe(HttpStatusCode.OK);
         (await replay.JsonAsync()).GetProperty("movement").GetProperty("id").GetGuid().ShouldBe(movement.GetProperty("id").GetGuid());
         (await LedgerAsync(variantId)).ShouldBe((24, 1L, 24L));
+    }
+
+    /// <summary>P5 A4b AC 10: a 500 releases the key, so nothing may be saved when the admin's name cannot be read.</summary>
+    [Fact]
+    public async Task AFailedNameLookup_RepeatedWithTheSameKey_ChangesTheStockOnce()
+    {
+        var admin = await factory.SuperAdminClientAsync();
+        var variantId = await VariantAsync(admin, stock: 7);
+        var failure = new FailOnce();
+        await using var failing = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+        {
+            var real = services.Single(d => d.ServiceType == typeof(IAdminUserDirectory));
+            services.Remove(real);
+            services.AddScoped<IAdminUserDirectory>(provider =>
+                new FailingOnceDirectory((IAdminUserDirectory)ActivatorUtilities.CreateInstance(provider, real.ImplementationType!), failure));
+        }));
+        var client = failing.CreateClient();
+        client.DefaultRequestHeaders.Authorization = admin.DefaultRequestHeaders.Authorization;
+        var key = Guid.NewGuid();
+
+        var first = await client.AdjustStockAsync(variantId, 24, "Restock", key: key);
+        var repeat = await client.AdjustStockAsync(variantId, 24, "Restock", key: key);
+
+        first.StatusCode.ShouldBe(HttpStatusCode.InternalServerError);
+        failure.Used.ShouldBeTrue();
+        repeat.StatusCode.ShouldBe(HttpStatusCode.OK, await repeat.Content.ReadAsStringAsync(Ct));
+        var body = await repeat.JsonAsync();
+        body.GetProperty("stockQty").GetInt32().ShouldBe(31);
+        body.GetProperty("movement").GetProperty("adminFullName").GetString().ShouldNotBeNullOrWhiteSpace();
+
+        // Two movements: the stock of 7 from the set-up and one adjustment.
+        (await LedgerAsync(variantId)).ShouldBe((31, 2L, 31L));
     }
 
     [Fact]
@@ -106,5 +141,20 @@ public class StockAdjustmentTests(ZebdaApiFactory factory)
         (await (await factory.AdminClientAsync("OrdersManager")).AdjustStockAsync(variantId, 3, "Restock")).StatusCode.ShouldBe(HttpStatusCode.OK);
         await (await (await factory.AdminClientAsync("MarketingManager")).AdjustStockAsync(variantId, 3, "Restock"))
             .ShouldBeProblemAsync(HttpStatusCode.Forbidden, "common.forbidden");
+    }
+
+    private sealed class FailOnce
+    {
+        private int _calls;
+
+        public bool Used => _calls > 0;
+
+        public bool Next() => Interlocked.Increment(ref _calls) == 1;
+    }
+
+    private sealed class FailingOnceDirectory(IAdminUserDirectory inner, FailOnce failure) : IAdminUserDirectory
+    {
+        public Task<IReadOnlyDictionary<Guid, AdminUserSummary>> GetByIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken) =>
+            failure.Next() ? throw new InvalidOperationException("The name lookup failed.") : inner.GetByIdsAsync(ids, cancellationToken);
     }
 }

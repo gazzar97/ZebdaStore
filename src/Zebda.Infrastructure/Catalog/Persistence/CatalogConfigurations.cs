@@ -142,6 +142,10 @@ internal sealed class StockMovementConfiguration : IEntityTypeConfiguration<Stoc
             .IsUnique()
             .HasFilter("reference_id IS NOT NULL")
             .HasDatabaseName("ux_stock_movements_order_variant_reason");
+        builder.HasIndex(m => m.IdempotencyKey)
+            .IsUnique()
+            .HasFilter("idempotency_key IS NOT NULL")
+            .HasDatabaseName(CatalogConstraints.StockMovementKey);
         builder.HasOne<ProductVariant>().WithMany().HasForeignKey(m => m.VariantId).OnDelete(DeleteBehavior.Restrict);
     }
 }

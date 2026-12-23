@@ -3,7 +3,7 @@ using Zebda.Api.IntegrationTests.Infrastructure;
 
 namespace Zebda.Api.IntegrationTests.Pricing;
 
-/// <summary>P3 AC 19: the committed OpenAPI document contains the 23 cart/pricing/settings operations of the Task Spec.</summary>
+/// <summary>P3 AC 19: the committed OpenAPI document contains the 23 cart/pricing/settings operations of the Task Spec and the rewards setting of P5 A4a.</summary>
 public class PricingOpenApiTests
 {
     public static TheoryData<string, string, string, string, string> Operations => new()
@@ -31,6 +31,7 @@ public class PricingOpenApiTests
         { "put", "/api/v1/admin/settings/delivery", "AdminSettings", "AdminUpdateDeliverySettings", "Admin" },
         { "put", "/api/v1/admin/settings/discount-cap", "AdminSettings", "AdminUpdateDiscountCapSettings", "Admin" },
         { "put", "/api/v1/admin/settings/otp", "AdminSettings", "AdminUpdateOtpSettings", "Admin" },
+        { "put", "/api/v1/admin/settings/rewards", "AdminSettings", "AdminUpdateRewardsSettings", "Admin" },
     };
 
     private static readonly Lazy<JsonElement> Document = new(() =>
@@ -41,7 +42,7 @@ public class PricingOpenApiTests
     private static JsonElement Operation(string method, string path) => Document.Value.GetProperty("paths").GetProperty(path).GetProperty(method);
 
     [Fact]
-    public void ThereAre23NewOperations() => Operations.Count.ShouldBe(23);
+    public void ThereAre24Operations() => Operations.Count.ShouldBe(24);
 
     [Theory]
     [MemberData(nameof(Operations))]
@@ -74,6 +75,7 @@ public class PricingOpenApiTests
     [InlineData("/api/v1/admin/settings/delivery")]
     [InlineData("/api/v1/admin/settings/discount-cap")]
     [InlineData("/api/v1/admin/settings/otp")]
+    [InlineData("/api/v1/admin/settings/rewards")]
     public void VersionedResources_RequireIfMatch_AndReturnAnETag(string path)
     {
         var put = Operation("put", path);
@@ -98,10 +100,10 @@ public class PricingOpenApiTests
     {
         var quote = Schemas.GetProperty("Quote");
         Required(quote).ShouldBe(
-            ["lines", "subtotal", "discounts", "discountTotal", "creditApplied", "deliveryFee", "freeDeliveryThreshold", "freeDeliveryRemaining", "total", "minimumOrder", "meetsMinimumOrder", "canCheckout", "promoCode"],
+            ["lines", "subtotal", "discounts", "discountTotal", "creditApplied", "creditAvailable", "deliveryFee", "freeDeliveryThreshold", "freeDeliveryRemaining", "total", "minimumOrder", "meetsMinimumOrder", "canCheckout", "promoCode"],
             ignoreOrder: true);
         Nullable("Quote", "promoCode").ShouldBeTrue();
-        foreach (var forbidden in new[] { "addedBy", "reward", "pendingRewards", "creditAvailable", "issues" })
+        foreach (var forbidden in new[] { "addedBy", "reward", "pendingRewards", "issues" })
         {
             quote.GetProperty("properties").TryGetProperty(forbidden, out _).ShouldBeFalse(forbidden);
         }

@@ -83,9 +83,6 @@ internal sealed class ProductVariantRepository(ZebdaDbContext dbContext) : IProd
     public async Task<int> NextSortOrderAsync(Guid productId, CancellationToken cancellationToken) =>
         (await dbContext.ProductVariants.Where(v => v.ProductId == productId).MaxAsync(v => (int?)v.SortOrder, cancellationToken) ?? -1) + 1;
 
-    public async Task<int?> GetStockAsync(Guid id, CancellationToken cancellationToken) =>
-        await dbContext.ProductVariants.AsNoTracking().Where(v => v.Id == id).Select(v => (int?)v.StockQty).FirstOrDefaultAsync(cancellationToken);
-
     public void SetExpectedVersion(ProductVariant variant, int version) =>
         dbContext.Entry(variant).Property(v => v.Version).OriginalValue = version;
 }
@@ -106,6 +103,8 @@ internal sealed class CategoryTreeLock(ZebdaDbContext dbContext) : ICategoryTree
 /// </summary>
 internal sealed class StockLedger(ZebdaDbContext dbContext, TimeProvider timeProvider) : IStockLedger
 {
+    private const string LockSql = "SELECT stock_qty FROM catalog.product_variants WHERE id = @id FOR NO KEY UPDATE";
+
     private const string UpdateSql =
         """
         UPDATE catalog.product_variants SET stock_qty = stock_qty + @delta
@@ -122,9 +121,19 @@ internal sealed class StockLedger(ZebdaDbContext dbContext, TimeProvider timePro
 
     private const string InsertSql =
         """
-        INSERT INTO catalog.stock_movements (id, variant_id, delta, reason, note, reference_id, admin_user_id, stock_after, created_at)
-        VALUES (@id, @variant_id, @delta, @reason, @note, @reference_id, @admin_user_id, @stock_after, @created_at)
+        INSERT INTO catalog.stock_movements (id, variant_id, delta, reason, note, reference_id, admin_user_id, stock_after, created_at, idempotency_key)
+        VALUES (@id, @variant_id, @delta, @reason, @note, @reference_id, @admin_user_id, @stock_after, @created_at, @idempotency_key)
         """;
+
+    public async Task<int?> LockAsync(Guid variantId, CancellationToken cancellationToken)
+    {
+        RequireTransaction();
+        var stock = await RawSql.QueryAsync(dbContext, LockSql, [new NpgsqlParameter("id", variantId)], reader => reader.GetInt32(0), cancellationToken);
+        return stock.Count == 0 ? null : stock[0];
+    }
+
+    public Task<StockMovement?> FindByKeyAsync(Guid idempotencyKey, CancellationToken cancellationToken) =>
+        dbContext.StockMovements.AsNoTracking().SingleOrDefaultAsync(m => m.IdempotencyKey == idempotencyKey, cancellationToken);
 
     public Task<StockMovement?> TryApplyAsync(
         Guid variantId,
@@ -134,7 +143,7 @@ internal sealed class StockLedger(ZebdaDbContext dbContext, TimeProvider timePro
         Guid? referenceId,
         Guid? adminUserId,
         CancellationToken cancellationToken) =>
-        ApplyAsync(UpdateSql, variantId, delta, reason, note, referenceId, adminUserId, cancellationToken);
+        ApplyAsync(UpdateSql, variantId, delta, reason, note, referenceId, adminUserId, idempotencyKey: null, cancellationToken);
 
     public Task<StockMovement?> TryAdjustAsync(
         Guid variantId,
@@ -142,8 +151,9 @@ internal sealed class StockLedger(ZebdaDbContext dbContext, TimeProvider timePro
         StockMovementReason reason,
         string? note,
         Guid? adminUserId,
+        Guid idempotencyKey,
         CancellationToken cancellationToken) =>
-        ApplyAsync(AdjustSql, variantId, delta, reason, note, referenceId: null, adminUserId, cancellationToken);
+        ApplyAsync(AdjustSql, variantId, delta, reason, note, referenceId: null, adminUserId, idempotencyKey, cancellationToken);
 
     private async Task<StockMovement?> ApplyAsync(
         string updateSql,
@@ -153,13 +163,10 @@ internal sealed class StockLedger(ZebdaDbContext dbContext, TimeProvider timePro
         string? note,
         Guid? referenceId,
         Guid? adminUserId,
+        Guid? idempotencyKey,
         CancellationToken cancellationToken)
     {
-        if (dbContext.Database.CurrentTransaction is null)
-        {
-            throw new InvalidOperationException("Stock changes must run inside a transaction (update + movement).");
-        }
-
+        RequireTransaction();
         var stock = await RawSql.QueryAsync(
             dbContext,
             updateSql,
@@ -173,7 +180,7 @@ internal sealed class StockLedger(ZebdaDbContext dbContext, TimeProvider timePro
             return null;
         }
 
-        var movement = StockMovement.Create(variantId, delta, reason, note, referenceId, adminUserId, stock[0], timeProvider.GetUtcNow());
+        var movement = StockMovement.Create(variantId, delta, reason, note, referenceId, adminUserId, stock[0], timeProvider.GetUtcNow(), idempotencyKey);
         int inserted;
         try
         {
@@ -190,6 +197,7 @@ internal sealed class StockLedger(ZebdaDbContext dbContext, TimeProvider timePro
                     new NpgsqlParameter("admin_user_id", NpgsqlDbType.Uuid) { Value = (object?)movement.AdminUserId ?? DBNull.Value },
                     new NpgsqlParameter("stock_after", movement.StockAfter),
                     new NpgsqlParameter("created_at", movement.CreatedAt),
+                    new NpgsqlParameter("idempotency_key", NpgsqlDbType.Uuid) { Value = (object?)movement.IdempotencyKey ?? DBNull.Value },
                 ],
                 cancellationToken);
         }
@@ -199,5 +207,13 @@ internal sealed class StockLedger(ZebdaDbContext dbContext, TimeProvider timePro
         }
 
         return inserted == 1 ? movement : throw new InvalidOperationException("The stock movement was not recorded.");
+    }
+
+    private void RequireTransaction()
+    {
+        if (dbContext.Database.CurrentTransaction is null)
+        {
+            throw new InvalidOperationException("Stock changes must run inside a transaction (update + movement).");
+        }
     }
 }

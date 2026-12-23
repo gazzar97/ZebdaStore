@@ -10,6 +10,7 @@ public static class CatalogConstraints
     public const string CategorySlug = "ux_categories_slug";
     public const string VariantSku = "ux_product_variants_sku";
     public const string ImageSha256 = "ux_images_sha256";
+    public const string StockMovementKey = "ux_stock_movements_idempotency_key";
 }
 
 /// <summary>One node of the category hierarchy (for <see cref="CategoryTree"/>).</summary>
@@ -75,9 +76,6 @@ public interface IProductVariantRepository
 
     Task<int> NextSortOrderAsync(Guid productId, CancellationToken cancellationToken);
 
-    /// <summary>The current <c>stock_qty</c>, or <c>null</c> for an unknown variant (no tracking).</summary>
-    Task<int?> GetStockAsync(Guid id, CancellationToken cancellationToken);
-
     /// <summary>Sets the <c>version</c> the update must match (<c>If-Match</c>, D-041).</summary>
     void SetExpectedVersion(ProductVariant variant, int version);
 }
@@ -88,6 +86,16 @@ public interface IProductVariantRepository
 /// </summary>
 public interface IStockLedger
 {
+    /// <summary>Locks the variant's stock for the current transaction (the lock its update takes anyway).</summary>
+    /// <returns>The locked <c>stock_qty</c>, or <c>null</c> for an unknown variant.</returns>
+    Task<int?> LockAsync(Guid variantId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The movement of any variant that holds this key. Call it after <see cref="LockAsync"/>: only then does it see the row of a request
+    /// this one waited for.
+    /// </summary>
+    Task<StockMovement?> FindByKeyAsync(Guid idempotencyKey, CancellationToken cancellationToken);
+
     /// <returns>The saved movement (with <c>stock_after</c>), or <c>null</c> when the variant does not exist or the result would be negative.</returns>
     Task<StockMovement?> TryApplyAsync(
         Guid variantId,
@@ -100,7 +108,8 @@ public interface IStockLedger
 
     /// <summary>
     /// An admin adjustment: as <see cref="TryApplyAsync"/> without a reference id, and the conditional update also
-    /// requires <c>stock_qty + delta &lt;= </c><see cref="StockAdjustmentRules.MaxStock"/> (05 §3.2, D-054).
+    /// requires <c>stock_qty + delta &lt;= </c><see cref="StockAdjustmentRules.MaxStock"/> (05 §3.2, D-054). The movement keeps the key; a
+    /// key that another movement got meanwhile gives a <c>ConstraintViolationException</c> for <see cref="CatalogConstraints.StockMovementKey"/>.
     /// </summary>
     /// <returns>The saved movement, or <c>null</c> when the variant does not exist or the result would leave 0…100 000 000.</returns>
     Task<StockMovement?> TryAdjustAsync(
@@ -109,6 +118,7 @@ public interface IStockLedger
         StockMovementReason reason,
         string? note,
         Guid? adminUserId,
+        Guid idempotencyKey,
         CancellationToken cancellationToken);
 }
 

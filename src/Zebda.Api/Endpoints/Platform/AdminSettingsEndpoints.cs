@@ -28,6 +28,7 @@ public static class AdminSettingsEndpoints
         MapUpdate<DeliverySettingsRequest, DeliverySettingsResponse>(settings, "/delivery", "AdminUpdateDeliverySettings", "تعديل إعدادات التوصيل والحد الأدنى للطلب");
         MapUpdate<DiscountCapSettingsRequest, DiscountCapSettingsResponse>(settings, "/discount-cap", "AdminUpdateDiscountCapSettings", "تعديل الحد الأقصى للخصم");
         MapUpdate<OtpSettingsRequest, OtpSettingsResponse>(settings, "/otp", "AdminUpdateOtpSettings", "تعديل إعدادات رمز التحقق");
+        MapUpdate<RewardsSettingsRequest, RewardsSettingsResponse>(settings, "/rewards", "AdminUpdateRewardsSettings", "تعديل إعدادات المكافآت");
         return api;
     }
 

@@ -23,8 +23,18 @@ public static class IdentityTestHelpers
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    /// <summary>A random valid local number, e.g. <c>01012345678</c>.</summary>
-    public static string RandomLocalPhone() => "010" + RandomNumberGenerator.GetInt32(0, 100_000_000).ToString("D8", System.Globalization.CultureInfo.InvariantCulture);
+    // The eight digits after 010 never start with 0: a few tests write their own 0100… numbers.
+    private const int FirstPhone = 10_000_000;
+    private const int PhoneCount = 90_000_000;
+
+    private static long _lastPhone = RandomNumberGenerator.GetInt32(PhoneCount);
+
+    /// <summary>
+    /// A valid local number, e.g. <c>01012345678</c>, that no other call in this run gets. A repeated number would meet the OTP limit of
+    /// the earlier one, for good when a test froze the clock in the future.
+    /// </summary>
+    public static string RandomLocalPhone() =>
+        "010" + (FirstPhone + (Interlocked.Increment(ref _lastPhone) % PhoneCount)).ToString("D8", System.Globalization.CultureInfo.InvariantCulture);
 
     public static string ToE164(string localPhone) => "+2" + localPhone;
 

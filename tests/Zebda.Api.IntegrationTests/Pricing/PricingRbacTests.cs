@@ -32,6 +32,7 @@ public class PricingRbacTests(ZebdaApiFactory factory)
         ("PUT", "/api/v1/admin/settings/delivery", "settings.write", HttpStatusCode.PreconditionRequired),
         ("PUT", "/api/v1/admin/settings/discount-cap", "settings.write", HttpStatusCode.PreconditionRequired),
         ("PUT", "/api/v1/admin/settings/otp", "settings.write", HttpStatusCode.BadRequest),
+        ("PUT", "/api/v1/admin/settings/rewards", "settings.write", HttpStatusCode.BadRequest),
     ];
 
     private static readonly Dictionary<string, string[]> Granted = new()

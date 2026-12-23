@@ -6,6 +6,7 @@ namespace Zebda.Api.IntegrationTests.Identity;
 /// <summary>
 /// P4 Part B (B6) AC 11: seeded role × customers admin endpoint matrix (docs/09 §2): Orders Manager and Super Admin
 /// manage, Marketing Manager reads only, Catalog Manager gets 403; customer tokens and anonymous callers get 401.
+/// P5 A4a AC 6: adjusting credit is for Super Admin and Marketing Manager, reading it for everyone with <c>customers.read</c>.
 /// </summary>
 [Collection(ApiCollection.Name)]
 public class AdminCustomersRbacTests(ZebdaApiFactory factory)
@@ -20,16 +21,18 @@ public class AdminCustomersRbacTests(ZebdaApiFactory factory)
         ("GET", "/api/v1/admin/customers", "customers.read", HttpStatusCode.OK),
         ("GET", "/api/v1/admin/customers/{unknown}", "customers.read", HttpStatusCode.NotFound),
         ("GET", "/api/v1/admin/customers/{unknown}/orders", "customers.read", HttpStatusCode.NotFound),
+        ("GET", "/api/v1/admin/customers/{unknown}/rewards/ledger", "customers.read", HttpStatusCode.NotFound),
+        ("POST", "/api/v1/admin/customers/{unknown}/rewards/adjustments", "rewards.adjust", HttpStatusCode.BadRequest), // No Idempotency-Key.
         ("POST", "/api/v1/admin/customers/{unknown}/block", "customers.manage", HttpStatusCode.BadRequest),
         ("POST", "/api/v1/admin/customers/{unknown}/unblock", "customers.manage", HttpStatusCode.NotFound),
     ];
 
     private static readonly Dictionary<string, string[]> Granted = new()
     {
-        ["SuperAdmin"] = ["customers.read", "customers.manage"],
+        ["SuperAdmin"] = ["customers.read", "customers.manage", "rewards.adjust"],
         ["CatalogManager"] = [],
         ["OrdersManager"] = ["customers.read", "customers.manage"],
-        ["MarketingManager"] = ["customers.read"],
+        ["MarketingManager"] = ["customers.read", "rewards.adjust"],
     };
 
     private static HttpRequestMessage Build(string method, string url)

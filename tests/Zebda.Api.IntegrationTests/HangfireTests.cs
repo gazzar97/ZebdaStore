@@ -4,7 +4,6 @@ using Hangfire.Storage;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using Zebda.Api.IntegrationTests.Infrastructure;
-using Zebda.Infrastructure.Platform;
 
 namespace Zebda.Api.IntegrationTests;
 
@@ -22,8 +21,13 @@ public class HangfireTests(ZebdaApiFactory factory)
         tables.ShouldContain("set");
     }
 
-    [Fact]
-    public async Task PurgeIdempotencyKeysJob_IsRegisteredAsRecurringJob()
+    /// <summary>The last three are P5 A4a.</summary>
+    [Theory]
+    [InlineData("platform.purge-idempotency-keys")]
+    [InlineData("rewards.expire-credit")]
+    [InlineData("rewards.reconcile-balances")]
+    [InlineData("platform.report-failed-outbox")]
+    public async Task Job_IsRegisteredDaily(string id)
     {
         var storage = factory.Services.GetRequiredService<JobStorage>();
 
@@ -33,7 +37,7 @@ public class HangfireTests(ZebdaApiFactory factory)
         {
             using var connection = storage.GetConnection();
             jobs = connection.GetRecurringJobs();
-            if (jobs.Any(j => j.Id == PurgeIdempotencyKeysJob.JobId))
+            if (jobs.Any(j => j.Id == id))
             {
                 break;
             }
@@ -42,7 +46,7 @@ public class HangfireTests(ZebdaApiFactory factory)
         }
         while (DateTime.UtcNow < deadline);
 
-        var job = jobs.Where(j => j.Id == PurgeIdempotencyKeysJob.JobId).ShouldHaveSingleItem();
+        var job = jobs.Where(j => j.Id == id).ShouldHaveSingleItem();
         job.Cron.ShouldBe(Cron.Daily());
     }
 

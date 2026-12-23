@@ -24,6 +24,7 @@ public abstract class ComponentTestBase : BunitContext
         Services.AddSingleton<AntiforgeryStateProvider, NoAntiforgery>();
         Api = FakeApi.Up();
         Services.AddSingleton(Api);
+        Services.AddSingleton(TimeProvider.System);
         Services.AddScoped<ApiCaller>();
         Services.AddSingleton(Microsoft.Extensions.Options.Options.Create(new ApiClientOptions { BaseUrl = "http://api:8080", PublicBaseUrl = PublicApi }));
         Services.AddSingleton<ApiImageUrls>();

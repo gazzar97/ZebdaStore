@@ -10,6 +10,7 @@ using Zebda.Application.Ordering.Abstractions;
 using Zebda.Application.Ordering.Checkout;
 using Zebda.Application.Ordering.Contracts;
 using Zebda.Application.Pricing.Contracts;
+using Zebda.Application.Rewards.Contracts;
 using Zebda.Domain.Common;
 using Zebda.Domain.Ordering;
 using static Zebda.Application.Tests.Ordering.OrderingTestData;
@@ -30,6 +31,7 @@ public sealed class PlaceOrderHandlerTests
     private readonly ICartCheckout _cart = Substitute.For<ICartCheckout>();
     private readonly IOrderStock _stock = Substitute.For<IOrderStock>();
     private readonly IPromoCodeRedemptions _redemptions = Substitute.For<IPromoCodeRedemptions>();
+    private readonly IRewardLedger _rewards = Substitute.For<IRewardLedger>();
     private readonly IOrderNumberGenerator _numbers = Substitute.For<IOrderNumberGenerator>();
     private readonly IOrderRepository _orders = Substitute.For<IOrderRepository>();
     private readonly IOutbox _outbox = Substitute.For<IOutbox>();
@@ -43,10 +45,11 @@ public sealed class PlaceOrderHandlerTests
         _cart.QuoteAsync(CustomerId, Arg.Any<string?>(), Arg.Any<bool>(), Arg.Any<CancellationToken>()).Returns(_freshQuote);
         _stock.TryDecrementAsync(Arg.Any<Guid>(), Arg.Any<IReadOnlyList<CatalogStockLine>>(), Arg.Any<CancellationToken>()).Returns(true);
         _redemptions.TryRedeemAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<long>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(true);
+        _rewards.TrySpendAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(true);
         _numbers.NextAsync(Arg.Any<CancellationToken>()).Returns("ZB-260001");
     }
 
-    private PlaceOrderHandler Handler() => new(_unitOfWork, _customerLock, _cart, _stock, _redemptions, _numbers, _orders, _outbox, _time);
+    private PlaceOrderHandler Handler() => new(_unitOfWork, _customerLock, _cart, _stock, _redemptions, _rewards, _numbers, _orders, _outbox, _time);
 
     private Task<Result<PlaceOrderResponse>> PlaceAsync(string? promoCode = null, long expectedTotal = Total, bool? useCredit = null, string? notes = null) =>
         Handler().HandleAsync(
@@ -92,6 +95,7 @@ public sealed class PlaceOrderHandlerTests
             _transaction.CommitAsync(Arg.Any<CancellationToken>());
         });
         await _redemptions.DidNotReceiveWithAnyArgs().TryRedeemAsync(default, default, default, default, default, Arg.Any<CancellationToken>());
+        await _rewards.DidNotReceiveWithAnyArgs().TrySpendAsync(default, default, default, Arg.Any<CancellationToken>());
         await _cart.DidNotReceiveWithAnyArgs().QuoteAsync(default, default, default, Arg.Any<CancellationToken>());
     }
 
@@ -130,6 +134,49 @@ public sealed class PlaceOrderHandlerTests
         added!.CreditApplied.ShouldBe(300);
         added.Discounts.Last().Source.ShouldBe(OrderDiscountSource.RewardCredit);
         added.Discounts.Last().Label.ShouldBe(PlaceOrderHandler.RewardCreditLabel);
+        added.Discounts.Last().Amount.ShouldBe(300);
+    }
+
+    /// <summary>After the promo redemption (lock order) and before the order is tracked (the ledger saves the DbContext).</summary>
+    [Fact]
+    public async Task Credit_IsSpentAfterTheRedemption_AndBeforeTheOrderIsAdded()
+    {
+        var promoCodeId = Guid.CreateVersion7();
+        var quote = Quote(creditApplied: 300, promo: new QuotePromoCode("ZEBDA10", QuotePromoCodeStatus.Applied, "تم"));
+        _cart.PriceLockedCartAsync(CustomerId, "ZEBDA10", true, Arg.Any<CancellationToken>()).Returns(CheckoutPricing(quote, promoCodeId, 500));
+
+        var result = await PlaceAsync("ZEBDA10", expectedTotal: quote.Total);
+
+        var orderId = result.Value.OrderId;
+        Received.InOrder(() =>
+        {
+            _stock.TryDecrementAsync(orderId, Arg.Any<IReadOnlyList<CatalogStockLine>>(), Arg.Any<CancellationToken>());
+            _redemptions.TryRedeemAsync(promoCodeId, CustomerId, orderId, 500, Now, Arg.Any<CancellationToken>());
+            _rewards.TrySpendAsync(CustomerId, orderId, 300, Arg.Any<CancellationToken>());
+            _orders.Add(Arg.Is<Order>(o => o.Id == orderId));
+            _unitOfWork.SaveChangesAsync(Arg.Any<CancellationToken>());
+            _transaction.CommitAsync(Arg.Any<CancellationToken>());
+        });
+    }
+
+    [Fact]
+    public async Task RefusedCredit_IsPriceChanged_WithQuote_AndRollsBack()
+    {
+        var quote = Quote(creditApplied: 300);
+        _cart.PriceLockedCartAsync(CustomerId, null, true, Arg.Any<CancellationToken>()).Returns(CheckoutPricing(quote));
+        _rewards.TrySpendAsync(CustomerId, Arg.Any<Guid>(), 300, Arg.Any<CancellationToken>()).Returns(false);
+
+        var result = await PlaceAsync(expectedTotal: quote.Total);
+
+        result.Error.Code.ShouldBe(CheckoutErrors.PriceChanged.Code);
+        result.Error.Extensions![CheckoutErrors.QuoteExtension].ShouldBeSameAs(_freshQuote);
+        _orders.DidNotReceiveWithAnyArgs().Add(default!);
+        await _transaction.DidNotReceive().CommitAsync(Arg.Any<CancellationToken>());
+        Received.InOrder(() =>
+        {
+            _transaction.DisposeAsync();
+            _cart.QuoteAsync(CustomerId, null, true, Arg.Any<CancellationToken>());
+        });
     }
 
     [Theory]

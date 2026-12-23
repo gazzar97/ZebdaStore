@@ -77,7 +77,7 @@ public class CatalogDemoSeedTests(ZebdaApiFactory factory)
             SELECT count(*) FROM catalog.product_variants v
             WHERE v.stock_qty <> coalesce((SELECT sum(m.delta) FROM catalog.stock_movements m WHERE m.variant_id = v.id AND m.reason = 'Restock' AND m.admin_user_id IS NULL), 0)
             """)).ShouldBe(0);
-        (await CountAsync(connection, "stock_movements WHERE reason <> 'Restock'")).ShouldBe(0);
+        (await CountAsync(connection, "stock_movements WHERE reason <> 'Restock' OR idempotency_key IS NOT NULL")).ShouldBe(0);
 
         var thumb = await client.GetAsync("/api/v1/products?pageSize=5", Ct);
         var cards = (await thumb.JsonAsync()).GetProperty("items").EnumerateArray().ToList();

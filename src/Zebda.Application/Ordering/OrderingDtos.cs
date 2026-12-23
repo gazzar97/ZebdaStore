@@ -4,7 +4,7 @@ using Zebda.Domain.Ordering;
 
 namespace Zebda.Application.Ordering;
 
-/// <summary><c>POST /orders</c> body (06 §2.5). <c>useCredit</c> has no effect until P5.</summary>
+/// <summary><c>POST /orders</c> body (06 §2.5). <c>useCredit</c> (default <c>true</c>) pays with the available reward credit.</summary>
 public sealed record PlaceOrderRequest(Guid? AddressId, string? PromoCode = null, bool? UseCredit = null, string? Notes = null, long? ExpectedTotal = null);
 
 /// <summary><c>201</c> of <c>POST /orders</c> (+ <c>Location</c>).</summary>

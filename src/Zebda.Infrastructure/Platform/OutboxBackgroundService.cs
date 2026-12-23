@@ -31,7 +31,7 @@ public sealed partial class OutboxBackgroundService(
                     }
                     while (claimed >= options.Value.BatchSize && !stoppingToken.IsCancellationRequested);
                 }
-                catch (Exception ex) when (ex is not OperationCanceledException)
+                catch (Exception ex) when (ex is not OperationCanceledException || !stoppingToken.IsCancellationRequested)
                 {
                     LogPollFailed(logger, ex);
                 }

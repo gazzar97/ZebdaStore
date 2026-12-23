@@ -108,6 +108,14 @@ body {
   min-block-size: var(--z-size-min-touch-target);
 }
 
+/* Rewards (docs/09 A07, A13) and the dialogs that change credit or stock. */
+.touch-target,
+.touch-targets .mud-button-root,
+.touch-targets .mud-radio {
+  min-block-size: var(--z-size-min-touch-target);
+  min-inline-size: var(--z-size-min-touch-target);
+}
+
 .field-error {
   color: var(--z-color-error);
   font-size: var(--z-type-body-small-size);

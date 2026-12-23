@@ -11,9 +11,10 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();
 builder.Services.AddMudServices();
 builder.Services.AddAdminAuth(builder.Configuration);
+builder.Services.AddSingleton(new CairoTimeZone(AdminFormat.CairoTimeZoneFound));
 
 var app = builder.Build();
-AdminStartupLog.WarnIfCairoTimeZoneMissing(app.Logger);
+AdminStartupLog.CheckCairoTimeZone(app.Logger, app.Environment, app.Services.GetRequiredService<CairoTimeZone>().Found);
 
 if (!app.Environment.IsDevelopment())
 {
@@ -41,9 +42,9 @@ app.MapPost("/logout", async (HttpContext http, IZebdaApiClient api, IAdminSessi
         {
             await api.AdminLogoutAsync(http.RequestAborted);
         }
-        catch (Exception ex) when (ex is ZebdaApiException or AdminSessionExpiredException or HttpRequestException)
+        catch (Exception ex) when (ex is ZebdaApiException or AdminSessionExpiredException || ApiCaller.IsNoAnswer(ex, CancellationToken.None))
         {
-            // The local session ends regardless of the API outcome.
+            // The local session ends regardless of the API outcome, also when the browser did not wait for it.
         }
 
         if (http.User.GetSessionId() is { } sessionId)

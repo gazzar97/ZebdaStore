@@ -30,6 +30,30 @@ public sealed class AdminSettingsTests(ZebdaApiFactory factory) : IAsyncLifetime
         (otp.GetProperty("ttlSeconds").GetInt32(), otp.GetProperty("maxAttempts").GetInt32(), otp.GetProperty("resendSeconds").GetInt32(), otp.GetProperty("maxPerHour").GetInt32())
             .ShouldBe((300, 5, 60, 5));
         otp.GetProperty("version").GetString().ShouldBe("0");
+        var rewards = settings.GetProperty("rewards");
+        (rewards.Long("defaultExpiryDays"), rewards.GetProperty("version").GetString()).ShouldBe((90, "0"));
+        rewards.GetProperty("updatedAt").ValueKind.ShouldBe(System.Text.Json.JsonValueKind.Null);
+    }
+
+    /// <summary>P5 A4a AC 8.</summary>
+    [Fact]
+    public async Task Rewards_NeedsIfMatch_RejectsAStaleOne_AndIsAudited()
+    {
+        const string Url = "/api/v1/admin/settings/rewards";
+        var session = await factory.SignInSuperAdminAsync();
+        var admin = factory.Client(session.AccessToken);
+        await (await admin.SendJsonAsync(HttpMethod.Put, Url, new { defaultExpiryDays = 30 })).ShouldBeProblemAsync(HttpStatusCode.PreconditionRequired, "common.precondition_required");
+
+        var first = await admin.SendJsonAsync(HttpMethod.Put, Url, new { defaultExpiryDays = 3650 }, "\"0\"");
+        first.StatusCode.ShouldBe(HttpStatusCode.OK);
+        await (await admin.SendJsonAsync(HttpMethod.Put, Url, new { defaultExpiryDays = 5 }, "\"0\"")).ShouldBeProblemAsync(HttpStatusCode.PreconditionFailed, "common.precondition_failed");
+        (await admin.SendJsonAsync(HttpMethod.Put, Url, new { defaultExpiryDays = 1 }, first.ETag())).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        (await (await admin.GetAsync("/api/v1/admin/settings", Ct)).JsonAsync()).GetProperty("rewards").Long("defaultExpiryDays").ShouldBe(1);
+
+        // Only this admin's rows: other tests change the same setting with the clock in the future.
+        (await factory.QueryAsync($"SELECT action FROM platform.audit_logs WHERE entity_type = 'app_setting' AND entity_id = 'rewards' AND admin_user_id = '{session.Account.Id}' ORDER BY created_at DESC", r => r.GetString(0)))
+            .ShouldBe(["app_setting.update", "app_setting.create"]);
     }
 
     [Fact]
@@ -70,6 +94,8 @@ public sealed class AdminSettingsTests(ZebdaApiFactory factory) : IAsyncLifetime
         { "delivery", """{"flatFee":2500,"freeThreshold":50000,"minOrder":-1}""", "minOrder" },
         { "discount-cap", """{"maxPercentBp":10001}""", "maxPercentBp" },
         { "discount-cap", """{"maxPercentBp":-1}""", "maxPercentBp" },
+        { "rewards", """{"defaultExpiryDays":0}""", "defaultExpiryDays" },
+        { "rewards", """{"defaultExpiryDays":3651}""", "defaultExpiryDays" },
         { "otp", """{"ttlSeconds":59,"maxAttempts":5,"resendSeconds":60,"maxPerHour":5}""", "ttlSeconds" },
         { "otp", """{"ttlSeconds":901,"maxAttempts":5,"resendSeconds":60,"maxPerHour":5}""", "ttlSeconds" },
         { "otp", """{"ttlSeconds":300,"maxAttempts":2,"resendSeconds":60,"maxPerHour":5}""", "maxAttempts" },

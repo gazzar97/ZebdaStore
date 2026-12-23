@@ -35,6 +35,7 @@ public static class OpenApiSetup
             options.AddDocumentTransformer(OrderingOpenApi.TransformDocumentAsync);
             options.AddDocumentTransformer(NotificationsOpenApi.TransformDocumentAsync);
             options.AddDocumentTransformer(AdminCustomersOpenApi.TransformDocumentAsync);
+            options.AddDocumentTransformer(RewardsOpenApi.TransformDocumentAsync);
             options.AddSchemaTransformer(DescribeEnumsAndProblems);
         });
 

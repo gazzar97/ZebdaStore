@@ -46,6 +46,7 @@ Map<String, Object?> _quoteJson({int total = 8000}) => {
   'discounts': <Object>[],
   'discountTotal': 0,
   'creditApplied': 0,
+  'creditAvailable': 0,
   'deliveryFee': 0,
   'freeDeliveryThreshold': 50000,
   'freeDeliveryRemaining': 42000,

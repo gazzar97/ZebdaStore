@@ -51,7 +51,7 @@ public sealed record OrderStatusChanged(
 /// <summary>Integration event: the order reached <c>Delivered</c> (Identity sets <c>first_delivered_order_at</c>).</summary>
 public sealed record OrderDelivered(Guid OrderId, Guid CustomerId, DateTimeOffset DeliveredAt) : IDomainEvent;
 
-/// <summary>Integration event: the order was cancelled (Catalog restores stock, Pricing reverses the promo-code use).</summary>
+/// <summary>Integration event: the order was cancelled (Catalog restores stock, Pricing reverses the promo-code use, Rewards gives the credit back).</summary>
 public sealed record OrderCancelled(
     Guid OrderId,
     Guid CustomerId,
@@ -59,5 +59,5 @@ public sealed record OrderCancelled(
     OrderActorKind CancelledBy,
     DateTimeOffset OccurredAt) : IDomainEvent;
 
-/// <summary>Integration event: the delivered order was returned (stock restored and promo-code use reversed as for a cancellation).</summary>
+/// <summary>Integration event: the delivered order was returned (stock, promo-code use and credit as for a cancellation).</summary>
 public sealed record OrderReturned(Guid OrderId, Guid CustomerId, IReadOnlyList<OrderStockLine> Lines, DateTimeOffset OccurredAt) : IDomainEvent;

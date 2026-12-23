@@ -24,6 +24,9 @@ internal sealed class AppSettings(ISettingsStore store, IOtpSettingsDefaults otp
     public async Task<OtpSettings> GetOtpAsync(CancellationToken cancellationToken) =>
         (await ReadAsync<OtpSettings>(store, SettingKeys.Otp, cancellationToken)).Value ?? otpDefaults.Defaults;
 
+    public async Task<RewardsSettings> GetRewardsAsync(CancellationToken cancellationToken) =>
+        (await ReadAsync<RewardsSettings>(store, SettingKeys.Rewards, cancellationToken)).Value ?? RewardsSettings.Default;
+
     internal static async Task<(T? Value, StoredSetting? Row)> ReadAsync<T>(ISettingsStore store, string key, CancellationToken cancellationToken)
         where T : class
     {
@@ -43,11 +46,13 @@ internal sealed class AdminGetSettingsHandler(ISettingsStore store, IOtpSettings
         var (delivery, deliveryRow) = await AppSettings.ReadAsync<DeliverySettings>(store, SettingKeys.Delivery, cancellationToken);
         var (cap, capRow) = await AppSettings.ReadAsync<DiscountCapSettings>(store, SettingKeys.DiscountCap, cancellationToken);
         var (otp, otpRow) = await AppSettings.ReadAsync<OtpSettings>(store, SettingKeys.Otp, cancellationToken);
+        var (rewards, rewardsRow) = await AppSettings.ReadAsync<RewardsSettings>(store, SettingKeys.Rewards, cancellationToken);
 
         return new AdminSettingsResponse(
             SettingResponses.Delivery(delivery ?? DeliverySettings.Default, deliveryRow),
             SettingResponses.DiscountCap(cap ?? DiscountCapSettings.Default, capRow),
-            SettingResponses.Otp(otp ?? otpDefaults.Defaults, otpRow));
+            SettingResponses.Otp(otp ?? otpDefaults.Defaults, otpRow),
+            SettingResponses.Rewards(rewards ?? RewardsSettings.Default, rewardsRow));
     }
 }
 
@@ -96,6 +101,21 @@ internal sealed class UpdateOtpSettingsHandler(ISettingsStore store, ICurrentAct
             cancellationToken);
 }
 
+/// <summary><c>PUT /admin/settings/rewards</c> (<c>If-Match</c>); existing credit keeps its date.</summary>
+internal sealed class UpdateRewardsSettingsHandler(ISettingsStore store, ICurrentActor actor)
+    : ICommandHandler<UpdateSettingCommand<RewardsSettingsRequest>, Result<Versioned<RewardsSettingsResponse>>>
+{
+    public Task<Result<Versioned<RewardsSettingsResponse>>> HandleAsync(UpdateSettingCommand<RewardsSettingsRequest> command, CancellationToken cancellationToken) =>
+        SettingResponses.SaveAsync(
+            store,
+            actor,
+            SettingKeys.Rewards,
+            new RewardsSettings(command.Request.DefaultExpiryDays),
+            command.ExpectedVersion,
+            SettingResponses.Rewards,
+            cancellationToken);
+}
+
 internal static class SettingResponses
 {
     public static readonly Error PreconditionFailed =
@@ -109,6 +129,9 @@ internal static class SettingResponses
 
     public static OtpSettingsResponse Otp(OtpSettings value, StoredSetting? row) =>
         new(value.TtlSeconds, value.MaxAttempts, value.ResendSeconds, value.MaxPerHour, AppSettings.Version(row), row?.UpdatedAt.UtcDateTime);
+
+    public static RewardsSettingsResponse Rewards(RewardsSettings value, StoredSetting? row) =>
+        new(value.DefaultExpiryDays, AppSettings.Version(row), row?.UpdatedAt.UtcDateTime);
 
     public static async Task<Result<Versioned<TResponse>>> SaveAsync<TValue, TResponse>(
         ISettingsStore store,

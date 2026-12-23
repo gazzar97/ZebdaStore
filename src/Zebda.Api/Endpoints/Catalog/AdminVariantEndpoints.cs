@@ -81,8 +81,12 @@ public static class AdminVariantEndpoints
             .ProducesAdminNotFound()
             .ProducesPreconditionProblems();
 
-        variants.MapPost("/{id:guid}/stock-adjustments", async (Guid id, StockAdjustmentRequest request, ICommandHandler<AdjustStockCommand, Result<StockAdjustmentResponse>> handler, CancellationToken cancellationToken) =>
-                (await handler.HandleAsync(new AdjustStockCommand(id, request), cancellationToken)).ToHttpResult())
+        variants.MapPost("/{id:guid}/stock-adjustments", async (Guid id, StockAdjustmentRequest request, HttpContext http, ICommandHandler<AdjustStockCommand, Result<StockAdjustmentResponse>> handler, CancellationToken cancellationToken) =>
+            {
+                var key = http.Items[IdempotencyFilter.ItemKey] as string
+                    ?? throw new InvalidOperationException("The idempotency filter runs before the handler.");
+                return (await handler.HandleAsync(new AdjustStockCommand(id, Guid.Parse(key), request), cancellationToken)).ToHttpResult();
+            })
             .WithName("AdminAdjustStock")
             .WithSummary("تعديل المخزون")
             .RequireAdmin(Permissions.CatalogStock)

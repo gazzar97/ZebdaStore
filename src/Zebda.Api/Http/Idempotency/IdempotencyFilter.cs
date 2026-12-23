@@ -15,7 +15,7 @@ public sealed class IdempotencyFilter : IEndpointFilter
 {
     public const string HeaderName = "Idempotency-Key";
 
-    /// <summary><c>HttpContext.Items</c> key of the validated, normalised key (UUID "D" format) for handlers that store it (checkout).</summary>
+    /// <summary><c>HttpContext.Items</c> key of the validated, normalised key (UUID "D" format) for handlers that store it (checkout, reward credit, stock).</summary>
     public const string ItemKey = "Zebda.IdempotencyKey";
 
     public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
@@ -107,9 +107,13 @@ public sealed class IdempotencyFilter : IEndpointFilter
             _ => TypedResults.Ok(result),
         };
 
+        // The work is done, so its answer must be captured completely even when the client has gone: ASP.NET Core would silently stop
+        // writing it, and an empty answer would be stored and replayed.
         var originalBody = http.Response.Body;
+        var originalAborted = http.RequestAborted;
         using var buffer = new MemoryStream();
         http.Response.Body = buffer;
+        http.RequestAborted = CancellationToken.None;
         try
         {
             await httpResult.ExecuteAsync(http);
@@ -117,6 +121,7 @@ public sealed class IdempotencyFilter : IEndpointFilter
         finally
         {
             http.Response.Body = originalBody;
+            http.RequestAborted = originalAborted;
         }
 
         return new BufferedResponseResult(http.Response.StatusCode, http.Response.ContentType, buffer.ToArray());

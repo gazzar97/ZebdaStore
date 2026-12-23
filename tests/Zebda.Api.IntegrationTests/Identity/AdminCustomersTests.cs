@@ -110,6 +110,17 @@ public class AdminCustomersTests(ZebdaApiFactory factory)
         Items(page2).Select(i => i.GetProperty("id").GetGuid()).ShouldBe([first.CustomerId]);
     }
 
+    /// <summary>P5 A4b: PostgreSQL cannot store U+0000, so without the rule this is a 500.</summary>
+    [Fact]
+    public async Task Block_ReasonWithANullCharacter_Is400_OnTheField()
+    {
+        var customer = await factory.SignInCompleteCustomerAsync();
+
+        var problem = await (await BlockAsync(await factory.SuperAdminClientAsync(), customer.CustomerId, "abc\0def")).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "common.validation_failed");
+
+        problem.GetProperty("errors").EnumerateObject().Select(p => p.Name).ShouldBe(["reason"]);
+    }
+
     [Theory]
     [InlineData("status=Gone", "status")]
     [InlineData("status=1", "status")]

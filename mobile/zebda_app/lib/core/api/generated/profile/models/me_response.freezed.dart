@@ -27,20 +27,20 @@ $MeResponseCopyWith<MeResponse> get copyWith => _$MeResponseCopyWithImpl<MeRespo
 @override
 bool operator ==(Object other) {
   final _this = this as MeResponse;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is MeResponse&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.phone, _this.phone) || other.phone == _this.phone)&&(identical(other.fullName, _this.fullName) || other.fullName == _this.fullName)&&(identical(other.email, _this.email) || other.email == _this.email)&&(identical(other.profileComplete, _this.profileComplete) || other.profileComplete == _this.profileComplete)&&(identical(other.passwordSet, _this.passwordSet) || other.passwordSet == _this.passwordSet)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&const DeepCollectionEquality().equals(other.additionalProperties, _this.additionalProperties));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is MeResponse&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.phone, _this.phone) || other.phone == _this.phone)&&(identical(other.fullName, _this.fullName) || other.fullName == _this.fullName)&&(identical(other.email, _this.email) || other.email == _this.email)&&(identical(other.profileComplete, _this.profileComplete) || other.profileComplete == _this.profileComplete)&&(identical(other.passwordSet, _this.passwordSet) || other.passwordSet == _this.passwordSet)&&(identical(other.rewards, _this.rewards) || other.rewards == _this.rewards)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&const DeepCollectionEquality().equals(other.additionalProperties, _this.additionalProperties));
 }
 
 
 @override
 int get hashCode {
   final _this = this as MeResponse;
-  return Object.hash(runtimeType,_this.id,_this.phone,_this.fullName,_this.email,_this.profileComplete,_this.passwordSet,_this.createdAt,const DeepCollectionEquality().hash(_this.additionalProperties));
+  return Object.hash(runtimeType,_this.id,_this.phone,_this.fullName,_this.email,_this.profileComplete,_this.passwordSet,_this.rewards,_this.createdAt,const DeepCollectionEquality().hash(_this.additionalProperties));
 }
 
 @override
 String toString() {
   final _this = this as MeResponse;
-  return 'MeResponse(id: ${_this.id}, phone: ${_this.phone}, fullName: ${_this.fullName}, email: ${_this.email}, profileComplete: ${_this.profileComplete}, passwordSet: ${_this.passwordSet}, createdAt: ${_this.createdAt}, additionalProperties: ${_this.additionalProperties})';
+  return 'MeResponse(id: ${_this.id}, phone: ${_this.phone}, fullName: ${_this.fullName}, email: ${_this.email}, profileComplete: ${_this.profileComplete}, passwordSet: ${_this.passwordSet}, rewards: ${_this.rewards}, createdAt: ${_this.createdAt}, additionalProperties: ${_this.additionalProperties})';
 }
 
 
@@ -51,11 +51,11 @@ abstract mixin class $MeResponseCopyWith<$Res>  {
   factory $MeResponseCopyWith(MeResponse value, $Res Function(MeResponse) _then) = _$MeResponseCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(required: true, disallowNullValue: true) String id,@JsonKey(required: true, disallowNullValue: true) String phone,@JsonKey(required: true) String? fullName,@JsonKey(required: true) String? email,@JsonKey(required: true, disallowNullValue: true) bool profileComplete,@JsonKey(required: true, disallowNullValue: true) bool passwordSet,@JsonKey(required: true, disallowNullValue: true, fromJson: MeResponse._read_createdAt, toJson: MeResponse._write_createdAt) DateTime createdAt,@JsonKey(readValue: MeResponse._extras, fromJson: MeResponse._readExtras, includeToJson: false) Map<String, Object?> additionalProperties
+@JsonKey(required: true, disallowNullValue: true) String id,@JsonKey(required: true, disallowNullValue: true) String phone,@JsonKey(required: true) String? fullName,@JsonKey(required: true) String? email,@JsonKey(required: true, disallowNullValue: true) bool profileComplete,@JsonKey(required: true, disallowNullValue: true) bool passwordSet,@JsonKey(required: true, disallowNullValue: true) MeRewards rewards,@JsonKey(required: true, disallowNullValue: true, fromJson: MeResponse._read_createdAt, toJson: MeResponse._write_createdAt) DateTime createdAt,@JsonKey(readValue: MeResponse._extras, fromJson: MeResponse._readExtras, includeToJson: false) Map<String, Object?> additionalProperties
 });
 
 
-
+$MeRewardsCopyWith<$Res> get rewards;
 
 }
 /// @nodoc
@@ -68,7 +68,7 @@ class _$MeResponseCopyWithImpl<$Res>
 
 /// Create a copy of MeResponse
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? phone = null,Object? fullName = freezed,Object? email = freezed,Object? profileComplete = null,Object? passwordSet = null,Object? createdAt = null,Object? additionalProperties = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? phone = null,Object? fullName = freezed,Object? email = freezed,Object? profileComplete = null,Object? passwordSet = null,Object? rewards = null,Object? createdAt = null,Object? additionalProperties = null,}) {
   return _then(MeResponse(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,phone: null == phone ? _self.phone : phone // ignore: cast_nullable_to_non_nullable
@@ -76,12 +76,22 @@ as String,fullName: freezed == fullName ? _self.fullName : fullName // ignore: c
 as String?,email: freezed == email ? _self.email : email // ignore: cast_nullable_to_non_nullable
 as String?,profileComplete: null == profileComplete ? _self.profileComplete : profileComplete // ignore: cast_nullable_to_non_nullable
 as bool,passwordSet: null == passwordSet ? _self.passwordSet : passwordSet // ignore: cast_nullable_to_non_nullable
-as bool,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
+as bool,rewards: null == rewards ? _self.rewards : rewards // ignore: cast_nullable_to_non_nullable
+as MeRewards,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime,additionalProperties: null == additionalProperties ? _self.additionalProperties : additionalProperties // ignore: cast_nullable_to_non_nullable
 as Map<String, Object?>,
   ));
 }
-
+/// Create a copy of MeResponse
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$MeRewardsCopyWith<$Res> get rewards {
+  
+  return $MeRewardsCopyWith<$Res>(_self.rewards, (value) {
+    return _then(_self.copyWith(rewards: value));
+  });
+}
 }
 
 

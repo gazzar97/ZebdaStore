@@ -30,7 +30,10 @@ public sealed class SettingsPageTests : ComponentTestBase
         host.Find(".field-min-order input").GetAttribute("value").ShouldBe("150.00");
         host.Find(".field-max-percent input").GetAttribute("value").ShouldBe("30");
         host.Find(".field-flat-fee input").HasAttribute("readonly").ShouldBeTrue();
-        host.FindAll(".save-delivery, .save-discount-cap, .save-otp").ShouldBeEmpty();
+        host.FindAll(".save-delivery, .save-discount-cap, .save-otp, .save-rewards").ShouldBeEmpty();
+        host.Find(".field-expiry-days input").GetAttribute("value").ShouldBe("90");
+        host.Find(".field-expiry-days input").HasAttribute("readonly").ShouldBeTrue();
+        host.FindAll(".last-change").Count.ShouldBe(4);
         host.FindAll(".last-change").Select(e => System.Net.WebUtility.HtmlDecode(e.TextContent)).ShouldAllBe(t => t == Settings.DefaultValue);
     }
 
@@ -132,6 +135,73 @@ public sealed class SettingsPageTests : ComponentTestBase
             "\"0\"",
             Arg.Is<OtpSettingsRequest?>(r => r!.TtlSeconds == 120 && r.MaxAttempts == 5 && r.ResendSeconds == 60 && r.MaxPerHour == 5),
             Arg.Any<CancellationToken>()));
+    }
+
+    // P5 A4b AC 6
+    [Fact]
+    public void RewardsCard_IsTheLast_AndSaysWhatItAffects()
+    {
+        SignInWith(AdminPermissions.SettingsRead, AdminPermissions.SettingsWrite);
+
+        var host = RenderSettings(MarketingFakes.Settings());
+
+        host.FindAll("h2").Select(h => System.Net.WebUtility.HtmlDecode(h.TextContent)).ShouldBe(["التوصيل", "سقف الخصومات", "رمز التحقق", "المكافآت"]);
+        var card = System.Net.WebUtility.HtmlDecode(host.Find(".settings-rewards").TextContent);
+        card.ShouldContain("صلاحية الرصيد الافتراضية (يوم)");
+        card.ShouldContain("يُطبَّق على الرصيد الذي يُضاف بعد الحفظ فقط");
+        card.ShouldContain(Settings.DefaultValue);
+    }
+
+    [Fact]
+    public void SaveRewards_SendsTheDays_WithTheVersionAsIfMatch_AndTheNextSaveUsesTheNewOne()
+    {
+        SignInWith(AdminPermissions.SettingsRead, AdminPermissions.SettingsWrite);
+        Api.AdminUpdateRewardsSettingsAsync(Arg.Any<string>(), Arg.Any<RewardsSettingsRequest?>(), Arg.Any<CancellationToken>())
+            .Returns(new RewardsSettingsResponse { DefaultExpiryDays = 30, Version = "42", UpdatedAt = new DateTimeOffset(2026, 12, 23, 10, 0, 0, TimeSpan.Zero) });
+        var host = RenderSettings(MarketingFakes.Settings());
+
+        host.Find(".field-expiry-days input").Change("30");
+        host.Find(".save-rewards").Click();
+
+        host.WaitForAssertion(() => TextOf(host).ShouldContain("تم حفظ الإعدادات"));
+        Api.Received(1).AdminUpdateRewardsSettingsAsync("\"0\"", Arg.Is<RewardsSettingsRequest?>(r => r!.DefaultExpiryDays == 30), Arg.Any<CancellationToken>());
+        System.Net.WebUtility.HtmlDecode(host.Find(".settings-rewards .last-change").TextContent).ShouldBe("آخر تعديل: 2026/12/23 12:00");
+        host.Find(".save-rewards").Click();
+        host.WaitForAssertion(() => Api.Received(1).AdminUpdateRewardsSettingsAsync("\"42\"", Arg.Any<RewardsSettingsRequest?>(), Arg.Any<CancellationToken>()));
+    }
+
+    /// <summary>The page does not know the range: it sends the number as typed and shows the API's answer.</summary>
+    [Fact]
+    public void SaveRewards_ServerFieldError_IsShownOnTheField()
+    {
+        SignInWith(AdminPermissions.SettingsRead, AdminPermissions.SettingsWrite);
+        Api.AdminUpdateRewardsSettingsAsync(Arg.Any<string>(), Arg.Any<RewardsSettingsRequest?>(), Arg.Any<CancellationToken>())
+            .ThrowsAsync(FakeApi.Problem(400, "common.validation_failed", "البيانات غير صحيحة", """{"defaultExpiryDays":["المدة من 1 إلى 3650 يوماً"]}"""));
+        var host = RenderSettings(MarketingFakes.Settings());
+
+        host.Find(".field-expiry-days input").Change("3651");
+        host.Find(".save-rewards").Click();
+
+        host.WaitForAssertion(() => System.Net.WebUtility.HtmlDecode(host.Find(".settings-rewards").TextContent).ShouldContain("المدة من 1 إلى 3650 يوماً"));
+        Api.Received(1).AdminUpdateRewardsSettingsAsync(Arg.Any<string>(), Arg.Is<RewardsSettingsRequest?>(r => r!.DefaultExpiryDays == 3651), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public void SaveRewards_412_ReloadsTheSettings()
+    {
+        SignInWith(AdminPermissions.SettingsRead, AdminPermissions.SettingsWrite);
+        Api.AdminUpdateRewardsSettingsAsync(Arg.Any<string>(), Arg.Any<RewardsSettingsRequest?>(), Arg.Any<CancellationToken>())
+            .ThrowsAsync(FakeApi.Problem(412, "common.precondition_failed", "تم تعديل البيانات من مستخدم آخر، أعد التحميل وحاول مرة أخرى"));
+        var host = RenderSettings(MarketingFakes.Settings());
+        var changed = MarketingFakes.Settings();
+        changed.Rewards.DefaultExpiryDays = 60;
+        Api.AdminGetSettingsAsync(Arg.Any<CancellationToken>()).Returns(changed);
+
+        host.Find(".field-expiry-days input").Change("30");
+        host.Find(".save-rewards").Click();
+
+        host.WaitForAssertion(() => TextOf(host).ShouldContain("تم تعديل البيانات من مستخدم آخر"));
+        host.WaitForAssertion(() => host.Find(".field-expiry-days input").GetAttribute("value").ShouldBe("60"));
     }
 }
 

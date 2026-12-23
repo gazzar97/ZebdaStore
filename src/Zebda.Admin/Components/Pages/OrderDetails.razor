@@ -95,7 +95,8 @@ else
                 <MudSimpleTable Dense="true" Elevation="0">
                     <tbody>
                         <tr><td>المجموع</td><td class="money">@MoneyFormat.Format(_order.Subtotal)</td></tr>
-                        @foreach (var discount in _order.Discounts)
+                        @* The API also lists the used credit as a RewardCredit discount; it is shown once, as «رصيد مستخدم» (06 §2.5). *@
+                        @foreach (var discount in _order.Discounts.Where(d => d.Source != OrderDiscountSource.RewardCredit))
                         {
                             <tr class="order-discount"><td>@OrderLabels.DiscountSource(discount.Source): @discount.Label</td><td class="money">@MoneyFormat.Format(-discount.Amount)</td></tr>
                         }

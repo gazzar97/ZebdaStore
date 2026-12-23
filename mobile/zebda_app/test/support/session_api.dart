@@ -94,6 +94,7 @@ class SessionApi {
     'email': null,
     'profileComplete': true,
     'passwordSet': true,
+    'rewards': {'available': 0, 'pending': 0},
     'createdAt': '2026-12-10T14:03:00Z',
   };
 

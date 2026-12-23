@@ -117,6 +117,8 @@ public class IdentityOpenApiTests
         Nullable("MeResponse", "email").ShouldBeTrue();
         Nullable("MeResponse", "fullName").ShouldBeTrue();
         Nullable("MeResponse", "phone").ShouldBeFalse();
+        Required("MeResponse").ShouldContain("rewards");
+        Nullable("MeResponse", "rewards").ShouldBeFalse();
         Nullable("AddressResponse", "latitude").ShouldBeTrue();
         Required("VerifyOtpRequest").ShouldBe(["challengeId", "code", "deviceId", "platform"], ignoreOrder: true);
         Required("UpdateMeRequest").ShouldBe(["fullName"]);

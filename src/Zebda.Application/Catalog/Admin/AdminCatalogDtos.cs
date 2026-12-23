@@ -175,6 +175,6 @@ public sealed record SetVariantActiveCommand(Guid Id, bool Active);
 
 public sealed record SetVariantPriceCommand(Guid Id, int ExpectedVersion, SetVariantPriceRequest Request);
 
-public sealed record AdjustStockCommand(Guid VariantId, StockAdjustmentRequest Request);
+public sealed record AdjustStockCommand(Guid VariantId, Guid IdempotencyKey, StockAdjustmentRequest Request);
 
 public sealed record ListStockMovementsQuery(Guid VariantId, int Page = 1, int PageSize = Paging.DefaultPageSize);

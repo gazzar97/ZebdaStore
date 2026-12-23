@@ -10,6 +10,8 @@ using Zebda.Application.Pricing;
 using Zebda.Application.Pricing.Badges;
 using Zebda.Application.Pricing.Contracts;
 using Zebda.Application.Pricing.Quotes;
+using Zebda.Application.Rewards;
+using Zebda.Application.Rewards.Contracts;
 
 namespace Zebda.Application;
 
@@ -25,6 +27,7 @@ public static class DependencyInjection
         services.AddScoped<ICartCheckout, CartCheckout>();
         services.AddScoped<IAccountDeletionBlocker, OrderDeletionBlocker>();
         services.AddScoped<IPromotionBadgeProvider, PromotionBadgeProvider>();
+        services.AddScoped<IRewardLedger, RewardLedger>();
         services.AddSingleton<IPromoCodeGenerator, Pricing.Admin.PromoCodeGenerator>();
         return services;
     }

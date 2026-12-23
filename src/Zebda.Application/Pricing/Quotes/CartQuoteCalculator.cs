@@ -12,8 +12,8 @@ namespace Zebda.Application.Pricing.Quotes;
 /// Builds the <see cref="Quote"/> of a cart (06 §1.2) with the single <see cref="PricingEngine"/>: live promotions,
 /// the promo code after its status checks (in order: unknown / not <c>Active</c> / outside its window → <c>Invalid</c>;
 /// total or per-customer limit → <c>LimitReached</c>; new-customers-only for a returning customer →
-/// <c>NotApplicable</c>; then the engine), settings <c>delivery</c>/<c>discountCap</c> and the reward credit. Only
-/// lines without an issue are priced. The quote never fails because of a promo code.
+/// <c>NotApplicable</c>; then the engine), settings <c>delivery</c>/<c>discountCap</c> and the reward credit, which
+/// is always reported but used only with <c>useCredit</c>. Only lines without an issue are priced. The quote never fails because of a promo code.
 /// </summary>
 internal sealed class CartQuoteCalculator(
     IPromotionReader promotions,
@@ -44,7 +44,7 @@ internal sealed class CartQuoteCalculator(
 
         var delivery = await settings.GetDeliveryAsync(cancellationToken);
         var cap = await settings.GetDiscountCapAsync(cancellationToken);
-        var available = input.UseCredit ? await credit.GetAvailableAsync(input.CustomerId, cancellationToken) : 0;
+        var creditAvailable = await credit.GetAvailableAsync(input.CustomerId, cancellationToken);
         IReadOnlyList<PromotionRule> live = priced.Count == 0 ? [] : await promotions.GetLiveAsync(now, cancellationToken);
 
         var result = PricingEngine.Calculate(new PricingInput(
@@ -52,7 +52,7 @@ internal sealed class CartQuoteCalculator(
             live,
             rule,
             GroupReward: null,
-            available,
+            input.UseCredit ? creditAvailable : 0,
             input.UseCredit,
             new DeliveryRules(delivery.FlatFee, delivery.FreeThreshold, delivery.MinOrder),
             cap.MaxPercentBp));
@@ -76,6 +76,7 @@ internal sealed class CartQuoteCalculator(
             result.Discounts.Select(d => new QuoteDiscount(ToContract(d.Source), d.SourceId, d.Label, d.Amount)).ToList(),
             result.DiscountTotal,
             result.CreditApplied,
+            creditAvailable,
             result.DeliveryFee,
             delivery.FreeThreshold,
             result.FreeDeliveryRemaining,

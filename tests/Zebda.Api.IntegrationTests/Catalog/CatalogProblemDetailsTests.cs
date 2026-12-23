@@ -26,6 +26,7 @@ public class CatalogProblemDetailsTests(ZebdaApiFactory factory)
         { nameof(CatalogErrors.ImageDimensionsInvalid), "image.dimensions_invalid", 400, "أبعاد الصورة غير مناسبة، يجب أن يكون كل بُعد بين 100 و8000 بكسل" },
         { nameof(CatalogErrors.NotFound), "common.not_found", 404, "العنصر المطلوب غير موجود" },
         { nameof(CatalogErrors.PreconditionFailed), "common.precondition_failed", 412, "تم تعديل البيانات من مستخدم آخر، أعد التحميل وحاول مرة أخرى" },
+        { nameof(CatalogErrors.IdempotencyKeyReused), "common.idempotency_key_reused", 422, "تم استخدام مفتاح منع التكرار نفسه مع طلب مختلف" },
     };
 
     [Theory]

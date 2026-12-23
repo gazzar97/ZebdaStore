@@ -1,0 +1,176 @@
+@using Microsoft.AspNetCore.Components.Web
+@inject ApiCaller Caller
+
+@* A07 «تعديل الرصيد» (rewards.adjust): add or deduct credit, amount in EGP → piastres, staff-only reason, then a
+   confirmation step. Never calculates a balance. IdempotentSubmission gives every submission its own Idempotency-Key; while a
+   result is unknown only that same request can be repeated. Returns Ok when anything was sent, so that the tab reloads. *@
+<MudDialog Class="reward-adjustment-dialog touch-targets">
+    <TitleContent>
+        <MudText Typo="Typo.h6">تعديل الرصيد</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudRadioGroup T="bool" @bind-Value="_deduct" Disabled="FieldsLocked" Class="field-direction">
+            <MudRadio T="bool" Value="false" Color="Color.Primary" Class="direction-add">إضافة رصيد</MudRadio>
+            <MudRadio T="bool" Value="true" Color="Color.Primary" Class="direction-deduct">خصم رصيد</MudRadio>
+        </MudRadioGroup>
+        <MudText Typo="Typo.body2" Class="mb-2 adjustment-effect">@(_deduct ? "يُخصم من الرصيد الأقرب انتهاءً" : $"ينتهي الرصيد بعد {DefaultExpiryDays} يوماً")</MudText>
+        @if (InDebt && !_deduct)
+        {
+            <MudText Typo="Typo.body2" Class="mb-2 adjustment-debt">سيُسدَّد الدين أولاً</MudText>
+        }
+        <MudTextField T="string" @bind-Value="_amount" Label="المبلغ (ج.م)" InputMode="@(InputMode.@decimal)" ReadOnly="FieldsLocked" Class="field-amount"
+                      Error="@_errors.Has("amount")" ErrorText="@_errors.Of("amount")" />
+        <MudTextField T="string" @bind-Value="_reason" Label="السبب (مطلوب)" Lines="2" MaxLength="MaxReasonLength" Counter="MaxReasonLength" Immediate="true" ReadOnly="FieldsLocked"
+                      HelperText="للموظفين فقط، لا يظهر للعميل. لا تكتب بيانات شخصية" Class="field-reason"
+                      Error="@_errors.Has("reason")" ErrorText="@_errors.Of("reason")" />
+        @if (_confirmed is not null)
+        {
+            <MudText Typo="Typo.subtitle1" Class="mt-4 adjustment-question">@Question</MudText>
+        }
+        @if (_problemTitle is not null)
+        {
+            <MudAlert Severity="Severity.Error" Dense="true" Class="mt-2 adjustment-error">@_problemTitle</MudAlert>
+        }
+        @if (_submission.ResultUnknown)
+        {
+            <ResultUnknownAlert />
+        }
+    </DialogContent>
+    <DialogActions>
+        @if (_submission.ResultUnknown)
+        {
+            <MudButton OnClick="Close" Disabled="_submission.Sending" Class="close-unknown">إغلاق</MudButton>
+            <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="RetryAsync" Disabled="_submission.Sending" Class="retry-adjustment">إعادة المحاولة</MudButton>
+        }
+        else if (_confirmed is not null)
+        {
+            <MudButton OnClick="Back" Disabled="_submission.Sending" Class="back-adjustment">رجوع</MudButton>
+            <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="ConfirmAsync" Disabled="_submission.Sending" Class="confirm-adjustment">تأكيد</MudButton>
+        }
+        else
+        {
+            <MudButton OnClick="Close" Class="cancel-adjustment">إلغاء</MudButton>
+            <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="Continue" Class="continue-adjustment">متابعة</MudButton>
+        }
+    </DialogActions>
+</MudDialog>
+
+@code {
+    /// <summary>06 §3.4. The largest amount is not repeated here: the API's error names it (Q13).</summary>
+    public const int MinReasonLength = 3;
+    public const int MaxReasonLength = 200;
+    public const string ReasonError = "السبب مطلوب ويجب أن يكون بين 3 و200 حرف";
+
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter]
+    [EditorRequired]
+    public Guid CustomerId { get; set; }
+
+    [Parameter]
+    [EditorRequired]
+    public string CustomerName { get; set; } = string.Empty;
+
+    [Parameter]
+    [EditorRequired]
+    public int DefaultExpiryDays { get; set; }
+
+    [Parameter]
+    public bool InDebt { get; set; }
+
+    private IdempotentSubmission<AdminRewardLedgerItem> _submission = default!;
+    private bool _deduct;
+    private string? _amount;
+    private string? _reason;
+
+    /// <summary>What the confirmation step shows and «تأكيد» sends; <c>null</c> while editing.</summary>
+    private AdjustRewardsRequest? _confirmed;
+    private bool _sent;
+    private string? _problemTitle;
+    private FieldErrors _errors = FieldErrors.None;
+
+    private bool FieldsLocked => _confirmed is not null || _submission.Locked;
+
+    private string? Question => _confirmed switch
+    {
+        null => null,
+        { Amount: < 0 } deduction => $"خصم {MoneyFormat.Format(-deduction.Amount)} من رصيد {CustomerName}؟",
+        { } addition => $"إضافة {MoneyFormat.Format(addition.Amount)} لرصيد {CustomerName}؟",
+    };
+
+    protected override void OnInitialized() => _submission = new IdempotentSubmission<AdminRewardLedgerItem>(Caller);
+
+    private void Continue()
+    {
+        _problemTitle = null;
+        var problems = new Dictionary<string, string[]>(StringComparer.Ordinal);
+        if (!TryParseAmount(_amount, out var piastres))
+        {
+            problems["amount"] = [PriceForm.AmountError];
+        }
+
+        var reason = _reason?.Trim() ?? string.Empty;
+        if (reason.Length is < MinReasonLength or > MaxReasonLength)
+        {
+            problems["reason"] = [ReasonError];
+        }
+
+        _errors = new FieldErrors(problems);
+        _confirmed = _errors.Any ? null : new AdjustRewardsRequest { Amount = _deduct ? -piastres : piastres, Reason = reason };
+    }
+
+    /// <summary>Also refuses <c>1.000</c>, which may be meant as a thousand but would be read as one pound.</summary>
+    private static bool TryParseAmount(string? text, out long piastres)
+    {
+        var decimals = text?.Trim().Split('.', '٫') is [_, var fraction] ? fraction.Length : 0;
+        return MoneyFormat.TryParseEgp(text, out piastres) && decimals <= 2;
+    }
+
+    private void Back() => _confirmed = null;
+
+    private async Task ConfirmAsync(MouseEventArgs click)
+    {
+        // «تأكيد» appears where «متابعة» was: the second click of a double click must not confirm.
+        if (click.Detail > 1 || _confirmed is not { } request)
+        {
+            return;
+        }
+
+        _sent = true;
+        Show(await _submission.SendAsync((api, key, ct) => api.AdminAdjustCustomerRewardsAsync(CustomerId, key, request, ct)));
+    }
+
+    private async Task RetryAsync() => Show(await _submission.RetryAsync());
+
+    private void Show(ApiCall<AdminRewardLedgerItem>? result)
+    {
+        if (result is null)
+        {
+            return;
+        }
+
+        if (result.Ok)
+        {
+            Caller.Success("تم تعديل الرصيد");
+            Close();
+            return;
+        }
+
+        _confirmed = null;
+        _errors = FieldErrors.From(result.Problem);
+        _problemTitle = _errors.Has("amount") || _errors.Has("reason") ? null : result.Error;
+    }
+
+    private void Close()
+    {
+        if (_sent)
+        {
+            MudDialog.Close(DialogResult.Ok(true));
+        }
+        else
+        {
+            MudDialog.Cancel();
+        }
+    }
+}

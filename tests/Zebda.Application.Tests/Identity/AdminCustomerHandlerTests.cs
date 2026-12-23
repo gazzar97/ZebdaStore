@@ -156,7 +156,8 @@ public class AdminCustomerValidatorTests
     [InlineData(null)]
     [InlineData("")]
     [InlineData("   ")]
-    public void Block_RequiresAReason(string? reason) =>
+    [InlineData("abc\0def")]
+    public void Block_RequiresAReason_ThatCanBeStored(string? reason) =>
         _block.TestValidate(new AdminBlockCustomerRequest(reason)).ShouldHaveValidationErrorFor("reason");
 
     [Fact]

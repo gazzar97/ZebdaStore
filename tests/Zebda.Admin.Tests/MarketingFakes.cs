@@ -60,5 +60,6 @@ internal static class MarketingFakes
         Delivery = new DeliverySettingsResponse { FlatFee = 2500, FreeThreshold = 50000, MinOrder = 15000, Version = deliveryChanged is null ? "0" : "17", UpdatedAt = deliveryChanged },
         DiscountCap = new DiscountCapSettingsResponse { MaxPercentBp = 3000, Version = "0" },
         Otp = new OtpSettingsResponse { TtlSeconds = 300, MaxAttempts = 5, ResendSeconds = 60, MaxPerHour = 5, Version = "0" },
+        Rewards = new RewardsSettingsResponse { DefaultExpiryDays = 90, Version = "0" },
     };
 }

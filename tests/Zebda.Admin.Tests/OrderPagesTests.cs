@@ -336,6 +336,67 @@ public sealed class OrderDetailsPageTests : ComponentTestBase
     }
 
     [Fact]
+    public void Credit_IsShownOnce_AndTheLinesAddUpToTheTotal()
+    {
+        SignInWith(AdminPermissions.OrdersRead);
+        var order = Given(CreditOrder(credit: 1_500, deliveryFee: 2_500, total: 26_000));
+
+        var page = RenderOrder(order);
+        page.WaitForAssertion(() => page.FindAll(".order-title").Count.ShouldBe(1));
+
+        TotalsShouldAddUp(page, order);
+        var discount = page.FindAll(".order-discount").ShouldHaveSingleItem();
+        discount.TextContent.ShouldContain("خصم الألبان");
+        discount.TextContent.ShouldContain(MoneyFormat.Format(-2_000));
+    }
+
+    [Fact]
+    public void CreditThatPaysTheWholeOrder_IsShownOnce_WithNothingToCollect()
+    {
+        SignInWith(AdminPermissions.OrdersRead);
+        var order = Given(CreditOrder(credit: 25_000, deliveryFee: 0, total: 0));
+
+        var page = RenderOrder(order);
+        page.WaitForAssertion(() => page.FindAll(".order-title").Count.ShouldBe(1));
+
+        TotalsShouldAddUp(page, order);
+        page.Find(".order-total .money").TextContent.ShouldBe("0.00 ج.م");
+        page.Find(".order-collect .money").TextContent.ShouldBe("0.00 ج.م");
+    }
+
+    /// <summary>27,000 of goods with a promotion of 2,000 and credit, as the API returns it: the credit is a discount row and <c>creditApplied</c>.</summary>
+    private static AdminOrderDetails CreditOrder(long credit, long deliveryFee, long total)
+    {
+        var order = OrderFakes.Details();
+        order.PromoCode = null;
+        order.Discounts =
+        [
+            new AdminOrderDiscount { Source = OrderDiscountSource.Promotion, Label = "خصم الألبان", Amount = 2_000 },
+            new AdminOrderDiscount { Source = OrderDiscountSource.RewardCredit, Label = "رصيد المكافآت", Amount = credit },
+        ];
+        order.CreditApplied = credit;
+        order.DeliveryFee = deliveryFee;
+        order.Total = total;
+        return order;
+    }
+
+    private static void TotalsShouldAddUp(IRenderedComponent<ProvidersHost> page, AdminOrderDetails order)
+    {
+        var rows = page.FindAll(".order-totals tbody tr");
+        var amounts = rows.Select(r => Piastres(r.QuerySelector(".money")!.TextContent)).ToList();
+
+        amounts[..^1].Sum().ShouldBe(order.Total);
+        amounts[^1].ShouldBe(order.Total);
+        amounts.Count(a => a == -order.CreditApplied).ShouldBe(1);
+        rows.Count(r => r.TextContent.Contains("رصيد", StringComparison.Ordinal)).ShouldBe(1);
+        rows.Count(r => r.TextContent.Contains("رصيد مستخدم", StringComparison.Ordinal)).ShouldBe(1);
+    }
+
+    /// <summary>The shown amount (<c>-15.00 ج.م</c> with isolates) back in piastres.</summary>
+    private static long Piastres(string shown) =>
+        long.Parse(string.Concat(shown.Where(c => char.IsAsciiDigit(c) || c == '-')), System.Globalization.CultureInfo.InvariantCulture);
+
+    [Fact]
     public void UnmaskedPhone_HasCallAndWhatsAppLinks()
     {
         SignInWith(AdminPermissions.OrdersRead, AdminPermissions.CustomersPii);

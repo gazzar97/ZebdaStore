@@ -1,19 +1,33 @@
 using Zebda.Application.Identity.Auth;
+using Zebda.Application.Rewards.Contracts;
 using Zebda.Domain.Identity;
 
 namespace Zebda.Application.Identity.Profile;
 
 /// <summary><c>GET /me</c> (docs/06 §2.2); <c>phone</c> is the caller's own number, unmasked.</summary>
 /// <param name="PasswordSet">Whether the customer has a password (D-055); lets the app restore its "create password" guard.</param>
-public sealed record MeResponse(Guid Id, string Phone, string? FullName, string? Email, bool ProfileComplete, bool PasswordSet, DateTime CreatedAt)
+/// <param name="Rewards">Same values as <c>GET /me/rewards</c>; zeros without credit.</param>
+public sealed record MeResponse(
+    Guid Id, string Phone, string? FullName, string? Email, bool ProfileComplete, bool PasswordSet, MeRewards Rewards, DateTime CreatedAt)
 {
-    public static MeResponse From(Customer customer)
+    public static MeResponse From(Customer customer, RewardBalance rewards)
     {
         ArgumentNullException.ThrowIfNull(customer);
+        ArgumentNullException.ThrowIfNull(rewards);
         return new MeResponse(
-            customer.Id, customer.PhoneE164, customer.FullName, customer.Email, customer.ProfileComplete, customer.PasswordSet, customer.CreatedAt.UtcDateTime);
+            customer.Id,
+            customer.PhoneE164,
+            customer.FullName,
+            customer.Email,
+            customer.ProfileComplete,
+            customer.PasswordSet,
+            new MeRewards(rewards.Available, rewards.Pending),
+            customer.CreatedAt.UtcDateTime);
     }
 }
+
+/// <summary>Reward credit summary in piastres; neither value is ever negative.</summary>
+public sealed record MeRewards(long Available, long Pending);
 
 /// <param name="FullName">2–100 characters after trimming and collapsing whitespace.</param>
 /// <param name="Email">Optional; <c>null</c> or empty clears it.</param>

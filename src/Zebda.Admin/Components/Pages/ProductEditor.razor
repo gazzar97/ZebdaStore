@@ -281,7 +281,7 @@ else
     private async Task AdjustStockAsync(AdminVariantResponse variant)
     {
         var parameters = new DialogParameters<StockAdjustmentDialog> { { d => d.Variant, variant } };
-        await ShowAndReloadAsync<StockAdjustmentDialog>("تعديل المخزون", parameters);
+        await ShowAndReloadAsync<StockAdjustmentDialog>("تعديل المخزون", parameters, onlyButtonsClose: true);
     }
 
     private async Task ShowMovementsAsync(AdminVariantResponse variant)
@@ -302,10 +302,11 @@ else
         await LoadAsync();
     }
 
-    private async Task ShowAndReloadAsync<TDialog>(string title, DialogParameters<TDialog> parameters)
+    private async Task ShowAndReloadAsync<TDialog>(string title, DialogParameters<TDialog> parameters, bool onlyButtonsClose = false)
         where TDialog : IComponent
     {
-        var dialog = await Dialogs.ShowAsync<TDialog>(title, parameters, new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
+        var options = new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, BackdropClick = !onlyButtonsClose, CloseOnEscapeKey = !onlyButtonsClose };
+        var dialog = await Dialogs.ShowAsync<TDialog>(title, parameters, options);
         if (await dialog.Result is { Canceled: false })
         {
             await LoadAsync();

@@ -4,7 +4,7 @@ using Zebda.Api.IntegrationTests.Infrastructure;
 namespace Zebda.Api.IntegrationTests.Identity;
 
 /// <summary>
-/// P4 Part B (B6) AC 11: the committed OpenAPI document has the five customers admin operations (tag
+/// P4 Part B (B6) AC 11: the committed OpenAPI document has the seven customers admin operations (two from P5 A4a) (tag
 /// <c>AdminCustomers</c>), the <c>CustomerStatus</c> and <c>SignupChannel</c> enums and the 06 §3.4 schemas.
 /// </summary>
 public class AdminCustomersOpenApiTests
@@ -23,6 +23,8 @@ public class AdminCustomersOpenApiTests
         { "get", "/api/v1/admin/customers/{id}/orders", "AdminListCustomerOrders", ["200", "400", "401", "403", "404"] },
         { "post", "/api/v1/admin/customers/{id}/block", "AdminBlockCustomer", ["204", "400", "401", "403", "404", "409"] },
         { "post", "/api/v1/admin/customers/{id}/unblock", "AdminUnblockCustomer", ["204", "401", "403", "404", "409"] },
+        { "get", "/api/v1/admin/customers/{id}/rewards/ledger", "AdminGetCustomerRewards", ["200", "400", "401", "403", "404"] },
+        { "post", "/api/v1/admin/customers/{id}/rewards/adjustments", "AdminAdjustCustomerRewards", ["201", "400", "401", "403", "404", "409", "422"] },
     };
 
     [Theory]
@@ -106,6 +108,26 @@ public class AdminCustomersOpenApiTests
         reason.GetProperty("type").GetString().ShouldBe("string");
         reason.GetProperty("minLength").GetInt32().ShouldBe(1);
         reason.GetProperty("maxLength").GetInt32().ShouldBe(200);
+    }
+
+    /// <summary>P5 A4a: 06 §3.4 rewards.</summary>
+    [Fact]
+    public void Rewards_HaveTheMembersAndNullableFlagsOf06()
+    {
+        Properties("AdminCustomerRewardsResponse").ShouldBe(["available", "pending", "defaultExpiryDays", "entries"], ignoreOrder: true);
+        string[] nullable = ["remaining", "reason", "orderId", "orderNumber", "adminFullName", "expiresAt"];
+        var item = Properties("AdminRewardLedgerItem");
+        item.ShouldBe(["id", "type", "state", "amount", "label", "createdAt", .. nullable], ignoreOrder: true);
+        item.Where(p => Nullable("AdminRewardLedgerItem", p)).ShouldBe(nullable, ignoreOrder: true);
+
+        var request = Schemas.GetProperty("AdjustRewardsRequest");
+        request.GetProperty("required").EnumerateArray().Select(r => r.GetString()).ShouldBe(["amount", "reason"], ignoreOrder: true);
+        var reason = request.GetProperty("properties").GetProperty("reason");
+        (reason.GetProperty("type").GetString(), reason.GetProperty("minLength").GetInt32(), reason.GetProperty("maxLength").GetInt32()).ShouldBe(("string", 3, 200));
+
+        var key = Operation("post", "/api/v1/admin/customers/{id}/rewards/adjustments").GetProperty("parameters").EnumerateArray()
+            .Single(p => p.GetProperty("name").GetString() == "Idempotency-Key");
+        key.GetProperty("required").GetBoolean().ShouldBeTrue();
     }
 
     private static List<string> Properties(string schema) =>

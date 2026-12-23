@@ -208,6 +208,62 @@ public class AdminHostTests
         (await client.GetAsync("/", Ct)).StatusCode.ShouldBe(HttpStatusCode.Redirect);
     }
 
+    public static TheoryData<string> NoAnswers => ["refused", "timeout", "broken off"];
+
+    private static Exception NoAnswer(string kind) => kind switch
+    {
+        "refused" => new HttpRequestException("connection refused"),
+        "timeout" => new TaskCanceledException("HttpClient.Timeout", new TimeoutException()),
+        _ => new IOException("connection reset"),
+    };
+
+    /// <summary>P5 A5: every "no answer" shows the connection text, not the error page.</summary>
+    [Theory]
+    [MemberData(nameof(NoAnswers))]
+    public async Task LoginAndChangePassword_WithoutAnAnswer_ShowTheConnectionError(string kind)
+    {
+        await using var factory = new AdminAppFactory();
+        var client = await factory.SignedInAsync(true);
+        factory.Api.AdminLoginAsync(Arg.Any<AdminLoginRequest>(), Arg.Any<CancellationToken>()).ThrowsAsync(NoAnswer(kind));
+        factory.Api.ChangeAdminPasswordAsync(Arg.Any<ChangePasswordRequest>(), Arg.Any<CancellationToken>()).ThrowsAsync(NoAnswer(kind));
+
+        var login = await AdminAppFactory.LoginAsync(factory.Browser());
+        var change = await AdminAppFactory.PostFormAsync(client, "/change-password", "change-password", new Dictionary<string, string>
+        {
+            ["Input.CurrentPassword"] = "Temp-Password-1",
+            ["Input.NewPassword"] = "Brand-New-Pass-2026",
+            ["Input.ConfirmPassword"] = "Brand-New-Pass-2026",
+        });
+
+        login.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await login.HtmlAsync()).ShouldContain(Zebda.Admin.Components.Shared.ApiCaller.ConnectionError);
+        change.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await change.HtmlAsync()).ShouldContain(Zebda.Admin.Components.Shared.ApiCaller.ConnectionError);
+    }
+
+    /// <summary>P5 A5: a timeout must not leave the admin signed in.</summary>
+    [Theory]
+    [MemberData(nameof(NoAnswers))]
+    public async Task Logout_WithoutAnAnswer_EndsTheLocalSession(string kind)
+    {
+        await using var factory = new AdminAppFactory();
+        var client = await factory.SignedInAsync();
+        factory.Api.AdminLogoutAsync(Arg.Any<CancellationToken>()).ThrowsAsync(NoAnswer(kind));
+        var home = await client.GetStringAsync("/", Ct);
+        var token = System.Text.RegularExpressions.Regex.Match(home, "name=\"__RequestVerificationToken\" value=\"([^\"]+)\"").Groups[1].Value;
+        var sessions = (System.Collections.IDictionary)typeof(Zebda.Admin.Auth.InMemoryAdminSessionStore)
+            .GetField("_sessions", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!
+            .GetValue(factory.Services.GetService(typeof(Zebda.Admin.Auth.IAdminSessionStore)))!;
+        sessions.Count.ShouldBe(1);
+
+        var response = await client.PostAsync("/logout", new FormUrlEncodedContent(new Dictionary<string, string> { ["__RequestVerificationToken"] = token }), Ct);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        response.LocalRedirect().ShouldBe("/login");
+        sessions.Count.ShouldBe(0);
+        (await client.GetAsync("/", Ct)).StatusCode.ShouldBe(HttpStatusCode.Redirect);
+    }
+
     [Fact]
     public async Task Logout_WithoutAntiforgeryToken_IsRejected()
     {

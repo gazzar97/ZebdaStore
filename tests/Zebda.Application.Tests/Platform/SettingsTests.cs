@@ -27,6 +27,7 @@ public sealed class SettingsTests
         (await settings.GetDeliveryAsync(TestContext.Current.CancellationToken)).ShouldBe(new DeliverySettings(2500, 50_000, 15_000));
         (await settings.GetDiscountCapAsync(TestContext.Current.CancellationToken)).ShouldBe(new DiscountCapSettings(3000));
         (await settings.GetOtpAsync(TestContext.Current.CancellationToken)).ShouldBe(OtpDefaults);
+        (await settings.GetRewardsAsync(TestContext.Current.CancellationToken)).ShouldBe(new RewardsSettings(90));
     }
 
     [Fact]
@@ -38,11 +39,14 @@ public sealed class SettingsTests
             .Returns(new StoredSetting("""{"maxPercentBp":0}""", 6, Changed));
         _store.GetAsync(SettingKeys.Otp, Arg.Any<CancellationToken>())
             .Returns(new StoredSetting("""{"ttlSeconds":120,"maxAttempts":3,"resendSeconds":30,"maxPerHour":20}""", 7, Changed));
+        _store.GetAsync(SettingKeys.Rewards, Arg.Any<CancellationToken>())
+            .Returns(new StoredSetting("""{"defaultExpiryDays":30}""", 8, Changed));
         var settings = new AppSettings(_store, _otpDefaults);
 
         (await settings.GetDeliveryAsync(TestContext.Current.CancellationToken)).ShouldBe(new DeliverySettings(1000, 40_000, 0));
         (await settings.GetDiscountCapAsync(TestContext.Current.CancellationToken)).ShouldBe(new DiscountCapSettings(0));
         (await settings.GetOtpAsync(TestContext.Current.CancellationToken)).ShouldBe(new OtpSettings(120, 3, 30, 20));
+        (await settings.GetRewardsAsync(TestContext.Current.CancellationToken)).ShouldBe(new RewardsSettings(30));
     }
 
     [Fact]
@@ -56,6 +60,7 @@ public sealed class SettingsTests
         response.Delivery.ShouldBe(new DeliverySettingsResponse(2500, 50_000, 15_000, "0", null));
         response.DiscountCap.ShouldBe(new DiscountCapSettingsResponse(2500, "42", Changed.UtcDateTime));
         response.Otp.ShouldBe(new OtpSettingsResponse(300, 5, 60, 5, "0", null));
+        response.Rewards.ShouldBe(new RewardsSettingsResponse(90, "0", null));
     }
 
     [Fact]
@@ -100,6 +105,28 @@ public sealed class SettingsTests
         cap.Value.Value.MaxPercentBp.ShouldBe(2000);
         otp.Value.Value.ShouldBe(new OtpSettingsResponse(120, 3, 30, 3, "3", Changed.UtcDateTime));
     }
+
+    [Fact]
+    public async Task UpdateRewards_SavesTheDays_AndALostRaceIsPreconditionFailed()
+    {
+        var handler = new UpdateRewardsSettingsHandler(_store, _actor);
+        _store.SaveAsync(SettingKeys.Rewards, """{"defaultExpiryDays":30}""", 4, Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(new StoredSetting("{}", 9, Changed));
+
+        var saved = await handler.HandleAsync(new UpdateSettingCommand<RewardsSettingsRequest>(4, new RewardsSettingsRequest(30)), TestContext.Current.CancellationToken);
+        var lost = await handler.HandleAsync(new UpdateSettingCommand<RewardsSettingsRequest>(3, new RewardsSettingsRequest(30)), TestContext.Current.CancellationToken);
+
+        saved.Value.Value.ShouldBe(new RewardsSettingsResponse(30, "9", Changed.UtcDateTime));
+        lost.Error.ShouldBe(SettingResponses.PreconditionFailed);
+    }
+
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(3650, true)]
+    [InlineData(0, false)]
+    [InlineData(3651, false)]
+    public void RewardsValidator_Range(int days, bool valid) =>
+        new RewardsSettingsRequestValidator().Validate(new RewardsSettingsRequest(days)).IsValid.ShouldBe(valid);
 
     [Theory]
     [InlineData(0, 0, 0, true)]

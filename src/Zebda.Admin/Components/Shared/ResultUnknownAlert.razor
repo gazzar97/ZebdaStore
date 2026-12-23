@@ -1,0 +1,6 @@
+@* Shown while an IdempotentSubmission does not know its result. *@
+<MudAlert Severity="Severity.Warning" Dense="true" Class="mt-2 result-unknown">@Text</MudAlert>
+
+@code {
+    public const string Text = "لم نتأكد هل تم التنفيذ أم لا. «إعادة المحاولة» لا تكرر العملية. إذا أغلقت، راجع آخر الحركات قبل أي تعديل جديد.";
+}

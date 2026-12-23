@@ -9,6 +9,7 @@ using Zebda.Api.Endpoints.Notifications;
 using Zebda.Api.Endpoints.Ordering;
 using Zebda.Api.Endpoints.Platform;
 using Zebda.Api.Endpoints.Pricing;
+using Zebda.Api.Endpoints.Rewards;
 
 namespace Zebda.Api.Endpoints;
 
@@ -47,6 +48,7 @@ public static class EndpointMappings
         api.MapAddressEndpoints();
         api.MapDeviceEndpoints();
         api.MapNotificationEndpoints();
+        api.MapRewardEndpoints();
         api.MapAdminAuthEndpoints();
         api.MapAdminUserEndpoints();
         api.MapAdminRoleEndpoints();
@@ -63,6 +65,7 @@ public static class EndpointMappings
         api.MapAdminOrderEndpoints();
         api.MapAdminCustomerEndpoints();
         api.MapAdminCustomerOrderEndpoints();
+        api.MapAdminRewardEndpoints();
         api.MapAdminSettingsEndpoints();
 
         foreach (var contributor in app.Services.GetServices<IApiEndpointsContributor>())

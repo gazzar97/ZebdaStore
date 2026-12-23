@@ -442,6 +442,10 @@ namespace Zebda.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("delta");
 
+                    b.Property<Guid?>("IdempotencyKey")
+                        .HasColumnType("uuid")
+                        .HasColumnName("idempotency_key");
+
                     b.Property<string>("Note")
                         .HasColumnType("text")
                         .HasColumnName("note");
@@ -465,6 +469,11 @@ namespace Zebda.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_stock_movements");
+
+                    b.HasIndex("IdempotencyKey")
+                        .IsUnique()
+                        .HasDatabaseName("ux_stock_movements_idempotency_key")
+                        .HasFilter("idempotency_key IS NOT NULL");
 
                     b.HasIndex("VariantId", "CreatedAt")
                         .IsDescending(false, true)
@@ -1692,6 +1701,173 @@ namespace Zebda.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Zebda.Domain.Rewards.RewardAccount", b =>
+                {
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("customer_id");
+
+                    b.Property<long>("Available")
+                        .HasColumnType("bigint")
+                        .HasColumnName("available");
+
+                    b.Property<long>("Pending")
+                        .HasColumnType("bigint")
+                        .HasColumnName("pending");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("CustomerId")
+                        .HasName("pk_reward_balances");
+
+                    b.ToTable("reward_balances", "rewards", t =>
+                        {
+                            t.HasCheckConstraint("ck_reward_balances_pending", "pending >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Zebda.Domain.Rewards.RewardLedgerEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<long>("Amount")
+                        .HasColumnType("bigint")
+                        .HasColumnName("amount");
+
+                    b.Property<DateTimeOffset?>("AvailableAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("available_at");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedByAdminId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_admin_id");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("customer_id");
+
+                    b.Property<string>("EntryType")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("entry_type");
+
+                    b.Property<DateTimeOffset?>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<Guid?>("OriginEntryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("origin_entry_id");
+
+                    b.Property<string>("Reason")
+                        .HasColumnType("text")
+                        .HasColumnName("reason");
+
+                    b.Property<long?>("RemainingAmount")
+                        .HasColumnType("bigint")
+                        .HasColumnName("remaining_amount");
+
+                    b.Property<Guid>("SourceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_id");
+
+                    b.Property<string>("SourceType")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("source_type");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("state");
+
+                    b.HasKey("Id")
+                        .HasName("pk_reward_ledger");
+
+                    b.HasIndex("ExpiresAt")
+                        .HasDatabaseName("ix_reward_ledger_open_lots_expiry")
+                        .HasFilter("remaining_amount > 0");
+
+                    b.HasIndex("OriginEntryId")
+                        .HasDatabaseName("ix_reward_ledger_origin")
+                        .HasFilter("origin_entry_id IS NOT NULL");
+
+                    b.HasIndex("CustomerId", "ExpiresAt")
+                        .HasDatabaseName("ix_reward_ledger_open_lots")
+                        .HasFilter("remaining_amount > 0");
+
+                    b.HasIndex("SourceId", "OriginEntryId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_reward_ledger_restored")
+                        .HasFilter("entry_type = 'SpendReversed'");
+
+                    b.HasIndex("CustomerId", "CreatedAt", "Id")
+                        .IsDescending(false, true, true)
+                        .HasDatabaseName("ix_reward_ledger_customer_id_created_at_id");
+
+                    b.HasIndex("SourceType", "SourceId", "EntryType")
+                        .IsUnique()
+                        .HasDatabaseName("ux_reward_ledger_source")
+                        .HasFilter("entry_type IN ('Earned', 'Spent', 'Reversed', 'Adjustment')");
+
+                    b.ToTable("reward_ledger", "rewards", t =>
+                        {
+                            t.HasCheckConstraint("ck_reward_ledger_adjustment", "entry_type <> 'Adjustment' OR (source_type = 'Admin' AND created_by_admin_id IS NOT NULL AND (remaining_amount IS NOT NULL) = (amount > 0) AND (expires_at IS NOT NULL) = (amount > 0))");
+
+                            t.HasCheckConstraint("ck_reward_ledger_amount", "(entry_type IN ('Earned', 'SpendReversed') AND amount > 0) OR (entry_type IN ('Spent', 'Expired') AND amount < 0) OR (entry_type = 'Reversed' AND amount <= 0) OR (entry_type = 'Adjustment' AND amount <> 0)");
+
+                            t.HasCheckConstraint("ck_reward_ledger_entry_type", "entry_type IN ('Earned', 'Spent', 'SpendReversed', 'Reversed', 'Expired', 'Adjustment')");
+
+                            t.HasCheckConstraint("ck_reward_ledger_origin", "(entry_type = 'SpendReversed') = (origin_entry_id IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_reward_ledger_pending", "state <> 'Pending' OR entry_type IN ('Earned', 'Reversed')");
+
+                            t.HasCheckConstraint("ck_reward_ledger_reason", "(entry_type <> 'Adjustment' OR reason IS NOT NULL) AND (reason IS NULL OR char_length(reason) <= 200)");
+
+                            t.HasCheckConstraint("ck_reward_ledger_remaining_amount", "remaining_amount IS NULL OR (remaining_amount >= 0 AND remaining_amount <= amount)");
+
+                            t.HasCheckConstraint("ck_reward_ledger_restored_lot", "entry_type <> 'SpendReversed' OR remaining_amount IS NOT NULL");
+
+                            t.HasCheckConstraint("ck_reward_ledger_source_type", "source_type IN ('CampaignReward', 'Order', 'Admin', 'LedgerEntry')");
+
+                            t.HasCheckConstraint("ck_reward_ledger_state", "state IN ('Pending', 'Available')");
+                        });
+                });
+
+            modelBuilder.Entity("Zebda.Domain.Rewards.RewardSpendAllocation", b =>
+                {
+                    b.Property<Guid>("SpendEntryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("spend_entry_id");
+
+                    b.Property<Guid>("LotEntryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("lot_entry_id");
+
+                    b.Property<long>("Amount")
+                        .HasColumnType("bigint")
+                        .HasColumnName("amount");
+
+                    b.HasKey("SpendEntryId", "LotEntryId")
+                        .HasName("pk_reward_spend_allocations");
+
+                    b.HasIndex("LotEntryId")
+                        .HasDatabaseName("ix_reward_spend_allocations_lot_entry_id");
+
+                    b.ToTable("reward_spend_allocations", "rewards", t =>
+                        {
+                            t.HasCheckConstraint("ck_reward_spend_allocations_amount", "amount > 0");
+                        });
+                });
+
             modelBuilder.Entity("Zebda.Infrastructure.Platform.AuditLog", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1806,6 +1982,10 @@ namespace Zebda.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("last_error");
 
+                    b.Property<DateTimeOffset?>("NextAttemptAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("next_attempt_at");
+
                     b.Property<DateTimeOffset>("OccurredAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("occurred_at");
@@ -1864,7 +2044,7 @@ namespace Zebda.Infrastructure.Persistence.Migrations
 
                     b.ToTable("app_settings", "platform", t =>
                         {
-                            t.HasCheckConstraint("ck_app_settings_key", "key IN ('delivery', 'discountCap', 'otp')");
+                            t.HasCheckConstraint("ck_app_settings_key", "key IN ('delivery', 'discountCap', 'otp', 'rewards')");
                         });
                 });
 
@@ -2055,6 +2235,32 @@ namespace Zebda.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_promo_code_redemptions_promo_codes_promo_code_id");
+                });
+
+            modelBuilder.Entity("Zebda.Domain.Rewards.RewardLedgerEntry", b =>
+                {
+                    b.HasOne("Zebda.Domain.Rewards.RewardLedgerEntry", null)
+                        .WithMany()
+                        .HasForeignKey("OriginEntryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_reward_ledger_reward_ledger_origin_entry_id");
+                });
+
+            modelBuilder.Entity("Zebda.Domain.Rewards.RewardSpendAllocation", b =>
+                {
+                    b.HasOne("Zebda.Domain.Rewards.RewardLedgerEntry", null)
+                        .WithMany()
+                        .HasForeignKey("LotEntryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_reward_spend_allocations_reward_ledger_lot_entry_id");
+
+                    b.HasOne("Zebda.Domain.Rewards.RewardLedgerEntry", null)
+                        .WithMany()
+                        .HasForeignKey("SpendEntryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_reward_spend_allocations_reward_ledger_spend_entry_id");
                 });
 
             modelBuilder.Entity("Zebda.Domain.Cart.Cart", b =>

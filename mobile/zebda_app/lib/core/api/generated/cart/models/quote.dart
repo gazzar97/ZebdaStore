@@ -49,6 +49,14 @@ class const Quote({
   @JsonKey(
     required: true,
     disallowNullValue: true,
+    fromJson: Quote._read_creditAvailable,
+    toJson: Quote._write_creditAvailable,
+  )
+  required final int creditAvailable,
+
+  @JsonKey(
+    required: true,
+    disallowNullValue: true,
     fromJson: Quote._read_deliveryFee,
     toJson: Quote._write_deliveryFee,
   )
@@ -107,6 +115,7 @@ class const Quote({
     "discounts",
     "discountTotal",
     "creditApplied",
+    "creditAvailable",
     "deliveryFee",
     "freeDeliveryThreshold",
     "freeDeliveryRemaining",
@@ -125,6 +134,8 @@ class const Quote({
   static Object? _write_discountTotal(int value) => value;
   static int _read_creditApplied(Object? value) => _readJsonInteger(value);
   static Object? _write_creditApplied(int value) => value;
+  static int _read_creditAvailable(Object? value) => _readJsonInteger(value);
+  static Object? _write_creditAvailable(int value) => value;
   static int _read_deliveryFee(Object? value) => _readJsonInteger(value);
   static Object? _write_deliveryFee(int value) => value;
   static int _read_freeDeliveryThreshold(Object? value) =>

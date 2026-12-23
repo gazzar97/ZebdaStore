@@ -11,12 +11,28 @@ public sealed record ApiProblem(string Code, string Title, int Status, IReadOnly
 
 public static class ProblemDetailsExtensions
 {
-    /// <summary>Parses the Problem Details body of a failed call; <c>false</c> when the body isn't one.</summary>
+    /// <summary>
+    /// Reads the Problem Details of a failed call; <c>false</c> when there are none. For the documented error statuses the client has
+    /// already parsed the body and leaves <see cref="ZebdaApiException.Response"/> empty; for other statuses only that text exists.
+    /// </summary>
     public static bool TryGetProblem(this ZebdaApiException exception, out ApiProblem problem)
     {
         ArgumentNullException.ThrowIfNull(exception);
 
         problem = null!;
+        switch (exception)
+        {
+            case ZebdaApiException<HttpValidationProblemDetails> { Result: { Code: { } typedCode, Title: { } typedTitle } typed }:
+                problem = new ApiProblem(typedCode, typedTitle, typed.Status ?? exception.StatusCode, ToErrors(typed.Errors));
+                return true;
+            case ZebdaApiException<ProblemDetails> { Result: { Code: { } typedCode, Title: { } typedTitle } typed }:
+                problem = new ApiProblem(typedCode, typedTitle, typed.Status ?? exception.StatusCode, ToErrors(null));
+                return true;
+            case ZebdaApiException<CheckoutProblem> { Result: { Code: { } typedCode, Title: { } typedTitle } typed }:
+                problem = new ApiProblem(typedCode, typedTitle, typed.Status ?? exception.StatusCode, ToErrors(null));
+                return true;
+        }
+
         if (string.IsNullOrWhiteSpace(exception.Response))
         {
             return false;
@@ -53,4 +69,7 @@ public static class ProblemDetailsExtensions
             return false;
         }
     }
+
+    private static Dictionary<string, string[]> ToErrors(IDictionary<string, ICollection<string>>? errors) =>
+        errors?.ToDictionary(e => e.Key, e => e.Value.ToArray(), StringComparer.Ordinal) ?? [];
 }

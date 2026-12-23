@@ -5,6 +5,7 @@ using Zebda.Application.Identity.Contracts;
 using Zebda.Application.Ordering.Abstractions;
 using Zebda.Application.Ordering.Contracts;
 using Zebda.Application.Pricing.Contracts;
+using Zebda.Application.Rewards.Contracts;
 using Zebda.Domain.Common;
 using Zebda.Domain.Ordering;
 using CatalogStockLine = Zebda.Application.Catalog.Contracts.OrderStockLine;
@@ -14,8 +15,8 @@ namespace Zebda.Application.Ordering.Checkout;
 /// <summary>
 /// <c>POST /orders</c> (06 §2.5, D-050): one transaction owned by Ordering, locks in the order of 05 §4 rule 9 —
 /// customer (Identity) → cart (Cart, priced through the quote path) → checks in the 06 §1.1 order → stock per variant
-/// ascending (Catalog) → promo-code redemption (Pricing) → order number, order, cart cleared, <c>OrderPlaced</c> →
-/// commit. Any failure rolls everything back; a <b>Q</b> error then carries the fresh quote (no lock) in <c>quote</c>.
+/// ascending (Catalog) → promo-code redemption (Pricing) → reward credit (Rewards) → order number, order, cart cleared,
+/// <c>OrderPlaced</c> → commit. Any failure rolls everything back; a <b>Q</b> error then carries the fresh quote (no lock) in <c>quote</c>.
 /// </summary>
 internal sealed class PlaceOrderHandler(
     IUnitOfWork unitOfWork,
@@ -23,6 +24,7 @@ internal sealed class PlaceOrderHandler(
     ICartCheckout cartCheckout,
     IOrderStock orderStock,
     IPromoCodeRedemptions redemptions,
+    IRewardLedger rewards,
     IOrderNumberGenerator orderNumbers,
     IOrderRepository orders,
     IOutbox outbox,
@@ -95,6 +97,14 @@ internal sealed class PlaceOrderHandler(
             && !await redemptions.TryRedeemAsync(promoCodeId, customerId, orderId, pricing.PromoCodeAmount, now, cancellationToken))
         {
             return CheckoutErrors.PromoLimitReached;
+        }
+
+        // Before orders.Add: the ledger saves everything the DbContext tracks, and the order must be inserted by the save
+        // below, inside the unique-key catch. Refused = the credit was reversed or expired after pricing.
+        if (quote.CreditApplied > 0
+            && !await rewards.TrySpendAsync(customerId, orderId, quote.CreditApplied, cancellationToken))
+        {
+            return CheckoutErrors.PriceChanged;
         }
 
         var order = Order.Place(new OrderPlacement(

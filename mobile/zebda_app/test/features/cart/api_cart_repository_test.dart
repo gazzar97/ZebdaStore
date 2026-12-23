@@ -80,6 +80,7 @@ Map<String, Object?> _quote({
   ],
   'discountTotal': 1216,
   'creditApplied': 0,
+  'creditAvailable': 3000,
   'deliveryFee': 2500,
   'freeDeliveryThreshold': 50000,
   'freeDeliveryRemaining': 44816,
@@ -88,8 +89,8 @@ Map<String, Object?> _quote({
   'meetsMinimumOrder': false,
   'canCheckout': false,
   'promoCode': promoCode,
-  // D-040: unknown (e.g. P5) properties are ignored.
-  'creditAvailable': 3000,
+  // D-040: unknown properties are ignored.
+  'futureField': {'x': 1},
 };
 
 void main() {

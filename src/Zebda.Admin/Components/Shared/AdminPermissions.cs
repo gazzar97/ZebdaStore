@@ -18,6 +18,7 @@ public static class AdminPermissions
     public const string CustomersRead = "customers.read";
     public const string CustomersPii = "customers.pii";
     public const string CustomersManage = "customers.manage";
+    public const string RewardsAdjust = "rewards.adjust";
     public const string SettingsRead = "settings.read";
     public const string SettingsWrite = "settings.write";
 

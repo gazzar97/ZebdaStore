@@ -102,7 +102,7 @@ public class CartPricingSchemaTests(ZebdaApiFactory factory)
     [InlineData("INSERT INTO pricing.promotions VALUES ('{0}', 'x', 'Cart', ARRAY[]::uuid[], 'Percent', 100, NULL, NULL, now(), now() - interval '1 day', 0, false, 'Draft', '{1}', now(), now())")]
     [InlineData("INSERT INTO pricing.promotions VALUES ('{0}', 'x', 'Cart', ARRAY[]::uuid[], 'Percent', 100, NULL, NULL, now(), NULL, 0, false, 'Live', '{1}', now(), now())")]
     [InlineData("INSERT INTO pricing.promotions VALUES ('{0}', 'x', 'Cart', ARRAY[]::uuid[], 'Percent', 0, NULL, NULL, now(), NULL, 0, false, 'Draft', '{1}', now(), now())")]
-    [InlineData("INSERT INTO platform.app_settings VALUES ('rewards', '{{}}', '{1}', now())")]
+    [InlineData("INSERT INTO platform.app_settings VALUES ('orders', '{{}}', '{1}', now())")]
     public async Task Checks_RejectInvalidRows(string sqlFormat)
     {
         var sql = string.Format(System.Globalization.CultureInfo.InvariantCulture, sqlFormat, Guid.CreateVersion7(), Guid.CreateVersion7());

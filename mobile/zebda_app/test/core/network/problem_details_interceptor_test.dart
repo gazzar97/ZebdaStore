@@ -492,6 +492,7 @@ const _quoteJson = {
   'discounts': <Object>[],
   'discountTotal': 0,
   'creditApplied': 0,
+  'creditAvailable': 0,
   'deliveryFee': 684,
   'freeDeliveryThreshold': 50000,
   'freeDeliveryRemaining': 43000,

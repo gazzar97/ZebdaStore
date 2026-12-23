@@ -11,7 +11,8 @@ import 'exports.dart'
         NotificationsClient,
         OrdersClient,
         PlatformClient,
-        ProfileClient;
+        ProfileClient,
+        RewardsClient;
 
 export 'exports.dart';
 
@@ -36,4 +37,5 @@ final class ZebdaApiClient {
   late final clients.OrdersClient orders = clients.OrdersClient(_client);
   late final clients.PlatformClient platform = clients.PlatformClient(_client);
   late final clients.ProfileClient profile = clients.ProfileClient(_client);
+  late final clients.RewardsClient rewards = clients.RewardsClient(_client);
 }

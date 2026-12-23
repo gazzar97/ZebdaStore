@@ -38,6 +38,7 @@ public class CartQuoteTests(ZebdaApiFactory factory)
         quote.GetProperty("lines").GetArrayLength().ShouldBe(0);
         quote.Long("subtotal").ShouldBe(0);
         quote.Long("discountTotal").ShouldBe(0);
+        quote.Long("creditAvailable").ShouldBe(0);
         quote.Long("deliveryFee").ShouldBe(0);
         quote.Long("total").ShouldBe(0);
         quote.GetProperty("meetsMinimumOrder").GetBoolean().ShouldBeFalse();

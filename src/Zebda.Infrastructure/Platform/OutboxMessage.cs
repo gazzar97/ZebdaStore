@@ -18,4 +18,7 @@ public sealed class OutboxMessage
     public int Attempts { get; set; }
 
     public string? LastError { get; set; }
+
+    /// <summary>Earliest time of the next try after a failure; null = due now (or, past the last attempt, never).</summary>
+    public DateTimeOffset? NextAttemptAt { get; set; }
 }

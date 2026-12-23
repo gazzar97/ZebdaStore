@@ -45,6 +45,7 @@ internal static class OrderingTestData
             empty ? [] : applied,
             empty ? 0 : discountTotal,
             creditApplied,
+            creditApplied + 1_000,
             empty ? 0 : DeliveryFee,
             50_000,
             50_000 - Subtotal,

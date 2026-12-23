@@ -2,6 +2,8 @@
 
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import 'me_rewards.dart';
+
 part 'me_response.freezed.dart';
 part 'me_response.g.dart';
 
@@ -26,6 +28,9 @@ class const MeResponse({
   @JsonKey(required: true, disallowNullValue: true)
   required final bool passwordSet,
 
+  @JsonKey(required: true, disallowNullValue: true)
+  required final MeRewards rewards,
+
   @JsonKey(
     required: true,
     disallowNullValue: true,
@@ -48,6 +53,7 @@ class const MeResponse({
     "email",
     "profileComplete",
     "passwordSet",
+    "rewards",
     "createdAt",
   };
 

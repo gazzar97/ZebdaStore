@@ -79,7 +79,7 @@ public sealed class CatalogDialogTests : ComponentTestBase
     }
 
     [Fact]
-    public void StockDialog_SendsOneIdempotencyKey_PerDialog()
+    public void StockDialog_AfterNoAnswer_LocksTheFields_AndRepeatsWithTheSameKey()
     {
         var variant = CatalogFakes.Variant(stock: 7);
         var keys = new List<Guid>();
@@ -91,13 +91,81 @@ public sealed class CatalogDialogTests : ComponentTestBase
 
         host.Find(".field-delta input").Change("24");
         host.Find(".save-adjustment").Click();
-        host.WaitForAssertion(() => keys.Count.ShouldBe(1));
-        host.Find(".save-adjustment").Click();
+        host.WaitForAssertion(() => host.FindAll(".retry-adjustment").Count.ShouldBe(1));
+        host.FindAll(".save-adjustment").ShouldBeEmpty();
+        host.FindAll(".result-unknown").Count.ShouldBe(1);
+        host.Find(".field-delta input").HasAttribute("readonly").ShouldBeTrue();
+        host.Find(".field-note input").HasAttribute("readonly").ShouldBeTrue();
+        host.FindComponent<MudSelect<StockMovementReason>>().Instance.ReadOnly.ShouldBeTrue();
+        host.Find(".retry-adjustment").Click();
 
         host.WaitForAssertion(() => keys.Count.ShouldBe(2));
         keys.Distinct().Count().ShouldBe(1);
         keys[0].ShouldNotBe(Guid.Empty);
         Api.Received(2).AdminAdjustStockAsync(variant.Id, keys[0], Arg.Is<StockAdjustmentRequest>(r => r.Delta == 24 && r.Reason == StockMovementReason.Restock), Arg.Any<CancellationToken>());
+    }
+
+    /// <summary>P5 A4b rule 7: the answer is stored for the key, so the corrected request needs another one.</summary>
+    [Theory]
+    [InlineData(409, "catalog.stock_negative", null)]
+    [InlineData(400, "common.validation_failed", "{\"delta\":[\"الكمية غير صحيحة\"]}")]
+    public void StockDialog_AfterADefiniteAnswer_TheCorrectedRequestHasANewKey(int status, string code, string? errors)
+    {
+        var variant = CatalogFakes.Variant(stock: 7);
+        var sent = new List<(Guid Key, int Delta)>();
+        Api.AdminAdjustStockAsync(variant.Id, Arg.Any<Guid>(), Arg.Any<StockAdjustmentRequest>(), Arg.Any<CancellationToken>()).Returns(call =>
+        {
+            sent.Add((call.ArgAt<Guid>(1), call.Arg<StockAdjustmentRequest>().Delta));
+            return sent.Count == 1
+                ? throw FakeApi.Problem(status, code, "عنوان", errors)
+                : Task.FromResult(new StockAdjustmentResponse { VariantId = variant.Id, StockQty = 0, Movement = new StockMovementResponse() });
+        });
+        var host = Open(new DialogParameters<StockAdjustmentDialog> { { d => d.Variant, variant } }, ".stock-adjustment-dialog .field-delta input");
+        host.Find(".field-delta input").Change("-8");
+        host.Find(".save-adjustment").Click();
+        host.WaitForAssertion(() => TextOf(host).ShouldContain(errors is null ? "عنوان" : "الكمية غير صحيحة"));
+        host.FindAll(".retry-adjustment").ShouldBeEmpty();
+
+        host.Find(".field-delta input").Change("-7");
+        host.Find(".save-adjustment").Click();
+
+        host.WaitForAssertion(() => sent.Select(s => s.Delta).ShouldBe([-8, -7]));
+        sent[0].Key.ShouldNotBe(sent[1].Key);
+    }
+
+    /// <summary>Closed, not cancelled: the product page reloads the stock.</summary>
+    [Fact]
+    public async Task StockDialog_ClosedAfterAnUnknownResult_IsNotACancel()
+    {
+        var variant = CatalogFakes.Variant(stock: 7);
+        Api.AdminAdjustStockAsync(variant.Id, Arg.Any<Guid>(), Arg.Any<StockAdjustmentRequest>(), Arg.Any<CancellationToken>())
+            .ThrowsAsync(FakeApi.Problem(500, "common.unexpected", "عنوان"));
+        var host = RenderWithProviders<DialogOpener>();
+        var dialogs = (IDialogService)Services.GetService(typeof(IDialogService))!;
+        var dialog = await host.InvokeAsync(() => dialogs.ShowAsync<StockAdjustmentDialog>("حوار", new DialogParameters<StockAdjustmentDialog> { { d => d.Variant, variant } }));
+        host.WaitForAssertion(() => host.FindAll(".field-delta input").Count.ShouldBe(1));
+        host.Find(".field-delta input").Change("5");
+        host.Find(".save-adjustment").Click();
+        host.WaitForAssertion(() => host.FindAll(".close-unknown").Count.ShouldBe(1));
+
+        host.Find(".close-unknown").Click();
+
+        (await dialog.Result)!.Canceled.ShouldBeFalse();
+    }
+
+    /// <summary>P5 A5: a field the dialog does not have must not swallow the error.</summary>
+    [Fact]
+    public void StockDialog_ErrorOnAnUnknownField_ShowsTheApiTitle()
+    {
+        var variant = CatalogFakes.Variant(stock: 7);
+        Api.AdminAdjustStockAsync(variant.Id, Arg.Any<Guid>(), Arg.Any<StockAdjustmentRequest>(), Arg.Any<CancellationToken>())
+            .ThrowsAsync(FakeApi.Problem(400, "common.validation_failed", "البيانات المُرسلة غير صحيحة", "{\"other\":[\"x\"]}"));
+        var host = Open(new DialogParameters<StockAdjustmentDialog> { { d => d.Variant, variant } }, ".stock-adjustment-dialog .field-delta input");
+
+        host.Find(".field-delta input").Change("5");
+        host.Find(".save-adjustment").Click();
+
+        host.WaitForAssertion(() => System.Net.WebUtility.HtmlDecode(host.Find(".adjustment-error").TextContent).ShouldContain("البيانات المُرسلة غير صحيحة"));
     }
 
     [Fact]

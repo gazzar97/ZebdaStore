@@ -15,6 +15,12 @@ public sealed record DiscountCapSettings(int MaxPercentBp)
 /// <summary>Setting <c>otp</c>; its default is the <c>Identity:Otp</c> configuration.</summary>
 public sealed record OtpSettings(int TtlSeconds, int MaxAttempts, int ResendSeconds, int MaxPerHour);
 
+/// <summary>Setting <c>rewards</c>: after how many days credit added by an admin expires (D-065). Applies to later additions only.</summary>
+public sealed record RewardsSettings(int DefaultExpiryDays)
+{
+    public static RewardsSettings Default { get; } = new(90);
+}
+
 /// <summary>
 /// Effective application settings of <c>platform.app_settings</c> (D-046): the stored row, or the default when there
 /// is none. No cache — one primary-key read per call.
@@ -26,6 +32,8 @@ public interface IAppSettings
     Task<DiscountCapSettings> GetDiscountCapAsync(CancellationToken cancellationToken);
 
     Task<OtpSettings> GetOtpAsync(CancellationToken cancellationToken);
+
+    Task<RewardsSettings> GetRewardsAsync(CancellationToken cancellationToken);
 }
 
 /// <summary>Supplies the default <c>otp</c> setting (implemented by Identity from its <c>Identity:Otp</c> options).</summary>

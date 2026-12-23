@@ -384,37 +384,106 @@ public class VariantHandlerTests : CatalogHandlerTestBase
         (await active.HandleAsync(new SetVariantActiveCommand(Guid.NewGuid(), false), CancellationToken.None)).Error.ShouldBe(CatalogErrors.NotFound);
     }
 
+    private static readonly Guid Key = Guid.CreateVersion7();
+
+    private Task<Result<StockAdjustmentResponse>> AdjustAsync(Guid variantId, int delta, StockMovementReason reason = StockMovementReason.Restock, CancellationTokenSource? request = null) =>
+        new AdjustStockHandler(UnitOfWork, _ledger, _directory, Actor)
+            .HandleAsync(new AdjustStockCommand(variantId, Key, new StockAdjustmentRequest(delta, reason)), request?.Token ?? CancellationToken.None);
+
+    private StockMovement Movement(Guid variantId, int delta, int stockAfter, StockMovementReason reason = StockMovementReason.Restock) =>
+        StockMovement.ForAdjustment(variantId, delta, reason, null, AdminId, stockAfter, Time.GetUtcNow(), Key);
+
     [Fact]
     public async Task AdjustStock_NegativeVsMissing_AndAdminName()
     {
         var variantId = Guid.NewGuid();
-        var handler = new AdjustStockHandler(UnitOfWork, _ledger, Variants, _directory, Actor);
-
-        (await handler.HandleAsync(new AdjustStockCommand(variantId, new StockAdjustmentRequest(-1, StockMovementReason.Restock)), CancellationToken.None))
-            .Error.FieldErrors!.Keys.ShouldBe(["delta"]);
+        (await AdjustAsync(variantId, -1)).Error.FieldErrors!.Keys.ShouldBe(["delta"]);
         await UnitOfWork.DidNotReceive().BeginTransactionAsync(Arg.Any<CancellationToken>());
 
-        (await handler.HandleAsync(new AdjustStockCommand(variantId, new StockAdjustmentRequest(-100, StockMovementReason.Damaged)), CancellationToken.None))
-            .Error.ShouldBe(CatalogErrors.NotFound);
-        Variants.GetStockAsync(variantId, Arg.Any<CancellationToken>()).Returns(50);
-        (await handler.HandleAsync(new AdjustStockCommand(variantId, new StockAdjustmentRequest(-100, StockMovementReason.Damaged)), CancellationToken.None))
-            .Error.ShouldBe(CatalogErrors.StockNegative);
-        (await handler.HandleAsync(new AdjustStockCommand(variantId, new StockAdjustmentRequest(StockAdjustmentRules.MaxAbsDelta, StockMovementReason.Restock)), CancellationToken.None))
-            .Error.FieldErrors!["delta"].ShouldBe([StockAdjustmentRules.MaxStockMessage]);
+        (await AdjustAsync(variantId, -100, StockMovementReason.Damaged)).Error.ShouldBe(CatalogErrors.NotFound);
+        _ledger.LockAsync(variantId, Arg.Any<CancellationToken>()).Returns(50);
+        (await AdjustAsync(variantId, -100, StockMovementReason.Damaged)).Error.ShouldBe(CatalogErrors.StockNegative);
+        (await AdjustAsync(variantId, StockAdjustmentRules.MaxAbsDelta)).Error.FieldErrors!["delta"].ShouldBe([StockAdjustmentRules.MaxStockMessage]);
         await Transaction.DidNotReceive().CommitAsync(Arg.Any<CancellationToken>());
 
-        var movement = StockMovement.ForAdjustment(variantId, 24, StockMovementReason.Restock, null, AdminId, 31, Time.GetUtcNow());
-        _ledger.TryAdjustAsync(variantId, 24, StockMovementReason.Restock, null, AdminId, Arg.Any<CancellationToken>()).Returns(movement);
+        _ledger.TryAdjustAsync(variantId, 24, StockMovementReason.Restock, null, AdminId, Key, Arg.Any<CancellationToken>()).Returns(Movement(variantId, 24, 31));
         _directory.GetByIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, AdminUserSummary> { [AdminId] = new(AdminId, "a@zebda.test", "مدير المخزن") });
 
-        var result = await handler.HandleAsync(new AdjustStockCommand(variantId, new StockAdjustmentRequest(24, StockMovementReason.Restock)), CancellationToken.None);
+        var result = await AdjustAsync(variantId, 24);
 
         result.IsSuccess.ShouldBeTrue();
         result.Value.StockQty.ShouldBe(31);
         result.Value.Movement.AdminFullName.ShouldBe("مدير المخزن");
         result.Value.Movement.Delta.ShouldBe(24);
         await Transaction.Received(1).CommitAsync(Arg.Any<CancellationToken>());
+    }
+
+    /// <summary>P5 A4b rule 7 and A5: the key is read under the lock, nothing follows the commit, and a client that goes away cannot interrupt it.</summary>
+    [Fact]
+    public async Task AdjustStock_LocksThenReadsTheKey_AndCommitsLast_WhereItCannotBeCancelled()
+    {
+        var variantId = Guid.NewGuid();
+        using var request = new CancellationTokenSource();
+        _ledger.LockAsync(variantId, Arg.Any<CancellationToken>()).Returns(7);
+        _ledger.TryAdjustAsync(variantId, 24, StockMovementReason.Restock, null, AdminId, Key, Arg.Any<CancellationToken>()).Returns(Movement(variantId, 24, 31));
+
+        await AdjustAsync(variantId, 24, request: request);
+
+        Received.InOrder(() =>
+        {
+            _directory.GetByIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), request.Token);
+            UnitOfWork.BeginTransactionAsync(request.Token);
+            _ledger.LockAsync(variantId, request.Token);
+            _ledger.FindByKeyAsync(Key, request.Token);
+            _ledger.TryAdjustAsync(variantId, 24, StockMovementReason.Restock, null, AdminId, Key, request.Token);
+            Transaction.CommitAsync(CancellationToken.None);
+        });
+        await Transaction.Received(1).CommitAsync(Arg.Any<CancellationToken>());
+        await _directory.Received(1).GetByIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());
+    }
+
+    /// <summary>P5 A5: with 2 left, repeating the −5 that was applied to 7 is not "not enough stock".</summary>
+    [Fact]
+    public async Task AdjustStock_AnAppliedKey_GivesItsMovementAgain_OrIsRefused_WithoutTouchingTheStock()
+    {
+        var variantId = Guid.NewGuid();
+        _ledger.LockAsync(variantId, Arg.Any<CancellationToken>()).Returns(2);
+        var applied = Movement(variantId, -5, 2, StockMovementReason.Damaged);
+        _ledger.FindByKeyAsync(Key, Arg.Any<CancellationToken>()).Returns(applied);
+
+        var repeat = await AdjustAsync(variantId, -5, StockMovementReason.Damaged);
+        var other = await AdjustAsync(variantId, -6, StockMovementReason.Damaged);
+
+        (repeat.Value.StockQty, repeat.Value.Movement.Id).ShouldBe((2, applied.Id));
+        other.Error.ShouldBe(CatalogErrors.IdempotencyKeyReused);
+        await _ledger.DidNotReceiveWithAnyArgs().TryAdjustAsync(default, default, default, default, default, default, Arg.Any<CancellationToken>());
+        await Transaction.DidNotReceive().CommitAsync(Arg.Any<CancellationToken>());
+    }
+
+    /// <summary>P5 A5: only the key's index means "key reused"; any other database error stays an error.</summary>
+    [Theory]
+    [InlineData("ux_stock_movements_idempotency_key", true)]
+    [InlineData("ux_stock_movements_order_variant_reason", false)]
+    [InlineData(null, false)]
+    public async Task AdjustStock_OnlyTheKeyIndex_MeansKeyReused(string? constraint, bool mapped)
+    {
+        var variantId = Guid.NewGuid();
+        _ledger.LockAsync(variantId, Arg.Any<CancellationToken>()).Returns(7);
+        _ledger.TryAdjustAsync(default, default, default, default, default, default, Arg.Any<CancellationToken>())
+            .ThrowsAsyncForAnyArgs(new ConstraintViolationException(ConstraintViolationKind.Unique, constraint, new InvalidOperationException()));
+
+        if (mapped)
+        {
+            (await AdjustAsync(variantId, 24)).Error.ShouldBe(CatalogErrors.IdempotencyKeyReused);
+        }
+        else
+        {
+            await Should.ThrowAsync<ConstraintViolationException>(() => AdjustAsync(variantId, 24));
+        }
+
+        await Transaction.DidNotReceive().CommitAsync(Arg.Any<CancellationToken>());
+        await Transaction.Received(1).DisposeAsync();
     }
 
     [Fact]
