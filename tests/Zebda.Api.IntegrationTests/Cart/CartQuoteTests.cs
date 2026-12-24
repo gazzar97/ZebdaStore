@@ -291,5 +291,8 @@ public class CartQuoteTests(ZebdaApiFactory factory)
     private sealed class AlwaysHasOrders : ICustomerOrderHistory
     {
         public Task<bool> HasNonCancelledOrderAsync(Guid customerId, CancellationToken cancellationToken) => Task.FromResult(true);
+
+        public Task<IReadOnlySet<Guid>> GetCustomersWithDeliveredOrderAsync(IReadOnlyCollection<Guid> customerIds, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlySet<Guid>>(customerIds.ToHashSet());
     }
 }

@@ -51,7 +51,7 @@ public sealed class Cart : Entity
                 return CartErrors.LineLimitReached;
             }
 
-            _items.Add(new CartItem(Id, variantId, quantity, now));
+            _items.Add(new CartItem(Id, variantId, quantity, now, now));
             UpdatedAt = now;
         }
         else if (item.Quantity != quantity)
@@ -61,6 +61,32 @@ public sealed class Cart : Entity
         }
 
         return Result.Success();
+    }
+
+    /// <summary>
+    /// Adds a line that was in the cart before (a closed group order gives it back): quantities are added up to
+    /// <see cref="MaxQuantity"/>, a new line keeps <paramref name="addedAt"/>. <see cref="MaxLines"/> does not apply, so nothing is lost.
+    /// </summary>
+    public void Merge(Guid variantId, int quantity, DateTimeOffset addedAt, DateTimeOffset now)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(quantity, MinQuantity);
+
+        var item = Find(variantId);
+        var merged = Math.Min(MaxQuantity, (item?.Quantity ?? 0) + quantity);
+        if (item is null)
+        {
+            _items.Add(new CartItem(Id, variantId, merged, addedAt, now));
+        }
+        else if (item.Quantity == merged)
+        {
+            return;
+        }
+        else
+        {
+            item.SetQuantity(merged, now);
+        }
+
+        UpdatedAt = now;
     }
 
     /// <returns><c>true</c> when the line existed.</returns>
@@ -94,12 +120,12 @@ public sealed class Cart : Entity
 /// <summary>A cart line (<c>cart.cart_items</c>, PK cart id + variant id).</summary>
 public sealed class CartItem
 {
-    internal CartItem(Guid cartId, Guid variantId, int quantity, DateTimeOffset now)
+    internal CartItem(Guid cartId, Guid variantId, int quantity, DateTimeOffset addedAt, DateTimeOffset now)
     {
         CartId = cartId;
         VariantId = variantId;
         Quantity = quantity;
-        AddedAt = now;
+        AddedAt = addedAt;
         UpdatedAt = now;
     }
 

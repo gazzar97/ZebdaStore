@@ -15,10 +15,12 @@ public sealed record GroupEvaluationInput(
     int WebJoinsFromOneIp,
     FraudLimits Limits);
 
+/// <param name="IsAccountInactive">The account is blocked or being deleted (D-074).</param>
 /// <param name="RewardedGroupsInPeriod">Rewarded groups of this organiser in the last <c>periodDays</c>.</param>
 /// <param name="DeviceHash"><c>null</c> = unknown.</param>
-public sealed record OrganiserFacts(bool IsBlocked, int RewardedGroupsInPeriod, string? DeviceHash);
+public sealed record OrganiserFacts(bool IsAccountInactive, int RewardedGroupsInPeriod, string? DeviceHash);
 
+/// <param name="IsAccountInactive">The account is blocked or being deleted (D-074).</param>
 /// <param name="HasDeliveredOrder">Ever paid for a delivered order, also when it was returned later.</param>
 /// <param name="CountedBefore">Counted in an earlier checked-out group of any campaign.</param>
 /// <param name="TimesRewardedWithOrganiser">Rewarded groups of this campaign with the same two people, whoever organised them (D-067).</param>
@@ -27,7 +29,7 @@ public sealed record OrganiserFacts(bool IsBlocked, int RewardedGroupsInPeriod, 
 public sealed record MemberFacts(
     Guid MemberId,
     DateTimeOffset JoinedAt,
-    bool IsBlocked,
+    bool IsAccountInactive,
     bool HasDeliveredOrder,
     bool CountedBefore,
     int TimesRewardedWithOrganiser,

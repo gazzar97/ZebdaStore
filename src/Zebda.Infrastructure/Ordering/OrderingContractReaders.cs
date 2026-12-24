@@ -5,11 +5,27 @@ using Zebda.Infrastructure.Persistence;
 
 namespace Zebda.Infrastructure.Ordering;
 
-/// <summary>Real <see cref="ICustomerOrderHistory"/> (replaces the P3 stub): any order as payer except <c>Cancelled</c>.</summary>
+/// <summary>Real <see cref="ICustomerOrderHistory"/> (replaces the P3 stub): reads the orders themselves.</summary>
 internal sealed class CustomerOrderHistory(ZebdaDbContext dbContext) : ICustomerOrderHistory
 {
     public Task<bool> HasNonCancelledOrderAsync(Guid customerId, CancellationToken cancellationToken) =>
         dbContext.Orders.AnyAsync(o => o.CustomerId == customerId && o.Status != OrderStatus.Cancelled, cancellationToken);
+
+    public async Task<IReadOnlySet<Guid>> GetCustomersWithDeliveredOrderAsync(IReadOnlyCollection<Guid> customerIds, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(customerIds);
+        if (customerIds.Count == 0)
+        {
+            return new HashSet<Guid>();
+        }
+
+        var ids = customerIds.Distinct().ToList();
+        return await dbContext.Orders
+            .Where(o => ids.Contains(o.CustomerId) && o.DeliveredAt != null)
+            .Select(o => o.CustomerId)
+            .Distinct()
+            .ToHashSetAsync(cancellationToken);
+    }
 }
 
 /// <summary><see cref="IOrderReferences"/>: order number and customer name snapshot per order id.</summary>

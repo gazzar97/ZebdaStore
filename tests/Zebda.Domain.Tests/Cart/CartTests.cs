@@ -50,6 +50,42 @@ public class CartTests
         cart.Items.Count.ShouldBe(50);
     }
 
+    [Theory]
+    [InlineData(null, 3, 3)]
+    [InlineData(2, 3, 5)]
+    [InlineData(998, 1, 999)]
+    [InlineData(998, 2, 999)]
+    [InlineData(999, 999, 999)]
+    public void Merge_AddsQuantities_UpTo999(int? inCart, int returned, int expected)
+    {
+        var cart = NewCart();
+        var variant = Guid.CreateVersion7();
+        if (inCart is { } quantity)
+        {
+            cart.SetQuantity(variant, quantity, Now).IsSuccess.ShouldBeTrue();
+        }
+
+        cart.Merge(variant, returned, Now.AddDays(-1), Now.AddMinutes(1));
+
+        var item = cart.Items.ShouldHaveSingleItem();
+        (item.CartId, item.Quantity, item.AddedAt).ShouldBe((cart.Id, expected, inCart is null ? Now.AddDays(-1) : Now));
+        var changed = expected != inCart ? Now.AddMinutes(1) : Now;
+        (item.UpdatedAt, cart.UpdatedAt).ShouldBe((changed, changed));
+    }
+
+    [Fact]
+    public void Merge_MayPassTheLineLimit_ButNeedsAQuantity()
+    {
+        var cart = NewCart();
+        for (var i = 0; i < 51; i++)
+        {
+            cart.Merge(Guid.CreateVersion7(), 1, Now, Now);
+        }
+
+        cart.Items.Count.ShouldBe(51);
+        Should.Throw<ArgumentOutOfRangeException>(() => cart.Merge(Guid.CreateVersion7(), 0, Now, Now));
+    }
+
     [Fact]
     public void Items_AreInCartOrder()
     {

@@ -606,6 +606,383 @@ namespace Zebda.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Zebda.Domain.Gamification.Groups.CampaignReward", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<long>("Amount")
+                        .HasColumnType("bigint")
+                        .HasColumnName("amount");
+
+                    b.Property<Guid>("BeneficiaryCustomerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("beneficiary_customer_id");
+
+                    b.Property<string>("BeneficiaryRole")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("beneficiary_role");
+
+                    b.Property<Guid>("CampaignId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("campaign_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("GroupOrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("group_order_id");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("order_id");
+
+                    b.Property<string>("RewardKind")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("reward_kind");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.Property<int>("TierReached")
+                        .HasColumnType("integer")
+                        .HasColumnName("tier_reached");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_campaign_rewards");
+
+                    b.HasIndex("OrderId")
+                        .HasDatabaseName("ix_campaign_rewards_order_id");
+
+                    b.HasIndex("CampaignId", "Status")
+                        .HasDatabaseName("ix_campaign_rewards_campaign_id_status");
+
+                    b.HasIndex("GroupOrderId", "BeneficiaryCustomerId", "BeneficiaryRole")
+                        .IsUnique()
+                        .HasDatabaseName("ux_campaign_rewards_group_beneficiary");
+
+                    b.ToTable("campaign_rewards", "gamification", t =>
+                        {
+                            t.HasCheckConstraint("ck_campaign_rewards_amount", "amount > 0");
+
+                            t.HasCheckConstraint("ck_campaign_rewards_beneficiary_role", "beneficiary_role IN ('Organiser', 'Invitee')");
+
+                            t.HasCheckConstraint("ck_campaign_rewards_reward_kind", "reward_kind IN ('InstantPercent', 'InstantFixed', 'Credit')");
+
+                            t.HasCheckConstraint("ck_campaign_rewards_status", "status IN ('Applied', 'Pending', 'Granted', 'Reversed', 'Void')");
+
+                            t.HasCheckConstraint("ck_campaign_rewards_tier_reached", "tier_reached >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Zebda.Domain.Gamification.Groups.GamificationEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("CampaignId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("campaign_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CustomerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("customer_id");
+
+                    b.Property<string>("Data")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("data");
+
+                    b.Property<Guid?>("GroupOrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("group_order_id");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("type");
+
+                    b.HasKey("Id")
+                        .HasName("pk_gamification_events");
+
+                    b.HasIndex("CampaignId", "CreatedAt")
+                        .HasDatabaseName("ix_gamification_events_campaign_id_created_at");
+
+                    b.ToTable("gamification_events", "gamification", t =>
+                        {
+                            t.HasCheckConstraint("ck_gamification_events_type", "type IN ('GroupCreated', 'MemberJoined', 'MemberLeft', 'MemberRemoved', 'ItemsChanged', 'CheckedOut', 'ExpiringSoon', 'TierReached', 'Expired', 'Cancelled', 'RewardApplied', 'RewardGranted', 'RewardReversed', 'FraudSignal')");
+                        });
+                });
+
+            modelBuilder.Entity("Zebda.Domain.Gamification.Groups.GroupOrder", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CampaignId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("campaign_id");
+
+                    b.Property<string>("CloseReason")
+                        .HasColumnType("text")
+                        .HasColumnName("close_reason");
+
+                    b.Property<DateTimeOffset?>("ClosedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("closed_at");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<DateTimeOffset?>("ExpiringNotifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expiring_notified_at");
+
+                    b.Property<string>("FlagReason")
+                        .HasColumnType("text")
+                        .HasColumnName("flag_reason");
+
+                    b.Property<bool>("FlaggedSuspicious")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("flagged_suspicious");
+
+                    b.Property<string>("InviteCode")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("invite_code");
+
+                    b.Property<DateTimeOffset?>("ItemsChangedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("items_changed_at");
+
+                    b.Property<DateTimeOffset?>("ItemsNotifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("items_notified_at");
+
+                    b.Property<Guid?>("OrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("order_id");
+
+                    b.Property<Guid>("OrganiserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("organiser_id");
+
+                    b.Property<int?>("QualifyingMembersAtCheckout")
+                        .HasColumnType("integer")
+                        .HasColumnName("qualifying_members_at_checkout");
+
+                    b.Property<string>("RulesSnapshot")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("rules_snapshot");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.Property<string>("TemplateItems")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("template_items");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_group_orders");
+
+                    b.HasIndex("CampaignId")
+                        .HasDatabaseName("ix_group_orders_campaign_id");
+
+                    b.HasIndex("InviteCode")
+                        .IsUnique()
+                        .HasDatabaseName("ux_group_orders_invite_code");
+
+                    b.HasIndex("OrderId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_group_orders_order_id")
+                        .HasFilter("order_id IS NOT NULL");
+
+                    b.HasIndex("OrganiserId", "CampaignId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_group_orders_open_organiser_campaign")
+                        .HasFilter("status = 'Open'");
+
+                    b.HasIndex("OrganiserId", "CreatedAt")
+                        .HasDatabaseName("ix_group_orders_organiser_id_created_at");
+
+                    b.HasIndex("Status", "ExpiresAt")
+                        .HasDatabaseName("ix_group_orders_status_expires_at");
+
+                    b.ToTable("group_orders", "gamification", t =>
+                        {
+                            t.HasCheckConstraint("ck_group_orders_closed_at", "(status = 'Open') = (closed_at IS NULL)");
+
+                            t.HasCheckConstraint("ck_group_orders_expires_at", "expires_at > created_at");
+
+                            t.HasCheckConstraint("ck_group_orders_order_id", "(status = 'CheckedOut') = (order_id IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_group_orders_status", "status IN ('Open', 'CheckedOut', 'Expired', 'Cancelled')");
+                        });
+                });
+
+            modelBuilder.Entity("Zebda.Domain.Gamification.Groups.GroupOrderItem", b =>
+                {
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("member_id");
+
+                    b.Property<Guid>("VariantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("variant_id");
+
+                    b.Property<DateTimeOffset>("AddedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("added_at");
+
+                    b.Property<Guid>("GroupOrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("group_order_id");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("integer")
+                        .HasColumnName("quantity");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("MemberId", "VariantId")
+                        .HasName("pk_group_order_items");
+
+                    b.HasIndex("GroupOrderId")
+                        .HasDatabaseName("ix_group_order_items_group_order_id");
+
+                    b.ToTable("group_order_items", "gamification", t =>
+                        {
+                            t.HasCheckConstraint("ck_group_order_items_quantity", "quantity BETWEEN 1 AND 999");
+                        });
+                });
+
+            modelBuilder.Entity("Zebda.Domain.Gamification.Groups.GroupOrderMember", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("customer_id");
+
+                    b.Property<string>("DisqualificationReason")
+                        .HasColumnType("text")
+                        .HasColumnName("disqualification_reason");
+
+                    b.Property<Guid>("GroupOrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("group_order_id");
+
+                    b.Property<bool>("IsNewCustomerAtJoin")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_new_customer_at_join");
+
+                    b.Property<string>("JoinDeviceHash")
+                        .HasColumnType("text")
+                        .HasColumnName("join_device_hash");
+
+                    b.Property<string>("JoinIp")
+                        .HasColumnType("text")
+                        .HasColumnName("join_ip");
+
+                    b.Property<DateTimeOffset>("JoinedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("joined_at");
+
+                    b.Property<string>("JoinedVia")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("joined_via");
+
+                    b.Property<DateTimeOffset?>("LeftAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("left_at");
+
+                    b.Property<string>("QualificationStatus")
+                        .HasColumnType("text")
+                        .HasColumnName("qualification_status");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("role");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id")
+                        .HasName("pk_group_order_members");
+
+                    b.HasIndex("CustomerId", "Status")
+                        .HasDatabaseName("ix_group_order_members_customer_id_status");
+
+                    b.HasIndex("GroupOrderId", "CustomerId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_group_order_members_group_customer");
+
+                    b.HasIndex("JoinIp", "JoinedAt")
+                        .HasDatabaseName("ix_group_order_members_join_ip_joined_at");
+
+                    b.ToTable("group_order_members", "gamification", t =>
+                        {
+                            t.HasCheckConstraint("ck_group_order_members_disqualification_reason", "disqualification_reason IN ('AccountInactive', 'HasDeliveredOrder', 'CountedBefore', 'PairLimitReached', 'DeviceSharedWithOrganiser', 'TooManyAccountsOnDevice', 'TemplateUnavailable', 'ParticipationNotMet', 'DeviceSharedWithMember')");
+
+                            t.HasCheckConstraint("ck_group_order_members_joined_via", "joined_via IN ('App', 'Web')");
+
+                            t.HasCheckConstraint("ck_group_order_members_left_at", "(status = 'Active') = (left_at IS NULL)");
+
+                            t.HasCheckConstraint("ck_group_order_members_qualification_status", "qualification_status IN ('Qualified', 'NotQualified')");
+
+                            t.HasCheckConstraint("ck_group_order_members_reason_set", "(qualification_status IS NOT DISTINCT FROM 'NotQualified') = (disqualification_reason IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_group_order_members_role", "role IN ('Organiser', 'Member')");
+
+                            t.HasCheckConstraint("ck_group_order_members_status", "status IN ('Active', 'Left', 'Removed')");
+                        });
+                });
+
             modelBuilder.Entity("Zebda.Domain.Identity.AdminRefreshToken", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2244,6 +2621,59 @@ namespace Zebda.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_stock_movements_product_variants_variant_id");
                 });
 
+            modelBuilder.Entity("Zebda.Domain.Gamification.Groups.CampaignReward", b =>
+                {
+                    b.HasOne("Zebda.Domain.Gamification.Campaigns.Campaign", null)
+                        .WithMany()
+                        .HasForeignKey("CampaignId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_campaign_rewards_campaigns_campaign_id");
+
+                    b.HasOne("Zebda.Domain.Gamification.Groups.GroupOrder", null)
+                        .WithMany()
+                        .HasForeignKey("GroupOrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_campaign_rewards_group_orders_group_order_id");
+                });
+
+            modelBuilder.Entity("Zebda.Domain.Gamification.Groups.GroupOrder", b =>
+                {
+                    b.HasOne("Zebda.Domain.Gamification.Campaigns.Campaign", null)
+                        .WithMany()
+                        .HasForeignKey("CampaignId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_group_orders_campaigns_campaign_id");
+                });
+
+            modelBuilder.Entity("Zebda.Domain.Gamification.Groups.GroupOrderItem", b =>
+                {
+                    b.HasOne("Zebda.Domain.Gamification.Groups.GroupOrder", null)
+                        .WithMany("Items")
+                        .HasForeignKey("GroupOrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_group_order_items_group_orders_group_order_id");
+
+                    b.HasOne("Zebda.Domain.Gamification.Groups.GroupOrderMember", null)
+                        .WithMany()
+                        .HasForeignKey("MemberId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_group_order_items_group_order_members_member_id");
+                });
+
+            modelBuilder.Entity("Zebda.Domain.Gamification.Groups.GroupOrderMember", b =>
+                {
+                    b.HasOne("Zebda.Domain.Gamification.Groups.GroupOrder", null)
+                        .WithMany("Members")
+                        .HasForeignKey("GroupOrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_group_order_members_group_orders_group_order_id");
+                });
+
             modelBuilder.Entity("Zebda.Domain.Identity.AdminRefreshToken", b =>
                 {
                     b.HasOne("Zebda.Domain.Identity.AdminUser", null)
@@ -2385,6 +2815,13 @@ namespace Zebda.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Zebda.Domain.Catalog.Product", b =>
                 {
                     b.Navigation("Images");
+                });
+
+            modelBuilder.Entity("Zebda.Domain.Gamification.Groups.GroupOrder", b =>
+                {
+                    b.Navigation("Items");
+
+                    b.Navigation("Members");
                 });
 
             modelBuilder.Entity("Zebda.Domain.Identity.AdminRole", b =>

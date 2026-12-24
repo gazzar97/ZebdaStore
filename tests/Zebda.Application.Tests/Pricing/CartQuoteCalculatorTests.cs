@@ -350,6 +350,17 @@ public sealed class CartQuoteCalculatorTests
         ByPosition(await PriceAsync(Reward(positions: [1]), Line(0), Line(1), Line(2))).ShouldBe([(1, 1_000L)]);
     }
 
+    /// <summary>B2b verdict: an empty choice is «no line», not «all lines» as <c>null</c> is.</summary>
+    [Fact]
+    public async Task GroupReward_WithAnEmptyChoice_GivesNoDiscount()
+    {
+        var priced = await PriceAsync(Reward(positions: []), Line(0, 10_000, 1), Line(1, 5_000, 1), Line(2, 15_000, 1));
+
+        priced.Quote.Discounts.ShouldBeEmpty();
+        priced.LineDiscounts.ShouldBeEmpty();
+        priced.Quote.Total.ShouldBe(32_500);
+    }
+
     [Fact]
     public void GroupRewardValueType_HasTheNamesOfDiscountType() =>
         Enum.GetNames<GroupRewardValueType>().ShouldBe(Enum.GetNames<DiscountType>());

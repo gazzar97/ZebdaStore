@@ -127,6 +127,24 @@ public sealed class ZebdaApiFactory : WebApplicationFactory<Program>, IAsyncLife
         await command.ExecuteNonQueryAsync();
     }
 
+    /// <summary>Until that many statements like <paramref name="statement"/> (<c>%</c> = any text) wait for a lock; no other test runs at the same time.</summary>
+    public async Task WaitForLockWaitersAsync(int count, string statement)
+    {
+        for (var attempt = 0; attempt < 200; attempt++)
+        {
+            var waiting = (await QueryAsync(
+                $"SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND query LIKE '%{statement}%' AND pid <> pg_backend_pid()", r => r.GetInt64(0))).Single();
+            if (waiting >= count)
+            {
+                return;
+            }
+
+            await Task.Delay(50, TestContext.Current.CancellationToken);
+        }
+
+        throw new TimeoutException($"{count} statement(s) waiting for a lock were expected.");
+    }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Development");

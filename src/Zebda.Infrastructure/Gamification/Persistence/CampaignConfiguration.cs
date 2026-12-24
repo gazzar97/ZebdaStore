@@ -14,8 +14,8 @@ internal sealed class CampaignConfiguration : IEntityTypeConfiguration<Campaign>
     {
         builder.ToTable("campaigns", Schemas.Gamification, table =>
         {
-            table.HasCheckConstraint("ck_campaigns_type", In<CampaignType>("type"));
-            table.HasCheckConstraint("ck_campaigns_status", In<CampaignStatus>("status"));
+            table.HasCheckConstraint("ck_campaigns_type", GamificationChecks.In<CampaignType>("type"));
+            table.HasCheckConstraint("ck_campaigns_status", GamificationChecks.In<CampaignStatus>("status"));
             table.HasCheckConstraint("ck_campaigns_window", "starts_at < ends_at");
             table.HasCheckConstraint("ck_campaigns_priority", "priority BETWEEN 0 AND 1000");
             table.HasCheckConstraint("ck_campaigns_budget_limit", "budget_limit > 0");
@@ -42,10 +42,6 @@ internal sealed class CampaignConfiguration : IEntityTypeConfiguration<Campaign>
         builder.HasIndex(c => c.Status);
         builder.MapXmin();
     }
-
-    private static string In<TEnum>(string column)
-        where TEnum : struct, Enum =>
-        $"{column} IN ({string.Join(", ", Enum.GetNames<TEnum>().Select(v => $"'{v}'"))})";
 }
 
 /// <summary>

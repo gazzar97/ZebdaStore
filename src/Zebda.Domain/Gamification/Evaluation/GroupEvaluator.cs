@@ -46,7 +46,7 @@ public static class GroupEvaluator
     }
 
     private static NoRewardReason? NoReward(GroupEvaluationInput input) =>
-        input.Organiser.IsBlocked ? NoRewardReason.OrganiserBlocked
+        input.Organiser.IsAccountInactive ? NoRewardReason.OrganiserInactive
         : input.Organiser.RewardedGroupsInPeriod >= input.Rules.Eligibility.MaxRewardedGroupsPerOrganiser ? NoRewardReason.OrganiserLimitReached
         : null;
 
@@ -87,9 +87,9 @@ public static class GroupEvaluator
 
     private static DisqualificationReason? Account(EligibilityRules rules, MemberFacts member)
     {
-        if (member.IsBlocked)
+        if (member.IsAccountInactive)
         {
-            return DisqualificationReason.CustomerBlocked;
+            return DisqualificationReason.AccountInactive;
         }
 
         if (rules.Invitees == InviteeEligibility.NewCustomersOnly)

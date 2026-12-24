@@ -62,7 +62,7 @@ public sealed class GroupRewardInQuoteTests
         MemberFacts Member(Guid id, int joined, string device) => new(
             id,
             Now.AddMinutes(joined),
-            IsBlocked: false,
+            IsAccountInactive: false,
             HasDeliveredOrder: false,
             CountedBefore: false,
             TimesRewardedWithOrganiser: 0,
@@ -72,7 +72,7 @@ public sealed class GroupRewardInQuoteTests
 
         return new GroupOrderCampaignType().Evaluate(new GroupEvaluationInput(
             rules,
-            new OrganiserFacts(IsBlocked: false, RewardedGroupsInPeriod: 0, "phone-a"),
+            new OrganiserFacts(IsAccountInactive: false, RewardedGroupsInPeriod: 0, "phone-a"),
             [Member(B, 1, "phone-b"), Member(C, 2, "phone-c"), Member(D, 3, "phone-a")],
             [],
             WebJoinsFromOneIp: 0,

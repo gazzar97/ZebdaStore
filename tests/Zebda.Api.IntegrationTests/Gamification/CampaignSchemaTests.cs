@@ -29,7 +29,7 @@ public class CampaignSchemaTests(ZebdaApiFactory factory)
         await migrator.MigrateAsync(cancellationToken: Ct);
         await ShouldBeCurrentAsync();
         await migrator.MigrateAsync(Previous, Ct);
-        (await db.Database.GetPendingMigrationsAsync(Ct)).Single().ShouldEndWith("_AddCampaigns");
+        (await db.Database.GetPendingMigrationsAsync(Ct)).First().ShouldEndWith("_AddCampaigns");
         (await db.Database.SqlQuery<int>($"SELECT count(*)::int AS \"Value\" FROM pg_tables WHERE schemaname = 'gamification'").SingleAsync(Ct)).ShouldBe(0);
         await migrator.MigrateAsync(cancellationToken: Ct);
         await ShouldBeCurrentAsync();
@@ -37,7 +37,7 @@ public class CampaignSchemaTests(ZebdaApiFactory factory)
         async Task ShouldBeCurrentAsync()
         {
             (await db.Database.GetPendingMigrationsAsync(Ct)).ShouldBeEmpty();
-            (await db.Database.GetAppliedMigrationsAsync(Ct)).Count().ShouldBe(13);
+            (await db.Database.GetAppliedMigrationsAsync(Ct)).Count().ShouldBe(14);
             db.Database.HasPendingModelChanges().ShouldBeFalse();
             (await db.Campaigns.CountAsync(Ct)).ShouldBe(0);
         }
@@ -61,7 +61,7 @@ public class CampaignSchemaTests(ZebdaApiFactory factory)
             ],
             ignoreOrder: true);
 
-        (await factory.QueryAsync("SELECT indexname FROM pg_indexes WHERE schemaname = 'gamification'", r => r.GetString(0)))
+        (await factory.QueryAsync("SELECT indexname FROM pg_indexes WHERE schemaname = 'gamification' AND tablename = 'campaigns'", r => r.GetString(0)))
             .ShouldBe(["pk_campaigns", "ix_campaigns_status"], ignoreOrder: true);
     }
 

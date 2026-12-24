@@ -11,6 +11,8 @@ internal static class GamificationInfrastructure
     {
         services.AddScoped<ICampaignRepository, CampaignRepository>();
         services.AddScoped<ICampaignAdminReader, CampaignAdminReader>();
+        services.AddScoped<IGroupOrderRepository, GroupOrderRepository>();
+        services.AddScoped<IGamificationEventLog, GamificationEventLog>();
         return services;
     }
 }

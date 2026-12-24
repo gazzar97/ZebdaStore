@@ -34,6 +34,7 @@ public class PersistenceModelTests
             [
                 "OtpChallenge.CodeHash", "RefreshToken.TokenHash", "AdminRefreshToken.TokenHash", "AdminUser.PasswordHash",
                 "AdminUser.TotpSecretEncrypted", "CustomerDevice.DeviceIdHash", "IdempotencyRecord.RequestHash", "Customer.PasswordHash",
+                "GroupOrderMember.JoinDeviceHash",
             ],
             ignoreOrder: true);
 

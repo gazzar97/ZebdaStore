@@ -32,7 +32,8 @@ public class DatabaseSchemaTests(ZebdaApiFactory factory)
                 "ordering.orders", "ordering.order_items", "ordering.order_discounts", "ordering.order_status_history",
                 "notifications.notifications",
                 "rewards.reward_ledger", "rewards.reward_spend_allocations", "rewards.reward_balances",
-                "gamification.campaigns",
+                "gamification.campaigns", "gamification.group_orders", "gamification.group_order_members", "gamification.group_order_items",
+                "gamification.campaign_rewards", "gamification.gamification_events",
             ],
             ignoreOrder: true);
 
@@ -153,7 +154,7 @@ public class DatabaseSchemaTests(ZebdaApiFactory factory)
     {
         var migrations = await factory.QueryAsync("SELECT migration_id FROM platform.__ef_migrations_history", r => r.GetString(0));
 
-        migrations.Count.ShouldBe(13);
+        migrations.Count.ShouldBe(14);
         migrations.ShouldContain(m => m.EndsWith("_InitialPlatform", StringComparison.Ordinal));
         migrations.ShouldContain(m => m.EndsWith("_AddIdentity", StringComparison.Ordinal));
         migrations.ShouldContain(m => m.EndsWith("_AddCatalog", StringComparison.Ordinal));
@@ -167,5 +168,6 @@ public class DatabaseSchemaTests(ZebdaApiFactory factory)
         migrations.ShouldContain(m => m.EndsWith("_AddRewardAdjustments", StringComparison.Ordinal));
         migrations.ShouldContain(m => m.EndsWith("_AddStockAdjustmentKey", StringComparison.Ordinal));
         migrations.ShouldContain(m => m.EndsWith("_AddCampaigns", StringComparison.Ordinal));
+        migrations.ShouldContain(m => m.EndsWith("_AddGroupOrders", StringComparison.Ordinal));
     }
 }

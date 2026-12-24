@@ -57,21 +57,8 @@ internal sealed class SetCartItemHandler(
         return Result.Success();
     }
 
-    /// <summary>The checks of an added or increased line, in 06 §2.4 order; <c>null</c> when allowed.</summary>
-    internal static Error? CheckIncrease(int quantity, CatalogVariantSnapshot snapshot)
-    {
-        if (!snapshot.IsOrderable)
-        {
-            return CartErrors.ItemUnavailable;
-        }
-
-        if (snapshot.MaxPerOrder is { } max && quantity > max)
-        {
-            return CartErrors.MaxPerOrderExceeded;
-        }
-
-        return quantity > snapshot.StockQty ? CartErrors.ItemOutOfStock : null;
-    }
+    /// <summary><see cref="OrderLineEvaluator.Check"/>: a cart has every variant once, so its line is the total.</summary>
+    internal static Error? CheckIncrease(int quantity, CatalogVariantSnapshot snapshot) => OrderLineEvaluator.Check(quantity, snapshot);
 }
 
 /// <summary><c>DELETE /cart/items/{variantId}</c>: idempotent.</summary>

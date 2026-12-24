@@ -202,6 +202,27 @@ public class PricingEngineRuleTests
         Discounts(Run(Input([Line(4, 15_000), Line(1, 10_000), Line(2, 5_000)], group: Group(DiscountType.Fixed, 300) with { OnlyPositions = [0, 1, 2] })))
             .ShouldBe(["GroupReward 300: 1=200 2=100"]);
 
+    /// <summary>B2b verdict: 1.5 rounds up once for the whole reward, not per line and not down.</summary>
+    [Fact]
+    public void GroupReward_IsRoundedOnceForAllLines() =>
+        Discounts(Run(Input([Line(0, 10), Line(1, 10), Line(2, 10)], group: Group(DiscountType.Percent, 500)))).ShouldBe(["GroupReward 2: 0=1 1=1"]); // the third line gets 0
+
+    /// <summary>B2b verdict: the reward is calculated on what the promotion and then the code have left.</summary>
+    [Theory]
+    [InlineData(null, "0=405 1=203 2=607", 1_215, 6_915, 25_585)]
+    [InlineData(new[] { 0, 1 }, "0=405 1=203", 608, 6_308, 26_192)] // 607.5 rounds up
+    public void GroupReward_AfterThePromotionAndTheCode(int[]? positions, string rewardLines, long reward, long discountTotal, long total)
+    {
+        var group = Group(DiscountType.Percent, 500) with { OnlyPositions = positions };
+
+        var result = Run(Input(SmallGroupLines(), [CartPromotion(1000)], Code(DiscountType.Percent, 1000), group: group));
+
+        result.Discounts.Select(d => $"{d.Source} {d.Amount}: {string.Join(' ', d.LineAmounts.OrderBy(l => l.Key).Select(l => $"{l.Key}={l.Value}"))}").ShouldBe(
+            ["Promotion 3000: 0=1000 1=500 2=1500", "PromoCode 2700: 0=900 1=450 2=1350", $"GroupReward {reward}: {rewardLines}"]);
+        result.DiscountTotal.ShouldBe(discountTotal);
+        result.Total.ShouldBe(total);
+    }
+
     [Fact]
     public void Ties_PreferTheLargerPromotionsAmount()
     {

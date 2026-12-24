@@ -31,7 +31,7 @@ internal static class EvaluationTestData
     public static MemberFacts Friend(Guid id, long subtotal = 15_000) => new(
         id,
         CampaignTestData.Now.AddMinutes(id.ToByteArray()[^1]),
-        IsBlocked: false,
+        IsAccountInactive: false,
         HasDeliveredOrder: false,
         CountedBefore: false,
         TimesRewardedWithOrganiser: 0,
@@ -42,7 +42,7 @@ internal static class EvaluationTestData
     public static IReadOnlyList<MemberFacts> Friends(int count) => [.. Enumerable.Range(1, count).Select(i => Friend(Id(i)))];
 
     public static GroupEvaluationInput Group(params IReadOnlyList<MemberFacts> members) =>
-        new(CampaignTestData.Example(), new OrganiserFacts(IsBlocked: false, RewardedGroupsInPeriod: 0, OrganiserPhone), members, [], WebJoinsFromOneIp: 0, FraudLimits.Default);
+        new(CampaignTestData.Example(), new OrganiserFacts(IsAccountInactive: false, RewardedGroupsInPeriod: 0, OrganiserPhone), members, [], WebJoinsFromOneIp: 0, FraudLimits.Default);
 
     public static GroupEvaluationInput WithRules(this GroupEvaluationInput input, Func<CampaignRules, CampaignRules> change) => input with { Rules = change(input.Rules) };
 

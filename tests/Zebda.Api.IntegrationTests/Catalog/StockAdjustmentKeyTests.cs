@@ -161,7 +161,7 @@ public sealed class StockAdjustmentKeyTests(ZebdaApiFactory factory) : IAsyncLif
         await using var transaction = await connection.BeginTransactionAsync(Ct);
         await RunAsync(connection, $"SELECT 1 FROM catalog.product_variants WHERE id = '{_variant}' FOR NO KEY UPDATE");
         var calls = Enumerable.Range(0, 2).Select(_ => HandleAsync(host, _variant, -5)).ToList();
-        await WaitForLockWaitersAsync(2, "FOR NO KEY UPDATE");
+        await factory.WaitForLockWaitersAsync(2, "FOR NO KEY UPDATE");
 
         await transaction.CommitAsync(Ct);
         var results = await Task.WhenAll(calls);
@@ -186,7 +186,7 @@ public sealed class StockAdjustmentKeyTests(ZebdaApiFactory factory) : IAsyncLif
             VALUES (gen_random_uuid(), '{other}', 3, 'Restock', 10, now(), '{_key}')
             """);
         var call = HandleAsync(host, _variant, 3);
-        await WaitForLockWaitersAsync(1, "INSERT INTO catalog.stock_movements");
+        await factory.WaitForLockWaitersAsync(1, "INSERT INTO catalog.stock_movements");
 
         await transaction.CommitAsync(Ct);
 
@@ -253,24 +253,6 @@ public sealed class StockAdjustmentKeyTests(ZebdaApiFactory factory) : IAsyncLif
     {
         await using var command = new NpgsqlCommand(sql, connection);
         await command.ExecuteNonQueryAsync(Ct);
-    }
-
-    /// <summary>Until that many statements containing <paramref name="statement"/> wait for a lock; no other test runs at the same time.</summary>
-    private async Task WaitForLockWaitersAsync(int count, string statement)
-    {
-        for (var attempt = 0; attempt < 200; attempt++)
-        {
-            var waiting = (await factory.QueryAsync(
-                $"SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND query LIKE '%{statement}%' AND pid <> pg_backend_pid()", r => r.GetInt64(0))).Single();
-            if (waiting >= count)
-            {
-                return;
-            }
-
-            await Task.Delay(50, Ct);
-        }
-
-        throw new TimeoutException($"{count} statement(s) waiting for a lock were expected.");
     }
 
     private sealed class SomeAdmin : ICurrentActor

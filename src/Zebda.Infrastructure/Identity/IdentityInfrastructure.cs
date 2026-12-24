@@ -48,6 +48,8 @@ internal static class IdentityInfrastructure
         services.AddScoped<IAdminRefreshTokenRepository, AdminRefreshTokenRepository>();
         services.AddScoped<IAdminUserDirectory, AdminUserDirectory>();
         services.AddScoped<ICheckoutCustomerLock, CheckoutCustomerLock>();
+        services.AddScoped<ICustomerLock, CustomerLock>();
+        services.AddScoped<IDeviceSignals, DeviceSignals>();
         services.AddScoped<IPushTokenDirectory, PushTokenDirectory>();
         services.AddScoped<ICustomerDirectory, CustomerDirectory>();
 

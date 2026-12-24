@@ -104,7 +104,7 @@ public class GroupEvaluatorTests
     // Each check alone, in pairs and at its limit.
     private static readonly (DisqualificationReason Reason, Func<MemberFacts, MemberFacts> Fail)[] Checks =
     [
-        (DisqualificationReason.CustomerBlocked, m => m with { IsBlocked = true }),
+        (DisqualificationReason.AccountInactive, m => m with { IsAccountInactive = true }),
         (DisqualificationReason.HasDeliveredOrder, m => m with { HasDeliveredOrder = true }),
         (DisqualificationReason.CountedBefore, m => m with { CountedBefore = true }),
         (DisqualificationReason.PairLimitReached, m => m with { TimesRewardedWithOrganiser = 2 }),
@@ -213,18 +213,18 @@ public class GroupEvaluatorTests
         result.ShouldFlag.ShouldBe(flag);
     }
 
-    /// <summary>A blocked member with a suspicious phone is still worth a look.</summary>
+    /// <summary>A member with an inactive account and a suspicious phone is still worth a look.</summary>
     [Fact]
     public void Signals_AreGivenForMembersWhoAlreadyFailed_InTheOrderOfMembersAndChecks()
     {
         var input = Group(
-            Friend(B) with { IsBlocked = true, DeviceHash = OrganiserPhone, AccountsOnDevice = 4 },
+            Friend(B) with { IsAccountInactive = true, DeviceHash = OrganiserPhone, AccountsOnDevice = 4 },
             Friend(C) with { DeviceHash = SharedPhone },
             Friend(D) with { DeviceHash = SharedPhone });
 
         var result = (input with { WebJoinsFromOneIp = 6 }).Evaluate();
 
-        result.Members().ShouldBe(["B CustomerBlocked", "C counts", "D DeviceSharedWithMember"]);
+        result.Members().ShouldBe(["B AccountInactive", "C counts", "D DeviceSharedWithMember"]);
         result.SignalTexts().ShouldBe(["DeviceSharedWithOrganiser B", "TooManyAccountsOnDevice B", "DeviceSharedWithMember D", "ManyWebJoinsFromOneIp group"]);
     }
 
@@ -352,12 +352,12 @@ public class GroupEvaluatorTests
     [InlineData(false, 2, null)]
     [InlineData(false, 3, NoRewardReason.OrganiserLimitReached)]
     [InlineData(false, 4, NoRewardReason.OrganiserLimitReached)]
-    [InlineData(true, 2, NoRewardReason.OrganiserBlocked)]
-    [InlineData(true, 3, NoRewardReason.OrganiserBlocked)]
-    public void NoReward_LeavesTheMembersAsTheyAre(bool blocked, int groups, NoRewardReason? expected)
+    [InlineData(true, 2, NoRewardReason.OrganiserInactive)]
+    [InlineData(true, 3, NoRewardReason.OrganiserInactive)]
+    public void NoReward_LeavesTheMembersAsTheyAre(bool inactive, int groups, NoRewardReason? expected)
     {
         var input = Group(Friend(B), Friend(C, 8_000), Friend(D) with { AccountsOnDevice = 4 }).FriendsGet(RewardValueType.Fixed, 2_000);
-        var result = input.WithOrganiser(o => o with { IsBlocked = blocked, RewardedGroupsInPeriod = groups }).Evaluate();
+        var result = input.WithOrganiser(o => o with { IsAccountInactive = inactive, RewardedGroupsInPeriod = groups }).Evaluate();
 
         result.NoReward.ShouldBe(expected);
         result.Members().ShouldBe(input.Evaluate().Members());

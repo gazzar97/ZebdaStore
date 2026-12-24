@@ -1,7 +1,9 @@
 using Microsoft.Extensions.DependencyInjection;
 using Zebda.Application.Cart;
 using Zebda.Application.Cart.Contracts;
+using Zebda.Application.Gamification;
 using Zebda.Application.Gamification.Admin;
+using Zebda.Application.Gamification.Groups;
 using Zebda.Application.Identity;
 using Zebda.Application.Identity.Contracts;
 using Zebda.Application.Ordering;
@@ -27,12 +29,19 @@ public static class DependencyInjection
         services.AddScoped<ICartQuoteCalculator, CartQuoteCalculator>();
         services.AddScoped<CartPricer>();
         services.AddScoped<ICartCheckout, CartCheckout>();
+        services.AddScoped<IOrderLineEvaluator, OrderLineEvaluator>();
+        services.AddScoped<ICartTransfer, CartTransfer>();
         services.AddScoped<IAccountDeletionBlocker, OrderDeletionBlocker>();
+        services.AddScoped<IAccountDeletionBlocker, GroupDeletionBlocker>();
         services.AddScoped<IPromotionBadgeProvider, PromotionBadgeProvider>();
         services.AddScoped<IRewardLedger, RewardLedger>();
         services.AddSingleton<IPromoCodeGenerator, Pricing.Admin.PromoCodeGenerator>();
         services.AddSingleton<ICampaignType, GroupOrderCampaignType>();
         services.AddScoped<CampaignChecker>();
+        services.AddSingleton<IInviteCodeGenerator, InviteCodeGenerator>();
+        services.AddScoped<GroupLocker>();
+        services.AddScoped<GroupCloser>();
+        services.AddScoped<JoinFactsReader>();
         return services;
     }
 }

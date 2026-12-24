@@ -35,7 +35,7 @@ public sealed record FraudSignal(FraudSignalType Type, Guid? MemberId);
 /// <summary>In the order of the checks. The names are stored in <c>disqualification_reason</c> (05 §3.6), so they must not change.</summary>
 public enum DisqualificationReason
 {
-    CustomerBlocked,
+    AccountInactive,
     HasDeliveredOrder,
     CountedBefore,
     PairLimitReached,
@@ -48,7 +48,7 @@ public enum DisqualificationReason
 
 public enum NoRewardReason
 {
-    OrganiserBlocked,
+    OrganiserInactive,
     OrganiserLimitReached,
 }
 

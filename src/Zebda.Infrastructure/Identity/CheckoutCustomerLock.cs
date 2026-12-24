@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using Zebda.Application.Identity.Contracts;
-using Zebda.Domain.Identity;
 using Zebda.Infrastructure.Persistence;
 
 namespace Zebda.Infrastructure.Identity;
@@ -13,12 +12,7 @@ internal sealed class CheckoutCustomerLock(ZebdaDbContext dbContext) : ICheckout
 {
     public async Task<CheckoutCustomer?> LockForCheckoutAsync(Guid customerId, Guid addressId, CancellationToken cancellationToken)
     {
-        if (dbContext.Database.CurrentTransaction is null)
-        {
-            throw new InvalidOperationException("The checkout customer lock runs inside the caller's transaction.");
-        }
-
-        await dbContext.Database.ExecuteSqlAsync($"SELECT 1 FROM identity.customers WHERE id = {customerId} FOR UPDATE", cancellationToken);
+        await CustomerLock.LockRowAsync(dbContext, customerId, cancellationToken);
         var customer = await dbContext.Customers.AsNoTracking()
             .Where(c => c.Id == customerId)
             .Select(c => new { c.Status, c.FullName, c.PhoneE164 })
@@ -34,13 +28,7 @@ internal sealed class CheckoutCustomerLock(ZebdaDbContext dbContext) : ICheckout
             .FirstOrDefaultAsync(cancellationToken);
 
         return new CheckoutCustomer(
-            customer.Status switch
-            {
-                CustomerStatus.Active => CustomerAccountStatus.Active,
-                CustomerStatus.Blocked => CustomerAccountStatus.Blocked,
-                CustomerStatus.PendingDeletion => CustomerAccountStatus.PendingDeletion,
-                _ => CustomerAccountStatus.Deleted,
-            },
+            CustomerLock.ToContract(customer.Status),
             customer.FullName ?? string.Empty,
             customer.PhoneE164,
             address);

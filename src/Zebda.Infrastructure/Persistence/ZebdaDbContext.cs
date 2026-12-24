@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Zebda.Domain.Cart;
 using Zebda.Domain.Catalog;
 using Zebda.Domain.Gamification.Campaigns;
+using Zebda.Domain.Gamification.Groups;
 using Zebda.Domain.Identity;
 using Zebda.Domain.Notifications;
 using Zebda.Domain.Ordering;
@@ -95,6 +96,16 @@ public class ZebdaDbContext : DbContext
     public DbSet<RewardAccount> RewardBalances => Set<RewardAccount>();
 
     public DbSet<Campaign> Campaigns => Set<Campaign>();
+
+    public DbSet<GroupOrder> GroupOrders => Set<GroupOrder>();
+
+    public DbSet<GroupOrderMember> GroupOrderMembers => Set<GroupOrderMember>();
+
+    public DbSet<GroupOrderItem> GroupOrderItems => Set<GroupOrderItem>();
+
+    public DbSet<CampaignReward> CampaignRewards => Set<CampaignReward>();
+
+    public DbSet<GamificationEvent> GamificationEvents => Set<GamificationEvent>();
 
     /// <summary>Npgsql settings shared by the application, design-time tooling and tests.</summary>
     public static DbContextOptionsBuilder ConfigureNpgsql(DbContextOptionsBuilder builder, string connectionString)
