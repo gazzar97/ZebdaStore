@@ -23,7 +23,9 @@ public sealed class ProductEditorTests : ComponentTestBase
     private IRenderedComponent<ProvidersHost> RenderEditor(Guid id)
     {
         var host = Render<ProvidersHost>(p => p.AddChildContent<ProductEditor>(e => e.Add(x => x.Id, id)));
-        host.WaitForAssertion(() => host.FindAll(".variant-name").Count.ShouldBe(1));
+
+        // The fake answers at once, so the page is complete when Render returns; a wait would only add bUnit's limit of one second.
+        host.FindAll(".variant-name").Count.ShouldBe(1);
         return host;
     }
 
@@ -86,26 +88,33 @@ public sealed class ProductEditorTests : ComponentTestBase
         host.WaitForAssertion(() => Api.Received(2).AdminGetProductAsync(product.Id, Arg.Any<CancellationToken>()));
     }
 
-    /// <summary>P5 A5: after a refused request the stock on the page may be old; without a request nothing is loaded.</summary>
+    /// <summary>
+    /// P5 A5: after a refused request the stock on the page may be old; without a request nothing is loaded. Every action is awaited, so
+    /// no check has to be ready within the second that bUnit waits. The click that opens the dialog ends when the dialog is closed and
+    /// the product is loaded again: awaiting it at once would never return.
+    /// </summary>
     [Theory]
     [InlineData(true, 2)]
     [InlineData(false, 1)]
-    public void StockDialog_Cancel_ReloadsTheProduct_OnlyAfterARequest(bool refused, int loads)
+    public async Task StockDialog_Cancel_ReloadsTheProduct_OnlyAfterARequest(bool refused, int loads)
     {
         SignInWith(AdminPermissions.CatalogRead, AdminPermissions.CatalogStock);
         var product = GivenProduct();
         Api.AdminAdjustStockAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<StockAdjustmentRequest>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(FakeApi.Problem(409, "catalog.stock_negative", "الكمية في المخزون لا تكفي لهذا التعديل"));
         var host = RenderEditor(product.Id);
-        host.Find(".adjust-stock").Click();
-        host.WaitForElement(".field-delta input").Change(refused ? "-50" : "0");
-        host.Find(".save-adjustment").Click();
-        host.WaitForAssertion(() => TextOf(host).ShouldContain(refused ? "الكمية في المخزون لا تكفي" : "أدخل كمية لا تساوي صفراً"));
+        var dialog = host.Find(".adjust-stock").ClickAsync();
+        await host.InvokeAsync(() => { });
+        await host.Find(".field-delta input").ChangeAsync(refused ? "-50" : "0");
+        await host.Find(".save-adjustment").ClickAsync();
+        TextOf(host).ShouldContain(refused ? "الكمية في المخزون لا تكفي" : "أدخل كمية لا تساوي صفراً");
+        dialog.IsCompleted.ShouldBeFalse();
 
-        host.Find(".cancel-adjustment").Click();
+        await host.Find(".cancel-adjustment").ClickAsync();
+        await dialog.WaitAsync(TimeSpan.FromSeconds(30), Xunit.TestContext.Current.CancellationToken);
 
-        host.WaitForAssertion(() => host.FindAll(".stock-adjustment-dialog").ShouldBeEmpty());
-        host.WaitForAssertion(() => Api.Received(loads).AdminGetProductAsync(product.Id, Arg.Any<CancellationToken>()));
+        host.FindAll(".stock-adjustment-dialog").ShouldBeEmpty();
+        await Api.Received(loads).AdminGetProductAsync(product.Id, Arg.Any<CancellationToken>());
     }
 
     [Fact]

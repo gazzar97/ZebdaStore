@@ -34,6 +34,7 @@ public static class OpenApiSetup
             options.AddOperationTransformer(OrderingOpenApi.TransformAsync);
             options.AddOperationTransformer(AdminCustomersOpenApi.TransformAsync);
             options.AddDocumentTransformer(OrderingOpenApi.TransformDocumentAsync);
+            options.AddDocumentTransformer(GamificationOpenApi.TransformDocumentAsync);
             options.AddDocumentTransformer(NotificationsOpenApi.TransformDocumentAsync);
             options.AddDocumentTransformer(AdminCustomersOpenApi.TransformDocumentAsync);
             options.AddDocumentTransformer(RewardsOpenApi.TransformDocumentAsync);
@@ -128,6 +129,12 @@ public static class OpenApiSetup
         if (type.IsEnum)
         {
             schema.Type = JsonSchemaType.String;
+        }
+        else if (Nullable.GetUnderlyingType(type) is { IsEnum: true })
+        {
+            // An enum that is only used as nullable becomes the component itself; its property already allows null next to the reference.
+            schema.Type = JsonSchemaType.String;
+            schema.Enum = schema.Enum?.Where(v => v is not null && !v.IsJsonNullSentinel()).ToList();
         }
         else if (type == typeof(ProblemDetails) || type == typeof(HttpValidationProblemDetails))
         {

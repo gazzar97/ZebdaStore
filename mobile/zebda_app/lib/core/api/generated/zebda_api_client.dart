@@ -6,8 +6,10 @@ import 'exports.dart'
     as clients
     show
         AuthClient,
+        CampaignsClient,
         CartClient,
         CatalogClient,
+        GroupOrdersClient,
         NotificationsClient,
         OrdersClient,
         PlatformClient,
@@ -30,8 +32,14 @@ final class ZebdaApiClient {
   final transport.Dio _client;
 
   late final clients.AuthClient auth = clients.AuthClient(_client);
+  late final clients.CampaignsClient campaigns = clients.CampaignsClient(
+    _client,
+  );
   late final clients.CartClient cart = clients.CartClient(_client);
   late final clients.CatalogClient catalog = clients.CatalogClient(_client);
+  late final clients.GroupOrdersClient groupOrders = clients.GroupOrdersClient(
+    _client,
+  );
   late final clients.NotificationsClient notifications =
       clients.NotificationsClient(_client);
   late final clients.OrdersClient orders = clients.OrdersClient(_client);

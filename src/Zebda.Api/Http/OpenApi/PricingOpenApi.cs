@@ -38,7 +38,7 @@ internal static class PricingOpenApi
     }
 
     /// <summary>The body schema is the DTO itself, not <c>null | DTO</c> (the nullable parameter only serves empty-body handling).</summary>
-    private static void PlainBody(OpenApiOperation operation, string schemaName, bool required, OpenApiOperationTransformerContext context)
+    internal static void PlainBody(OpenApiOperation operation, string schemaName, bool required, OpenApiOperationTransformerContext context)
     {
         if (operation.RequestBody is not OpenApiRequestBody body || body.Content is null)
         {

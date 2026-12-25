@@ -265,6 +265,37 @@ public sealed class RewardJobsTests(ZebdaApiFactory factory) : IAsyncLifetime
         (await FindingsAsync([.. customers])).ShouldBeEmpty();
     }
 
+    /// <summary>D-078: a row from before the limit was lowered stays valid, and is undone in steps.</summary>
+    [Fact]
+    public async Task AnAdjustmentAboveTodaysLimit_IsListed_PassesTheReconciliation_AndCanBeUndone()
+    {
+        var customer = (await factory.SignInCustomerAsync()).CustomerId;
+        var admin = await factory.SuperAdminClientAsync();
+        await factory.ExecuteAsync(
+            $"""
+            INSERT INTO rewards.reward_ledger (id, customer_id, entry_type, amount, state, available_at, expires_at, remaining_amount, source_type, source_id, reason, created_by_admin_id, created_at)
+            VALUES (gen_random_uuid(), '{customer}', 'Adjustment', 250000, 'Available', '{Start.AddDays(-1):O}', '{Start.AddDays(89):O}', 250000, 'Admin', gen_random_uuid(), 'تعويض قديم', gen_random_uuid(), '{Start.AddDays(-1):O}');
+            INSERT INTO rewards.reward_balances (customer_id, available, pending, updated_at) VALUES ('{customer}', 250000, 0, '{Start.AddDays(-1):O}');
+            """);
+
+        var ledger = await admin.AdminLedgerAsync(customer);
+        var item = ledger.GetProperty("entries").GetProperty("items").EnumerateArray().ShouldHaveSingleItem();
+        (ledger.Long("available"), item.Long("amount"), item.Long("remaining"), item.GetProperty("reason").GetString()).ShouldBe((250_000, 250_000, 250_000, "تعويض قديم"));
+        (await FindingsAsync(customer)).ShouldBeEmpty();
+
+        var balances = new List<long>();
+        foreach (var amount in new[] { -100_000, -100_000, -50_000 })
+        {
+            (await admin.AdjustAsync(customer, amount)).EnsureSuccessStatusCode(); // each with a key of its own
+            balances.Add(await factory.BalanceAsync(customer));
+        }
+
+        balances.ShouldBe([150_000, 50_000, 0]);
+        (await factory.CreditRowsAsync(customer)).ShouldBe([("Adjustment", 250_000), ("Adjustment", -100_000), ("Adjustment", -100_000), ("Adjustment", -50_000)], ignoreOrder: true);
+        (await FindingsAsync(customer)).ShouldBeEmpty();
+        await factory.ShouldHoldLedgerInvariantsAsync(customer);
+    }
+
     /// <summary>In a database of its own, for the totals: one line when clean, otherwise at most 50 findings and the whole total.</summary>
     [Fact]
     public async Task Reconcile_LogsAtMostFiftyFindings_AndTheTotal()

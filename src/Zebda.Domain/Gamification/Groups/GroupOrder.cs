@@ -100,8 +100,11 @@ public sealed class GroupOrder : Entity
     }
 
     /// <summary><see cref="GroupOrderStatus.Expired"/> when open and <c>expiresAt ≤ now</c>, also before the job has run.</summary>
-    public GroupOrderStatus StatusAt(DateTimeOffset now) =>
-        Status == GroupOrderStatus.Open && ExpiresAt <= now ? GroupOrderStatus.Expired : Status;
+    public GroupOrderStatus StatusAt(DateTimeOffset now) => StatusAt(Status, ExpiresAt, now);
+
+    /// <summary>The same for a group that was read without the aggregate.</summary>
+    public static GroupOrderStatus StatusAt(GroupOrderStatus stored, DateTimeOffset expiresAt, DateTimeOffset now) =>
+        stored == GroupOrderStatus.Open && expiresAt <= now ? GroupOrderStatus.Expired : stored;
 
     /// <summary><c>group.closed</c> or <c>group.expired</c>.</summary>
     public Result CheckOpen(DateTimeOffset now) => StatusAt(now) switch

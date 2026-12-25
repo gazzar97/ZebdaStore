@@ -160,6 +160,8 @@ public sealed class ZebdaApiFactory : WebApplicationFactory<Program>, IAsyncLife
         builder.UseSetting("RateLimiting:Policies:login-options:PermitLimit", "100000");
         builder.UseSetting("RateLimiting:Policies:password-login:PermitLimit", "100000");
         builder.UseSetting("RateLimiting:Policies:checkout:PermitLimit", "100000");
+        builder.UseSetting("RateLimiting:Policies:group-invite-lookup:PermitLimit", "100000");
+        builder.UseSetting("RateLimiting:Policies:group-join:PermitLimit", "100000");
         builder.UseSetting("Jwt:SigningKeyPem", SigningKeyPem);
         builder.UseSetting("Identity:Otp:Pepper", OtpPepper);
         builder.UseSetting("Identity:BootstrapAdmin:Email", BootstrapEmail);

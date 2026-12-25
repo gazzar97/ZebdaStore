@@ -1277,6 +1277,7 @@ void main() {
           'categories': [_category],
           'onSale': [_card],
           'newest': [_card],
+          'campaigns': <Object>[],
         },
         '/api/v1/categories' => [_category],
         '/api/v1/products' => {

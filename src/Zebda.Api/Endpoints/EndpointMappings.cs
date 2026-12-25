@@ -63,6 +63,8 @@ public static class EndpointMappings
         api.MapCartEndpoints();
         api.MapAdminPricingEndpoints();
         api.MapOrderEndpoints();
+        api.MapCampaignEndpoints();
+        api.MapGroupOrderEndpoints();
         api.MapAdminOrderEndpoints();
         api.MapAdminCustomerEndpoints();
         api.MapAdminCustomerOrderEndpoints();

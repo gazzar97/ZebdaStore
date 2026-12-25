@@ -114,6 +114,7 @@ void main() {
         'categories': [_category],
         'onSale': [_card],
         'newest': [_card, _plainCard],
+        'campaigns': <Object>[],
       }),
     );
 
@@ -135,6 +136,7 @@ void main() {
         'categories': <Object>[],
         'onSale': <Object>[],
         'newest': <Object>[],
+        'campaigns': <Object>[],
       }),
     );
 

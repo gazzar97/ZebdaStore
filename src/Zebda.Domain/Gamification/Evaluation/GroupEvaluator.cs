@@ -45,9 +45,10 @@ public static class GroupEvaluator
             manyWebJoins || signals.Count >= input.Limits.SignalsToFlag);
     }
 
+    /// <summary>The limit first: it still holds after the account is unblocked, so the friends' notice must not disappear (08 §4.4).</summary>
     private static NoRewardReason? NoReward(GroupEvaluationInput input) =>
-        input.Organiser.IsAccountInactive ? NoRewardReason.OrganiserInactive
-        : input.Organiser.RewardedGroupsInPeriod >= input.Rules.Eligibility.MaxRewardedGroupsPerOrganiser ? NoRewardReason.OrganiserLimitReached
+        input.Organiser.RewardedGroupsInPeriod >= input.Rules.Eligibility.MaxRewardedGroupsPerOrganiser ? NoRewardReason.OrganiserLimitReached
+        : input.Organiser.IsAccountInactive ? NoRewardReason.OrganiserInactive
         : null;
 
     /// <summary>

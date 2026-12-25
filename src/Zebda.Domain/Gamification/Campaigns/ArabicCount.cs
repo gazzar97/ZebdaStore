@@ -18,6 +18,8 @@ public static class ArabicCount
 
     public static string Pieces(int count) => Of(count, "قطعة واحدة", "قطعتين", "قطع", "قطعة");
 
+    public static string Products(int count) => Of(count, "منتج واحد", "منتجين", "منتجات", "منتج");
+
     public static string Times(int count) => Of(count, "مرة واحدة", "مرتين", "مرات", "مرة");
 
     public static string GroupOrders(int count) => Of(count, "طلب جماعي واحد", "طلبين جماعيين", "طلبات جماعية", "طلب جماعي");

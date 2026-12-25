@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using Zebda.Application.Common.Paging;
+using Zebda.Application.Gamification.Contracts;
 using Zebda.Domain.Catalog;
 
 namespace Zebda.Application.Catalog.Browse;
@@ -7,8 +8,16 @@ namespace Zebda.Application.Catalog.Browse;
 /// <summary>A visible category in tree order (docs/06 §2.3 <c>GET /categories</c>).</summary>
 public sealed record CategoryResponse(Guid Id, Guid? ParentId, string Name, string? Slug, string? ImageUrl, int SortOrder, int Depth);
 
-/// <summary><c>GET /home</c> (P2: categories, on-sale and newest; P5 adds optional <c>campaigns</c>).</summary>
-public sealed record HomeResponse(IReadOnlyList<CategoryResponse> Categories, IReadOnlyList<ProductCard> OnSale, IReadOnlyList<ProductCard> Newest);
+/// <summary><c>GET /home</c>.</summary>
+/// <param name="Campaigns">The first live group-order campaigns, at most <see cref="MaxCampaigns"/>; empty when there are none.</param>
+public sealed record HomeResponse(
+    IReadOnlyList<CategoryResponse> Categories,
+    IReadOnlyList<ProductCard> OnSale,
+    IReadOnlyList<ProductCard> Newest,
+    IReadOnlyList<ActiveCampaign> Campaigns)
+{
+    public const int MaxCampaigns = 5;
+}
 
 /// <summary>A product in lists; prices are those of the card variant (docs/06 §2.3).</summary>
 public sealed record ProductCard(

@@ -13,6 +13,7 @@ internal static class OrderingInfrastructure
         services.AddScoped<IOrderNumberGenerator, OrderNumberGenerator>();
         services.AddScoped<ICustomerOrderHistory, CustomerOrderHistory>();
         services.AddScoped<IOrderReferences, OrderReferences>();
+        services.AddScoped<IOrderStatusReader, OrderStatusReader>();
         services.AddScoped<ICustomerOrderStats, CustomerOrderStatsReader>();
         return services;
     }

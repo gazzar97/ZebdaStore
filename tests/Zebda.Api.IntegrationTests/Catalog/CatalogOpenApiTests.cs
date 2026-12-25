@@ -132,7 +132,7 @@ public class CatalogOpenApiTests
         Nullable("ProductVariantResponse", "maxPerOrder").ShouldBeTrue();
         Nullable("CategoryResponse", "parentId").ShouldBeTrue();
         Nullable("CategoryResponse", "imageUrl").ShouldBeTrue();
-        Required("HomeResponse").ShouldBe(["categories", "onSale", "newest"], ignoreOrder: true);
+        Required("HomeResponse").ShouldBe(["categories", "onSale", "newest", "campaigns"], ignoreOrder: true);
         Required("ProductDetails").ShouldContain("promotionBadges");
         Required("CategoryRequest").ShouldBe(["name"]);
         Required("ProductRequest").ShouldBe(["name", "categoryId"], ignoreOrder: true);

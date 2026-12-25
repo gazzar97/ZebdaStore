@@ -62,10 +62,22 @@ public static class CampaignSummary
         return reward.Tiers.Count > 1 ? $"{text} تُطبق أعلى شريحة فقط." : text;
     }
 
+    /// <summary>One tier in a few words: <c>خصم 5%</c>, <c>رصيد مكافآت 50 جنيه</c>.</summary>
+    public static string Tier(OrganiserReward reward, RewardTier tier)
+    {
+        ArgumentNullException.ThrowIfNull(reward);
+        ArgumentNullException.ThrowIfNull(tier);
+
+        return $"{(reward.Kind == OrganiserRewardKind.Instant ? "خصم" : "رصيد مكافآت")} {Value(reward.ValueType, tier.Value)}";
+    }
+
     /// <summary>What each counted friend gets.</summary>
     public static string Invitee(InviteeReward? reward) => reward is not { Enabled: true }
         ? "لا توجد مكافأة للأصدقاء."
         : $"كل صديق محسوب يحصل بعد توصيل الطلب على رصيد مكافآت {Value(reward.ValueType, reward.Value)}{(reward.ValueType == RewardValueType.Percent ? " من قيمة منتجاته" : string.Empty)}، صالح لمدة {ArabicCount.Days(reward.CreditExpiryDays)}.";
+
+    /// <summary><see cref="Invitee"/>, or <c>null</c> when friends get nothing.</summary>
+    public static string? InviteeOrNull(InviteeReward? reward) => reward is { Enabled: true } ? Invitee(reward) : null;
 
     /// <summary>In whole days, else whole hours, else minutes.</summary>
     public static string Duration(int minutes) =>

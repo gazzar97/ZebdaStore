@@ -9,4 +9,9 @@ public interface IDeviceSignals
 {
     /// <param name="sessionId">The <c>sid</c> claim of the access token.</param>
     Task<SessionDevice> GetSessionDeviceAsync(Guid customerId, Guid sessionId, CancellationToken cancellationToken);
+
+    /// <summary>The customers seen on each device later than <paramref name="since"/>, by <c>customer_devices.last_seen_at</c>.</summary>
+    /// <param name="deviceHashes">As in <see cref="SessionDevice.DeviceHash"/>.</param>
+    /// <returns>Only devices on which somebody was seen.</returns>
+    Task<IReadOnlyDictionary<string, IReadOnlySet<Guid>>> GetCustomersAsync(IReadOnlyCollection<string> deviceHashes, DateTimeOffset since, CancellationToken cancellationToken);
 }

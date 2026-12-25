@@ -1,3 +1,4 @@
+using System.Globalization;
 using Npgsql;
 using Zebda.Api.IntegrationTests.Infrastructure;
 using Zebda.Domain.Common;
@@ -42,14 +43,18 @@ public class GroupOrderLockTests(ZebdaApiFactory factory)
 
     private static string HoldCustomer(GroupPerson person) => $"SELECT 1 FROM identity.customers WHERE id = '{person.Id}' FOR UPDATE";
 
+    private static string HoldGroup(GroupOrder group) => $"SELECT 1 FROM gamification.group_orders WHERE id = '{group.Id}' FOR UPDATE";
+
     /// <summary>Only the lock: after an update of the row, the <c>INSERT … ON CONFLICT</c> of cancel would wait instead of its lock.</summary>
     private static string HoldCart(GroupPerson person) => $"SELECT 1 FROM cart.carts WHERE customer_id = '{person.Id}' FOR UPDATE";
 
-    /// <summary>AC 6: <c>DELETE /me</c> comes first.</summary>
+    /// <summary>AC 6: <c>DELETE /me</c>, or the block by an admin, comes first.</summary>
     [Theory]
-    [InlineData("create")]
-    [InlineData("join")]
-    public async Task TheAccount_IsReadAfterTheCustomerLock(string command)
+    [InlineData("create", "status = 'PendingDeletion', deletion_requested_at = now()", "common.unauthorized")]
+    [InlineData("join", "status = 'PendingDeletion', deletion_requested_at = now()", "common.unauthorized")]
+    [InlineData("create", "status = 'Blocked'", "customer.blocked")]
+    [InlineData("join", "status = 'Blocked'", "customer.blocked")]
+    public async Task TheAccount_IsReadAfterTheCustomerLock(string command, string change, string expected)
     {
         var campaign = await CampaignAsync();
         var (organiser, person) = (await factory.PersonAsync(), await factory.PersonAsync());
@@ -57,11 +62,28 @@ public class GroupOrderLockTests(ZebdaApiFactory factory)
         await factory.PutInCartAsync(person.Id, (Guid.CreateVersion7(), 1));
 
         var code = await CodeAfterWaitingAsync(
-            $"UPDATE identity.customers SET status = 'PendingDeletion', deletion_requested_at = now() WHERE id = '{person.Id}'",
+            $"UPDATE identity.customers SET {change} WHERE id = '{person.Id}'",
             CustomerLock,
             () => command == "create" ? factory.CreateGroupAsync(person, campaign) : factory.JoinGroupAsync(person, group));
 
-        code.ShouldBe("common.unauthorized");
+        code.ShouldBe(expected);
+    }
+
+    /// <summary>The organiser cancels the group, or removes the person, while the join waits: the answer is that of the new state.</summary>
+    [Theory]
+    [InlineData("UPDATE gamification.group_orders SET status = 'Cancelled', closed_at = now() WHERE id = '{0}'", "group.closed")]
+    [InlineData("UPDATE gamification.group_order_members SET status = 'Removed' WHERE group_order_id = '{0}' AND customer_id = '{1}'", "group.member_removed")]
+    public async Task TheGroup_IsReadAfterItsLock_InJoin(string change, string expected)
+    {
+        var (organiser, person) = (await factory.PersonAsync(), await factory.PersonAsync());
+        var group = await factory.OpenGroupAsync(organiser, await CampaignAsync());
+        (await factory.JoinGroupAsync(person, group)).Code().ShouldBe("ok");
+        (await factory.LeaveGroupAsync(person, group)).Code().ShouldBe("ok");
+
+        var code = await CodeAfterWaitingAsync(
+            $"{HoldGroup(group)}; {string.Format(CultureInfo.InvariantCulture, change, group.Id, person.Id)}", GroupLock, () => factory.JoinGroupAsync(person, group));
+
+        code.ShouldBe(expected);
     }
 
     /// <summary>AC 4 for a command that started before the end and got the group after it.</summary>
@@ -77,7 +99,7 @@ public class GroupOrderLockTests(ZebdaApiFactory factory)
         using var frozen = factory.Clock.Freeze(group.ExpiresAt.AddSeconds(-1));
 
         var code = await CodeAfterWaitingAsync(
-            $"SELECT 1 FROM gamification.group_orders WHERE id = '{group.Id}' FOR UPDATE",
+            HoldGroup(group),
             GroupLock,
             async () => command switch
             {

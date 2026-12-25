@@ -26,4 +26,22 @@ internal sealed class DeviceSignals(ZebdaDbContext dbContext, IRefreshTokenRepos
             .FirstOrDefaultAsync(cancellationToken);
         return new SessionDevice(Convert.ToHexStringLower(hash), platform is { } known ? PushTokenDirectory.ToKind(known) : null);
     }
+
+    public async Task<IReadOnlyDictionary<string, IReadOnlySet<Guid>>> GetCustomersAsync(
+        IReadOnlyCollection<string> deviceHashes, DateTimeOffset since, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(deviceHashes);
+        if (deviceHashes.Count == 0)
+        {
+            return new Dictionary<string, IReadOnlySet<Guid>>();
+        }
+
+        var hashes = deviceHashes.Distinct().Select(Convert.FromHexString).ToList();
+        var rows = await dbContext.CustomerDevices.AsNoTracking()
+            .Where(d => hashes.Contains(d.DeviceIdHash) && d.LastSeenAt > since)
+            .Select(d => new { d.DeviceIdHash, d.CustomerId })
+            .ToListAsync(cancellationToken);
+        return rows.GroupBy(r => Convert.ToHexStringLower(r.DeviceIdHash), r => r.CustomerId)
+            .ToDictionary(g => g.Key, IReadOnlySet<Guid> (g) => g.ToHashSet());
+    }
 }

@@ -76,7 +76,7 @@ public static class DependencyInjection
         services.AddOrderingInfrastructure();
         services.AddNotificationsInfrastructure(runtimeServices);
         services.AddRewardsInfrastructure();
-        services.AddGamificationInfrastructure();
+        services.AddGamificationInfrastructure(runtimeServices);
 
         services.AddHangfire((sp, config) => config
             .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)

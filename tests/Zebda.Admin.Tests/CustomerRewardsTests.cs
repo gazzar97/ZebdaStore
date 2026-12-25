@@ -266,7 +266,7 @@ public sealed class CustomerRewardsTests : ComponentTestBase
     [InlineData(true, "10", -1_000, "خصم 10.00 ج.م من رصيد منى أحمد؟")]
     [InlineData(false, "0.01", 1, "إضافة 0.01 ج.م لرصيد منى أحمد؟")]
     [InlineData(true, "١٢٫٥", -1_250, "خصم 12.50 ج.م من رصيد منى أحمد؟")]
-    [InlineData(false, "9999999", 999_999_900, "إضافة 9,999,999.00 ج.م لرصيد منى أحمد؟")] // The API knows the limit (Q13).
+    [InlineData(false, "9999999", 999_999_900, "إضافة 9,999,999.00 ج.م لرصيد منى أحمد؟")] // The API knows the limit (D-078).
     public void Adjustment_IsSentAfterTheConfirmation_AndReloadsTheTab(bool deduct, string amount, long piastres, string question)
     {
         var host = OpenDialog();
@@ -366,13 +366,13 @@ public sealed class CustomerRewardsTests : ComponentTestBase
 
     /// <summary>«تأكيد» appears where «متابعة» was.</summary>
     [Fact]
-    public void TheSecondClickOfADoubleClick_DoesNotConfirm()
+    public async Task TheSecondClickOfADoubleClick_DoesNotConfirm()
     {
         var host = OpenDialog();
         GivenAnswers(Created);
         Fill(host, "10");
 
-        host.WaitForElement(".confirm-adjustment").Click(new Microsoft.AspNetCore.Components.Web.MouseEventArgs { Detail = 2 });
+        await host.WaitForElement(".confirm-adjustment").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs { Detail = 2 });
 
         _sent.ShouldBeEmpty();
         host.FindAll(".confirm-adjustment").Count.ShouldBe(1);

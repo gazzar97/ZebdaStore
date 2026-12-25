@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Zebda.Api.IntegrationTests.Infrastructure;
 
@@ -28,7 +29,7 @@ public class HomeTests(ZebdaApiFactory factory)
         var categories = home.GetProperty("categories").EnumerateArray().ToList();
         categories.ShouldAllBe(c => c.GetProperty("depth").GetInt32() == 1);
         categories.Select(c => c.GetProperty("id").GetGuid()).ShouldContain(category);
-        home.TryGetProperty("campaigns", out _).ShouldBeFalse();
+        home.GetProperty("campaigns").ValueKind.ShouldBe(JsonValueKind.Array); // its content: ActiveCampaignsTests
     }
 
     /// <summary>P5 B1b, AC 8: the sections are the first rows of the public list, which counts them and this does not.</summary>
@@ -64,6 +65,6 @@ public class HomeTests(ZebdaApiFactory factory)
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         var raw = await response.Content.ReadAsStringAsync(Ct);
-        raw.ShouldBe("""{"categories":[],"onSale":[],"newest":[]}""");
+        raw.ShouldBe("""{"categories":[],"onSale":[],"newest":[],"campaigns":[]}""");
     }
 }

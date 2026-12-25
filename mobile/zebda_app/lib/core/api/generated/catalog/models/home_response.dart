@@ -2,6 +2,7 @@
 
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import '../../campaigns/models/active_campaign.dart';
 import 'category_response.dart';
 import 'product_card.dart';
 
@@ -24,6 +25,9 @@ class const HomeResponse({
   @JsonKey(required: true, disallowNullValue: true)
   required final List<ProductCard> newest,
 
+  @JsonKey(required: true, disallowNullValue: true)
+  required final List<ActiveCampaign> campaigns,
+
   @JsonKey(
     readValue: HomeResponse._extras,
     fromJson: HomeResponse._readExtras,
@@ -31,7 +35,12 @@ class const HomeResponse({
   )
   final Map<String, Object?> additionalProperties = const {},
 }) with _$HomeResponse {
-  static const _knownKeys = <String>{"categories", "onSale", "newest"};
+  static const _knownKeys = <String>{
+    "categories",
+    "onSale",
+    "newest",
+    "campaigns",
+  };
 
   factory HomeResponse.fromJson(Map<String, Object?> json) =>
       _$HomeResponseFromJson(json);

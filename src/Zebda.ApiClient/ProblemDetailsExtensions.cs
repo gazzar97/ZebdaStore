@@ -31,6 +31,9 @@ public static class ProblemDetailsExtensions
             case ZebdaApiException<CheckoutProblem> { Result: { Code: { } typedCode, Title: { } typedTitle } typed }:
                 problem = new ApiProblem(typedCode, typedTitle, typed.Status ?? exception.StatusCode, ToErrors(null));
                 return true;
+            case ZebdaApiException<GroupProblem> { Result: { Code: { } typedCode, Title: { } typedTitle } typed }:
+                problem = new ApiProblem(typedCode, typedTitle, typed.Status ?? exception.StatusCode, ToErrors(null));
+                return true;
         }
 
         if (string.IsNullOrWhiteSpace(exception.Response))

@@ -13,6 +13,8 @@ public static class ObservabilitySetup
 {
     public const string OtlpEndpointVariable = "OTEL_EXPORTER_OTLP_ENDPOINT";
 
+    private const string UrlPathTag = "url.path";
+
     public static WebApplicationBuilder AddZebdaObservability(this WebApplicationBuilder builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
@@ -23,6 +25,7 @@ public static class ObservabilitySetup
             .ReadFrom.Configuration(builder.Configuration)
             .ReadFrom.Services(services)
             .Enrich.FromLogContext()
+            .Enrich.With<InviteCodeEnricher>()
             .WriteTo.Console(new RenderedCompactJsonFormatter()),
             preserveStaticLogger: true);
 
@@ -30,7 +33,16 @@ public static class ObservabilitySetup
             .ConfigureResource(resource => resource.AddService("zebda-api"))
             .WithTracing(tracing => tracing
                 .AddAspNetCoreInstrumentation(options =>
-                    options.Filter = context => !context.Request.Path.StartsWithSegments("/health", StringComparison.OrdinalIgnoreCase))
+                {
+                    options.Filter = context => !context.Request.Path.StartsWithSegments("/health", StringComparison.OrdinalIgnoreCase);
+                    options.EnrichWithHttpRequest = (span, _) =>
+                    {
+                        if (span.GetTagItem(UrlPathTag) is string path)
+                        {
+                            span.SetTag(UrlPathTag, InviteCodePath.Redact(path));
+                        }
+                    };
+                })
                 .AddHttpClientInstrumentation()
                 .AddNpgsql())
             .WithMetrics(metrics => metrics

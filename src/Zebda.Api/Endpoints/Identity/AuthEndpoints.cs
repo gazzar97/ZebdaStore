@@ -22,7 +22,7 @@ public static class AuthEndpoints
                 ICommandHandler<RequestOtpCommand, Result<RequestOtpResponse>> handler,
                 CancellationToken cancellationToken) =>
             {
-                var result = await handler.HandleAsync(new RequestOtpCommand(request.Phone, ClientIp(http)), cancellationToken);
+                var result = await handler.HandleAsync(new RequestOtpCommand(request.Phone, ClientIp.Of(http)), cancellationToken);
                 return result.ToHttpResult();
             })
             .WithName("RequestOtp")
@@ -106,16 +106,4 @@ public static class AuthEndpoints
 
         return api;
     }
-
-    internal static string? ClientIp(HttpContext http)
-    {
-        var address = http.Connection.RemoteIpAddress;
-        if (address is null)
-        {
-            return null;
-        }
-
-        return (address.IsIPv4MappedToIPv6 ? address.MapToIPv4() : address).ToString();
-    }
-
 }

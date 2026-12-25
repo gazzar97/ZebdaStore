@@ -154,15 +154,15 @@ public sealed class OrdersPageTests : ComponentTestBase
     }
 
     [Fact]
-    public void ApplyFilters_WritesTheSelectionToTheUrl()
+    public async Task ApplyFilters_WritesTheSelectionToTheUrl()
     {
         GivenOrders(OrderFakes.Page());
         Navigation.NavigateTo("/orders?page=3");
         var host = RenderWithProviders<Orders>();
 
-        host.Find(".status-filter-Pending").Click();
-        host.Find(".filter-q input").Change("  منى ");
-        host.Find(".apply-filters").Click();
+        await host.Find(".status-filter-Pending").ClickAsync();
+        await host.Find(".filter-q input").ChangeAsync("  منى ");
+        await host.Find(".apply-filters").ClickAsync();
 
         var uri = Uri.UnescapeDataString(Navigation.Uri);
         uri.ShouldContain("status=Pending");
@@ -171,7 +171,7 @@ public sealed class OrdersPageTests : ComponentTestBase
     }
 
     [Fact]
-    public void ClickingARow_OpensTheOrder()
+    public async Task ClickingARow_OpensTheOrder()
     {
         var item = OrderFakes.ListItem();
         GivenOrders(OrderFakes.Page(item));
@@ -179,7 +179,7 @@ public sealed class OrdersPageTests : ComponentTestBase
         var host = RenderWithProviders<Orders>();
         host.WaitForAssertion(() => host.FindAll("tr.order-row").Count.ShouldBe(1));
 
-        host.Find("tr.order-row").Click();
+        await host.Find("tr.order-row").ClickAsync();
 
         Navigation.Uri.ShouldEndWith($"/orders/{item.Id}");
     }
@@ -265,7 +265,7 @@ public sealed class OrdersPageTests : ComponentTestBase
         await page.InvokeAsync(page.Instance.RefreshAsync);
         JSInterop.Invocations.Count(i => i.Identifier == "zebdaOrderAlert.beep").ShouldBe(0);
 
-        host.Find(".sound-switch input").Change(true);
+        await host.Find(".sound-switch input").ChangeAsync(true);
         JSInterop.VerifyInvoke("zebdaOrderAlert.setEnabled").Arguments.ShouldBe([true]);
     }
 

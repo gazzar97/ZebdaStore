@@ -6,8 +6,8 @@ namespace Zebda.Application.Rewards.Admin;
 /// <summary>Limits of an adjustment (06 §3.4).</summary>
 public static class RewardAdjustmentLimits
 {
-    /// <summary>Largest addition or deduction in piastres: 100,000 EGP. The owner may lower it (P5 spec Q13).</summary>
-    public const long MaxAmount = 10_000_000;
+    /// <summary>Largest addition or deduction in piastres: 1,000 EGP (D-078). Larger corrections are made in several steps.</summary>
+    public const long MaxAmount = 100_000;
 
     public const int MinReasonLength = 3;
 

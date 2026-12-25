@@ -132,16 +132,19 @@ public sealed class CustomersPageTests : ComponentTestBase
         uri.ShouldNotContain("status=");
     }
 
+    /// <summary>
+    /// The click is awaited: without it the address was read before the page had handled the click. The row is there after the first
+    /// render, so nothing has to be ready within the second that bUnit waits.
+    /// </summary>
     [Fact]
-    public void ClickingARow_OpensTheCustomer()
+    public async Task ClickingARow_OpensTheCustomer()
     {
         var item = CustomerFakes.ListItem();
         GivenCustomers(CustomerFakes.Page(item));
         Navigation.NavigateTo("/customers");
         var host = RenderWithProviders<Customers>();
-        host.WaitForAssertion(() => host.FindAll("tr.customer-row").Count.ShouldBe(1));
 
-        host.Find("tr.customer-row").Click();
+        await host.Find("tr.customer-row").ClickAsync();
 
         Navigation.Uri.ShouldEndWith($"/customers/{item.Id}");
     }
@@ -218,7 +221,7 @@ public sealed class CustomerDetailsPageTests : ComponentTestBase
     }
 
     [Fact]
-    public void WithOrdersRead_OrdersAndDevicesTabs_ListAndLinkTheCustomersOrdersAndPlatforms()
+    public async Task WithOrdersRead_OrdersAndDevicesTabs_ListAndLinkTheCustomersOrdersAndPlatforms()
     {
         SignInWith(AdminPermissions.CustomersRead, AdminPermissions.OrdersRead);
         var order = OrderFakes.ListItem(OrderStatus.Delivered);
@@ -226,17 +229,17 @@ public sealed class CustomerDetailsPageTests : ComponentTestBase
 
         var host = RenderCustomer(customer);
         host.WaitForAssertion(() => host.FindAll(".customer-tabs").Count.ShouldBe(1));
-        Api.Received().AdminListCustomerOrdersAsync(customer.Id, 1, CustomerDetailsPage.OrdersPageSize, Arg.Any<CancellationToken>());
+        await Api.Received().AdminListCustomerOrdersAsync(customer.Id, 1, CustomerDetailsPage.OrdersPageSize, Arg.Any<CancellationToken>());
 
         host.FindAll(".mud-tab").Single(t => t.TextContent.Contains("الطلبات", StringComparison.Ordinal)).Click();
         host.WaitForAssertion(() => host.FindAll(".customer-orders .order-link").Count.ShouldBe(1));
         host.Find(".customer-orders .order-link").GetAttribute("href").ShouldBe($"/orders/{order.Id}");
         host.FindComponents<OrderStatusChip>().ShouldHaveSingleItem().Instance.Status.ShouldBe(OrderStatus.Delivered);
-        host.Find("tr.customer-order-row").Click();
+        await host.Find("tr.customer-order-row").ClickAsync();
         Services.GetRequiredService<NavigationManager>().Uri.ShouldEndWith($"/orders/{order.Id}");
 
-        host.FindAll(".mud-tab").Single(t => t.TextContent.Contains("الأجهزة", StringComparison.Ordinal)).Click();
-        host.WaitForAssertion(() => host.FindAll(".device-platform").Count.ShouldBe(2));
+        await host.FindAll(".mud-tab").Single(t => t.TextContent.Contains("الأجهزة", StringComparison.Ordinal)).ClickAsync();
+        await host.WaitForAssertionAsync(() => host.FindAll(".device-platform").Count.ShouldBe(2));
         var text = TextOf(host);
         text.ShouldContain("عدد الأجهزة: 2");
         text.ShouldContain(CustomerLabels.Platform(DevicePlatform.Android));
@@ -248,7 +251,7 @@ public sealed class CustomerDetailsPageTests : ComponentTestBase
     }
 
     [Fact]
-    public void OrdersTab_WithoutOrdersRead_ShowsOrderNumbersAsText_AndRowsDoNotNavigate()
+    public async Task OrdersTab_WithoutOrdersRead_ShowsOrderNumbersAsText_AndRowsDoNotNavigate()
     {
         SignInWith(AdminPermissions.CustomersRead);
         var order = OrderFakes.ListItem(OrderStatus.Delivered);
@@ -265,7 +268,7 @@ public sealed class CustomerDetailsPageTests : ComponentTestBase
         host.Find(".customer-orders .order-number").TextContent.ShouldBe(order.OrderNumber);
         host.FindComponent<MudTable<AdminOrderListItem>>().Instance.Hover.ShouldBeFalse();
         var before = navigation.Uri;
-        host.Find("tr.customer-order-row").Click();
+        await host.Find("tr.customer-order-row").ClickAsync();
         navigation.Uri.ShouldBe(before);
     }
 

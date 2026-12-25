@@ -9,15 +9,15 @@ using Zebda.Infrastructure.Persistence;
 
 namespace Zebda.ArchitectureTests;
 
-/// <summary>P5 B1, B3a: what the Gamification module may use, and its schema.</summary>
+/// <summary>P5 B1, B3a, B3b: what the Gamification module may use, and its schema.</summary>
 public partial class GamificationRulesTests
 {
-    /// <summary>Products, images and settings; for groups also the cart, the customer and what they ordered. The endpoint: the permission names.</summary>
+    /// <summary>Products, images and settings; for groups also the cart, the customer, what they ordered and the price. The endpoint: the permission names.</summary>
     [Theory]
     [InlineData(@"^Zebda\.(Domain|Application|Infrastructure)\.Gamification(\.|$)", new[]
     {
         "Zebda.Application.Catalog.Contracts", "Zebda.Application.Platform.Contracts", "Zebda.Application.Cart.Contracts",
-        "Zebda.Application.Identity.Contracts", "Zebda.Application.Ordering.Contracts",
+        "Zebda.Application.Identity.Contracts", "Zebda.Application.Ordering.Contracts", "Zebda.Application.Pricing.Contracts",
     })]
     [InlineData(@"^Zebda\.Api\.Endpoints\.Gamification$", new[] { "Zebda.Application.Identity.Contracts" })]
     public void Gamification_UsesOnlyTheseContracts(string namespaces, string[] allowed)

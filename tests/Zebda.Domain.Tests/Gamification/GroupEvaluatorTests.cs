@@ -353,7 +353,7 @@ public class GroupEvaluatorTests
     [InlineData(false, 3, NoRewardReason.OrganiserLimitReached)]
     [InlineData(false, 4, NoRewardReason.OrganiserLimitReached)]
     [InlineData(true, 2, NoRewardReason.OrganiserInactive)]
-    [InlineData(true, 3, NoRewardReason.OrganiserInactive)]
+    [InlineData(true, 3, NoRewardReason.OrganiserLimitReached)] // the limit stays after unblocking
     public void NoReward_LeavesTheMembersAsTheyAre(bool inactive, int groups, NoRewardReason? expected)
     {
         var input = Group(Friend(B), Friend(C, 8_000), Friend(D) with { AccountsOnDevice = 4 }).FriendsGet(RewardValueType.Fixed, 2_000);

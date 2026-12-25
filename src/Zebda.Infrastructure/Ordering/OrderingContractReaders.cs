@@ -47,6 +47,21 @@ internal sealed class OrderReferences(ZebdaDbContext dbContext) : IOrderReferenc
     }
 }
 
+/// <summary><see cref="IOrderStatusReader"/>: the current status of one order.</summary>
+internal sealed class OrderStatusReader(ZebdaDbContext dbContext) : IOrderStatusReader
+{
+    public async Task<OrderStatusKind?> GetAsync(Guid orderId, CancellationToken cancellationToken)
+    {
+        var status = await dbContext.Orders.AsNoTracking()
+            .Where(o => o.Id == orderId)
+            .Select(o => (OrderStatus?)o.Status)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        // The contract enum has the same members in the same order; a test keeps them equal.
+        return (OrderStatusKind?)(int?)status;
+    }
+}
+
 /// <summary>
 /// <see cref="ICustomerOrderStats"/>: one grouped query per call (06 §3.4): count over any status, delivered count and
 /// Σ <c>total</c> over <c>Delivered</c>, latest <c>placed_at</c>.

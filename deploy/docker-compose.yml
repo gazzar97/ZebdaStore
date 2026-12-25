@@ -40,6 +40,8 @@ services:
       Notifications__Push__Provider: ${Notifications__Push__Provider:-Console}
       Notifications__Push__Fcm__ProjectId: ${Notifications__Push__Fcm__ProjectId:-}
       Notifications__Push__Fcm__ServiceAccountJson: ${Notifications__Push__Fcm__ServiceAccountJson:-}
+      # Invite links of group orders open the local join page (the "web" service below).
+      Gamification__InviteBaseUrl: ${Gamification__InviteBaseUrl:-http://localhost:5082}
       # Demo catalogue (D-042): seeded once into an empty catalogue; ignored in Production.
       Catalog__Demo__Seed: "true"
     ports:

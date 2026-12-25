@@ -50,11 +50,11 @@ public class AdminRewardsTests
     [Theory]
     [InlineData(1, "abc", null)]
     [InlineData(-1, "  abc  ", null)]
-    [InlineData(10_000_000, "سبب", null)]
-    [InlineData(-10_000_000, "سبب", null)]
+    [InlineData(100_000, "سبب", null)]
+    [InlineData(-100_000, "سبب", null)]
     [InlineData(0, "سبب", "Amount")]
-    [InlineData(10_000_001, "سبب", "Amount")]
-    [InlineData(-10_000_001, "سبب", "Amount")]
+    [InlineData(100_001, "سبب", "Amount")]
+    [InlineData(-100_001, "سبب", "Amount")]
     [InlineData(long.MinValue, "سبب", "Amount")]
     [InlineData(5, null, "reason")]
     [InlineData(5, "", "reason")]
@@ -74,11 +74,11 @@ public class AdminRewardsTests
     public void AdjustValidator_ReasonLength_IsCountedAfterTrimming(int length, bool valid) =>
         new AdjustRewardsRequestValidator().Validate(new AdjustRewardsRequest(5, "  " + new string('س', length) + "  ")).IsValid.ShouldBe(valid);
 
-    /// <summary>The message must follow the one constant (Q13 may lower it).</summary>
+    /// <summary>The message follows the one constant (D-078).</summary>
     [Fact]
     public void AdjustValidator_NamesTheLimitInPounds() =>
         new AdjustRewardsRequestValidator().Validate(new AdjustRewardsRequest(RewardAdjustmentLimits.MaxAmount + 1, "سبب"))
-            .Errors.Single().ErrorMessage.ShouldBe("المبلغ يجب ألا يزيد عن 100,000 جنيه");
+            .Errors.Single().ErrorMessage.ShouldBe("المبلغ يجب ألا يزيد عن 1,000 جنيه");
 
     [Theory]
     [InlineData(1, 1, null)]

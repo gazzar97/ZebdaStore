@@ -3,7 +3,8 @@ namespace Zebda.Api.Http.RateLimiting;
 /// <summary>
 /// Named rate-limit policies (docs/06 §5). P1 implements the per-IP policies <see cref="OtpRequest"/>,
 /// <see cref="OtpVerify"/> and <see cref="AdminLogin"/>, P2 adds <see cref="Images"/>, P3 the per-customer <see cref="CartAndQuote"/>,
-/// P1.9 (D-055) <see cref="LoginOptions"/> and <see cref="PasswordLogin"/>, P4 <see cref="Checkout"/>; the others are reserved for later phases.
+/// P1.9 (D-055) <see cref="LoginOptions"/> and <see cref="PasswordLogin"/>, P4 <see cref="Checkout"/>, P5 <see cref="GroupInviteLookup"/> and
+/// <see cref="GroupJoin"/>.
 /// </summary>
 public static class RateLimitPolicies
 {
@@ -17,7 +18,10 @@ public static class RateLimitPolicies
     /// <summary><c>POST /auth/password/login</c> (D-055); the per-customer lockout is a separate business rule.</summary>
     public const string PasswordLogin = "password-login";
 
+    /// <summary><c>GET /group-orders/invite/{code}</c>: nobody can try codes until one works.</summary>
     public const string GroupInviteLookup = "group-invite-lookup";
+
+    /// <summary><c>POST /group-orders/invite/{code}/join</c>; refused attempts count too.</summary>
     public const string GroupJoin = "group-join";
     public const string CartAndQuote = "cart-quote";
     public const string Checkout = "checkout";
@@ -35,6 +39,7 @@ public static class RateLimitPolicies
             [LoginOptions] = (30, 3600),
             [PasswordLogin] = (20, 900),
             [Images] = (1200, 60),
+            [GroupInviteLookup] = (60, 60),
         };
 
     /// <summary>
@@ -46,5 +51,6 @@ public static class RateLimitPolicies
         {
             [CartAndQuote] = (120, 60),
             [Checkout] = (10, 60),
+            [GroupJoin] = (10, 3600),
         };
 }

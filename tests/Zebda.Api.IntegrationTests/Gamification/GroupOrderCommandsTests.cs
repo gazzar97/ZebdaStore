@@ -1,3 +1,4 @@
+using System.Net;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -112,6 +113,101 @@ public class GroupOrderCommandsTests(ZebdaApiFactory factory)
         (untouched.Status, untouched.Items.Count).ShouldBe((GroupOrderStatus.Open, 1));
         (await factory.EventsAsync(old.Id)).ShouldBe(
             ["GroupCreated {\"lines\": 2}", "MemberJoined {\"rejoined\": false, \"joinedVia\": \"App\"}", "Expired {\"members\": 1}"]);
+    }
+
+    /// <summary>Without them, a friend on the organiser's phone (08 §4.3) is never found.</summary>
+    [Fact]
+    public async Task Create_StoresThePhoneChannelAndIpOfTheOrganiser()
+    {
+        var organiser = new GroupPerson(await factory.SignInCustomerAsync(platform: "Web"));
+
+        var group = await factory.OpenGroupAsync(organiser, await CampaignAsync(), "198.51.100.9");
+
+        var stored = (await factory.QueryAsync($"SELECT encode(device_id_hash, 'hex') FROM identity.customer_devices WHERE customer_id = '{organiser.Id}'", r => r.GetString(0))).Single();
+        var member = group.Members.ShouldHaveSingleItem();
+        (member.JoinDeviceHash, member.JoinedVia, member.JoinIp).ShouldBe((stored, JoinChannel.Web, "198.51.100.9"));
+    }
+
+    /// <summary>The names are those of 05 §3.6, and later changes of the organiser do not reach the template.</summary>
+    [Fact]
+    public async Task Create_FreezesTheTemplate()
+    {
+        var admin = await factory.SuperAdminClientAsync();
+        var campaign = await admin.CampaignInAsync("Active", CampaignTestHelpers.Body().With("rules.participation.rule", "CopyOrganiserCart"));
+        var organiser = await factory.PersonAsync();
+        var (rice, oil) = (await admin.NewVariantAsync(), Guid.CreateVersion7());
+        await factory.PutInCartAsync(organiser.Id, (rice, 2), (oil, 7));
+        var group = await factory.LoadGroupAsync((await factory.CreateGroupAsync(organiser, campaign)).Value);
+
+        (await factory.SetGroupItemAsync(organiser, group, rice, 5)).Code().ShouldBe("ok");
+
+        (await factory.QueryAsync($"SELECT template_items::text FROM gamification.group_orders WHERE id = '{group.Id}'", r => r.GetString(0)))
+            .ShouldBe([$"[{{\"quantity\": 2, \"variantId\": \"{rice}\"}}, {{\"quantity\": 7, \"variantId\": \"{oil}\"}}]"]);
+        var after = await factory.LoadGroupAsync(group.Id);
+        after.TemplateItems.ShouldBe([new TemplateItem(rice, 2), new TemplateItem(oil, 7)]);
+        after.FindItem(after.Members[0].Id, rice)!.Quantity.ShouldBe(5);
+    }
+
+    /// <summary>Two of them, because a search without the organiser would close one and fail with two.</summary>
+    [Fact]
+    public async Task Create_LeavesOverdueGroupsOfOthersAlone()
+    {
+        var campaign = await CampaignAsync();
+        var people = await factory.PeopleAsync(3);
+        var others = new[] { await factory.OpenGroupAsync(people[0], campaign), await factory.OpenGroupAsync(people[1], campaign) };
+        foreach (var other in others)
+        {
+            await factory.MakeOverdueAsync(other.Id);
+        }
+
+        await factory.PutInCartAsync(people[2].Id, (Guid.CreateVersion7(), 1));
+        (await factory.CreateGroupAsync(people[2], campaign)).Code().ShouldBe("ok");
+
+        foreach (var other in others)
+        {
+            (await factory.LoadGroupAsync(other.Id)).Status.ShouldBe(GroupOrderStatus.Open);
+        }
+    }
+
+    /// <summary>A group that ends exactly now is over, so it must also be closed: the unique index allows one open group.</summary>
+    [Fact]
+    public async Task Create_AtTheEndOfTheOwnGroup_ClosesIt()
+    {
+        var campaign = await CampaignAsync();
+        var organiser = await factory.PersonAsync();
+        var old = await factory.OpenGroupAsync(organiser, campaign);
+        using var frozen = factory.Clock.Freeze(old.ExpiresAt);
+
+        (await factory.CreateGroupAsync(organiser, campaign)).Code().ShouldBe("ok");
+
+        (await factory.LoadGroupAsync(old.Id)).Status.ShouldBe(GroupOrderStatus.Expired);
+    }
+
+    [Fact]
+    public async Task ACancelledGroup_DoesNotBlockTheDeletionOfTheAccount()
+    {
+        var organiser = await factory.PersonAsync();
+        var group = await factory.OpenGroupAsync(organiser, await CampaignAsync());
+        (await factory.CancelGroupAsync(organiser, group)).Code().ShouldBe("ok");
+
+        (await factory.Client(organiser.Session.AccessToken).DeleteAsync("/api/v1/me", Ct)).StatusCode.ShouldBe(HttpStatusCode.Accepted);
+    }
+
+    /// <summary>100,000 per member: 3 × 40,000 is too much, 3 × 20,000 would not be.</summary>
+    [Fact]
+    public async Task TheSpendLimit_UsesThePriceOfNow_NotOfTheStart()
+    {
+        var admin = await factory.SuperAdminClientAsync();
+        var (campaign, variant) = (await admin.CampaignInAsync("Active"), await admin.NewVariantAsync(price: 40_000, salePrice: 20_000));
+        var (organiser, member) = (await factory.PersonAsync(), await factory.PersonAsync());
+        var group = await factory.OpenGroupAsync(organiser, campaign);
+        (await factory.JoinGroupAsync(member, group)).Code().ShouldBe("ok");
+        await factory.ExecuteAsync($"UPDATE catalog.product_variants SET sale_starts_at = now() - interval '1 day', sale_ends_at = now() + interval '30 minutes' WHERE id = '{variant}'");
+        (await factory.SetGroupItemAsync(member, group, variant, 2)).Code().ShouldBe("ok");
+
+        using var later = factory.Clock.Travel(TimeSpan.FromMinutes(31));
+
+        (await factory.SetGroupItemAsync(member, group, variant, 3)).Code().ShouldBe("group.member_spend_limit");
     }
 
     /// <summary>AC 4: at exactly <c>expiresAt</c>, with the row still <c>Open</c>, and one microsecond earlier.</summary>

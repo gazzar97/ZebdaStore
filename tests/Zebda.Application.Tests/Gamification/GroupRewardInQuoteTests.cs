@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Time.Testing;
 using NSubstitute;
+using Zebda.Application.Gamification.Groups;
 using Zebda.Application.Ordering.Contracts;
 using Zebda.Application.Platform.Contracts;
 using Zebda.Application.Pricing;
@@ -13,8 +14,8 @@ using Zebda.Domain.Pricing;
 namespace Zebda.Application.Tests.Gamification;
 
 /// <summary>
-/// P5 B2b AC 2: the decision about the group and the price of the order give the numbers of 08 §5.1 together. The mapping between them
-/// is only for this test; B3 writes the real one.
+/// P5 B2b AC 2: the decision about the group and the price of the order give the numbers of 08 §5.1 together, with
+/// <see cref="GroupRewardMapping"/> between them.
 /// </summary>
 public sealed class GroupRewardInQuoteTests
 {
@@ -79,17 +80,13 @@ public sealed class GroupRewardInQuoteTests
             FraudLimits.Default));
     }
 
+    private static List<int> OrganiserPositions((Guid Owner, QuoteLineInput Line)[] lines) => [.. lines.Where(l => l.Owner == A).Select(l => l.Line.Position)];
+
     private static QuoteGroupReward? ToQuote(CampaignRules rules, RewardTier? tier, (Guid Owner, QuoteLineInput Line)[] lines) =>
-        tier is null || rules.OrganiserReward.Kind != OrganiserRewardKind.Instant
-            ? null
-            : new QuoteGroupReward(
-                CampaignId,
-                "مكافأة الطلب الجماعي",
-                rules.OrganiserReward.ValueType == RewardValueType.Percent ? GroupRewardValueType.Percent : GroupRewardValueType.Fixed,
-                tier.Value,
-                rules.OrganiserReward.MaxAmount,
-                rules.Stackable,
-                rules.OrganiserReward.Basis == RewardBasis.GroupSubtotal ? null : [.. lines.Where(l => l.Owner == A).Select(l => l.Line.Position)]);
+        GroupRewardMapping.ToQuoteReward(CampaignId, rules, tier, OrganiserPositions(lines));
+
+    private static long OrganiserAmount(CampaignRules rules, RewardTier? tier, PricedQuote priced, (Guid Owner, QuoteLineInput Line)[] lines) =>
+        GroupRewardMapping.OrganiserAmount(rules, tier, priced, OrganiserPositions(lines));
 
     private static Task<PricedQuote> PriceAsync((Guid Owner, QuoteLineInput Line)[] lines, QuoteGroupReward? reward, PromotionRule promotion)
     {
@@ -106,10 +103,6 @@ public sealed class GroupRewardInQuoteTests
     private static PromotionRule DairyPromotion() =>
         new(Guid.CreateVersion7(), "عرض الألبان", PromotionScope.Category, [Dairy], DiscountType.Percent, 1000, null, null, 1, true);
 
-    private static RewardBasisAmounts Amounts(PricedQuote priced, (Guid Owner, QuoteLineInput Line)[] lines) => new(
-        priced.Quote.Subtotal - priced.Quote.DiscountTotal,
-        lines.Where(l => l.Owner == A).Sum(l => priced.Quote.Lines[l.Line.Position].LineSubtotal - priced.LineDiscounts.GetValueOrDefault(l.Line.Position)));
-
     [Theory]
     [InlineData(8_000, RewardBasis.GroupSubtotal, 500, 3_150, new long[] { 2_900, 500, 750, 400, 600 }, 59_850)] // example 1
     [InlineData(10_000, RewardBasis.GroupSubtotal, 800, 5_200, new long[] { 3_440, 800, 1_200, 800, 960 }, 59_800)] // example 2
@@ -125,6 +118,7 @@ public sealed class GroupRewardInQuoteTests
         evaluation.Tier!.Value.ShouldBe(tier);
         priced.Quote.Discounts.Select(d => (d.Source.ToString(), d.Amount)).ShouldBe([("Promotion", 2_000L), ("GroupReward", reward)]);
         priced.Quote.Discounts[1].SourceId.ShouldBe(CampaignId);
+        OrganiserAmount(rules, evaluation.Tier, priced, lines).ShouldBe(reward);
         priced.LineDiscounts.OrderBy(l => l.Key).Select(l => l.Value).ShouldBe(lineDiscounts); // promotion and reward
         priced.LineDiscounts.Keys.Order().ShouldBe(Enumerable.Range(0, lineDiscounts.Length));
         priced.Quote.DeliveryFee.ShouldBe(0);
@@ -144,8 +138,8 @@ public sealed class GroupRewardInQuoteTests
         var priced = await PriceAsync(lines, ToQuote(rules, evaluation.Tier, lines), DairyPromotion());
 
         priced.Quote.Total.ShouldBe(63_000);
-        Amounts(priced, lines).ShouldBe(new RewardBasisAmounts(63_000, 28_000));
-        OrganiserCredit.Amount(rules.OrganiserReward, evaluation.Tier!, Amounts(priced, lines)).ShouldBe(credit);
+        (priced.Quote.Subtotal - priced.Quote.DiscountTotal, 30_000 - priced.LineDiscounts[0]).ShouldBe((63_000, 28_000)); // of the group and of A
+        OrganiserAmount(rules, evaluation.Tier, priced, lines).ShouldBe(credit);
     }
 
     /// <summary>Example 7: the cap leaves nothing for an instant reward, but it does not limit a credit (D-070).</summary>
@@ -166,6 +160,7 @@ public sealed class GroupRewardInQuoteTests
         tier.Value.ShouldBe(500);
         withReward.Quote.Discounts.ShouldHaveSingleItem().Amount.ShouldBe(9_000);
         withCredit.Quote.Discounts.ShouldHaveSingleItem().Amount.ShouldBe(9_000);
-        OrganiserCredit.Amount(credit.OrganiserReward, tier, Amounts(withCredit, lines)).ShouldBe(1_050);
+        OrganiserAmount(instant, tier, withReward, lines).ShouldBe(0);
+        OrganiserAmount(credit, tier, withCredit, lines).ShouldBe(1_050);
     }
 }

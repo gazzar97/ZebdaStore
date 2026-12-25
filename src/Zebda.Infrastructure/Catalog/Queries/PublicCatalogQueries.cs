@@ -4,6 +4,7 @@ using Zebda.Application.Abstractions;
 using Zebda.Application.Catalog;
 using Zebda.Application.Catalog.Browse;
 using Zebda.Application.Common.Paging;
+using Zebda.Application.Gamification.Contracts;
 using Zebda.Application.Pricing.Contracts;
 using Zebda.Domain.Catalog;
 using Zebda.Domain.Common;
@@ -22,11 +23,12 @@ internal sealed class ListCategoriesQueryHandler(ZebdaDbContext dbContext)
         await PublicCategories.LoadAsync(dbContext, cancellationToken);
 }
 
-/// <summary><c>GET /home</c>: top-level categories + on-sale and newest cards, each ≤ <c>Catalog:Home:SectionSize</c>.</summary>
+/// <summary><c>GET /home</c>: top-level categories + on-sale and newest cards, each ≤ <c>Catalog:Home:SectionSize</c>, + live campaigns.</summary>
 internal sealed class GetHomeQueryHandler(
     ZebdaDbContext dbContext,
     IOptions<CatalogHomeOptions> options,
     IPromotionBadgeProvider badges,
+    IActiveCampaigns campaigns,
     TimeProvider timeProvider)
     : IQueryHandler<GetHomeQuery, HomeResponse>
 {
@@ -43,7 +45,8 @@ internal sealed class GetHomeQueryHandler(
         var newest = await ProductCardQuery.FirstAsync(
             dbContext, new ProductCardFilter(visible, [], OnSale: false, ProductSort.Newest), snapshot, badges, now, size, cancellationToken);
 
-        return new HomeResponse(categories.Where(c => c.Depth == 1).ToList(), onSale, newest);
+        return new HomeResponse(
+            categories.Where(c => c.Depth == 1).ToList(), onSale, newest, await campaigns.GetAsync(HomeResponse.MaxCampaigns, cancellationToken));
     }
 }
 

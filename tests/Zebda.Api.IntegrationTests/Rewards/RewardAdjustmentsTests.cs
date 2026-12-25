@@ -454,8 +454,8 @@ public sealed class RewardAdjustmentsTests(ZebdaApiFactory factory) : IAsyncLife
     // AC 7
     [Theory]
     [InlineData(0, "سبب مقبول", "amount")]
-    [InlineData(10_000_001, "سبب مقبول", "amount")]
-    [InlineData(-10_000_001, "سبب مقبول", "amount")]
+    [InlineData(100_001, "سبب مقبول", "amount")]
+    [InlineData(-100_001, "سبب مقبول", "amount")]
     [InlineData(5, "ab", "reason")]
     [InlineData(5, "     ", "reason")]
     [InlineData(5, null, "reason")]
@@ -467,6 +467,11 @@ public sealed class RewardAdjustmentsTests(ZebdaApiFactory factory) : IAsyncLife
             .ShouldBeProblemAsync(HttpStatusCode.BadRequest, "common.validation_failed");
 
         problem.GetProperty("errors").EnumerateObject().Select(e => e.Name).ShouldBe([field]);
+        if (Math.Abs(amount) > RewardAdjustmentLimits.MaxAmount)
+        {
+            problem.GetProperty("errors").GetProperty(field).EnumerateArray().Select(m => m.GetString()).ShouldBe(["المبلغ يجب ألا يزيد عن 1,000 جنيه"]);
+        }
+
         (await factory.CreditRowsAsync(_customer)).ShouldBeEmpty();
     }
 
@@ -477,6 +482,27 @@ public sealed class RewardAdjustmentsTests(ZebdaApiFactory factory) : IAsyncLife
         await AdjustOkAsync(-RewardAdjustmentLimits.MaxAmount);
 
         (await factory.BalanceAsync(_customer)).ShouldBe(0);
+    }
+
+    /// <summary>D-078: a correction above the limit is made in several steps, each a request of its own.</summary>
+    [Fact]
+    public async Task ADebtAboveTheLimit_IsClearedInSteps()
+    {
+        await CreateDebtAsync(250_000);
+
+        var balances = new List<long>();
+        foreach (var amount in new[] { 100_000, 100_000, 50_000 })
+        {
+            (await AdjustOkAsync(amount)).Long("remaining").ShouldBe(0);
+            balances.Add(await factory.BalanceAsync(_customer));
+        }
+
+        balances.ShouldBe([-150_000, -50_000, 0]);
+        (await factory.QueryAsync(
+                $"SELECT amount, source_id FROM rewards.reward_ledger WHERE customer_id = '{_customer}' AND entry_type = 'Adjustment'",
+                r => (Amount: r.GetInt64(0), Key: r.GetGuid(1))))
+            .DistinctBy(r => r.Key).Select(r => r.Amount).ShouldBe([100_000, 100_000, 50_000], ignoreOrder: true);
+        await factory.ShouldHoldLedgerInvariantsAsync(_customer);
     }
 
     [Fact]
@@ -562,14 +588,14 @@ public sealed class RewardAdjustmentsTests(ZebdaApiFactory factory) : IAsyncLife
         await factory.ShouldHoldCreditInvariantsAsync(_customer);
     }
 
-    /// <summary>A 1000 spent by an order and then reversed; returns the order.</summary>
-    private async Task<Guid> CreateDebtAsync()
+    /// <summary>Credit spent by an order and then reversed; returns the order.</summary>
+    private async Task<Guid> CreateDebtAsync(long amount = 1_000)
     {
-        var reward = await factory.GiveCreditAsync(_customer, 1_000);
+        var reward = await factory.GiveCreditAsync(_customer, amount);
         var order = Guid.CreateVersion7();
-        await SpendAsync(order, 1_000);
+        await SpendAsync(order, amount);
         await factory.ReverseCreditAsync(reward);
-        (await factory.BalanceAsync(_customer)).ShouldBe(-1_000);
+        (await factory.BalanceAsync(_customer)).ShouldBe(-amount);
         return order;
     }
 

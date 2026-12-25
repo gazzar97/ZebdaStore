@@ -66,7 +66,7 @@ public sealed class ImageUploaderTests : ComponentTestBase
     }
 
     [Fact]
-    public void Tiles_ShowTheMainImage_AndReorderOrRemove()
+    public async Task Tiles_ShowTheMainImage_AndReorderOrRemove()
     {
         var a = CatalogFakes.Image();
         var b = CatalogFakes.Image();
@@ -78,9 +78,9 @@ public sealed class ImageUploaderTests : ComponentTestBase
         uploader.FindAll(".move-earlier")[0].HasAttribute("disabled").ShouldBeTrue();
         uploader.FindAll(".move-later")[2].HasAttribute("disabled").ShouldBeTrue();
 
-        uploader.FindAll(".move-earlier")[1].Click();
-        uploader.FindAll(".move-later")[1].Click();
-        uploader.FindAll(".remove-image")[0].Click();
+        await uploader.FindAll(".move-earlier")[1].ClickAsync();
+        await uploader.FindAll(".move-later")[1].ClickAsync();
+        await uploader.FindAll(".remove-image")[0].ClickAsync();
 
         _changes.Select(list => list.Select(i => i.Id).ToArray()).ShouldBe(
             [

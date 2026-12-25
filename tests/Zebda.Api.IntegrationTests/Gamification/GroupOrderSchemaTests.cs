@@ -96,7 +96,7 @@ public class GroupOrderSchemaTests(ZebdaApiFactory factory)
                 "ix_group_orders_organiser_id_created_at: (organiser_id, created_at)",
                 "ux_group_orders_open_organiser_campaign: unique (organiser_id, campaign_id) WHERE (status = 'Open'::text)",
                 "ux_group_orders_order_id: unique (order_id) WHERE (order_id IS NOT NULL)",
-                "ix_group_orders_campaign_id: (campaign_id)", // EF adds it for the foreign key; 05 does not list it
+                "ix_group_orders_campaign_id: (campaign_id)", // EF adds it for the foreign key
                 "pk_group_order_members: unique (id)",
                 "ux_group_order_members_group_customer: unique (group_order_id, customer_id)",
                 "ix_group_order_members_customer_id_status: (customer_id, status)",

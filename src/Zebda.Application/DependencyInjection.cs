@@ -42,6 +42,8 @@ public static class DependencyInjection
         services.AddScoped<GroupLocker>();
         services.AddScoped<GroupCloser>();
         services.AddScoped<JoinFactsReader>();
+        services.AddScoped<GroupPricer>();
+        services.AddScoped<GroupViewBuilder>();
         return services;
     }
 }

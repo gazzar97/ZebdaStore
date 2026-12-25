@@ -102,13 +102,13 @@ public class CampaignSummaryTests
 
     public static TheoryData<int, string[]> Counts => new()
     {
-        { 1, ["صديق واحد", "يوم واحد", "ساعة واحدة", "دقيقة واحدة", "قطعة واحدة", "مرة واحدة", "طلب جماعي واحد"] },
-        { 2, ["صديقين", "يومين", "ساعتين", "دقيقتين", "قطعتين", "مرتين", "طلبين جماعيين"] },
-        { 3, ["3 أصدقاء", "3 أيام", "3 ساعات", "3 دقائق", "3 قطع", "3 مرات", "3 طلبات جماعية"] },
-        { 10, ["10 أصدقاء", "10 أيام", "10 ساعات", "10 دقائق", "10 قطع", "10 مرات", "10 طلبات جماعية"] },
-        { 11, ["11 صديق", "11 يوم", "11 ساعة", "11 دقيقة", "11 قطعة", "11 مرة", "11 طلب جماعي"] },
-        { 100, ["100 صديق", "100 يوم", "100 ساعة", "100 دقيقة", "100 قطعة", "100 مرة", "100 طلب جماعي"] },
-        { 103, ["103 أصدقاء", "103 أيام", "103 ساعات", "103 دقائق", "103 قطع", "103 مرات", "103 طلبات جماعية"] },
+        { 1, ["صديق واحد", "يوم واحد", "ساعة واحدة", "دقيقة واحدة", "قطعة واحدة", "مرة واحدة", "طلب جماعي واحد", "منتج واحد"] },
+        { 2, ["صديقين", "يومين", "ساعتين", "دقيقتين", "قطعتين", "مرتين", "طلبين جماعيين", "منتجين"] },
+        { 3, ["3 أصدقاء", "3 أيام", "3 ساعات", "3 دقائق", "3 قطع", "3 مرات", "3 طلبات جماعية", "3 منتجات"] },
+        { 10, ["10 أصدقاء", "10 أيام", "10 ساعات", "10 دقائق", "10 قطع", "10 مرات", "10 طلبات جماعية", "10 منتجات"] },
+        { 11, ["11 صديق", "11 يوم", "11 ساعة", "11 دقيقة", "11 قطعة", "11 مرة", "11 طلب جماعي", "11 منتج"] },
+        { 100, ["100 صديق", "100 يوم", "100 ساعة", "100 دقيقة", "100 قطعة", "100 مرة", "100 طلب جماعي", "100 منتج"] },
+        { 103, ["103 أصدقاء", "103 أيام", "103 ساعات", "103 دقائق", "103 قطع", "103 مرات", "103 طلبات جماعية", "103 منتجات"] },
     };
 
     [Theory]
@@ -117,8 +117,17 @@ public class CampaignSummaryTests
         new[]
         {
             ArabicCount.Friends(n), ArabicCount.Days(n), ArabicCount.Hours(n), ArabicCount.Minutes(n), ArabicCount.Pieces(n), ArabicCount.Times(n),
-            ArabicCount.GroupOrders(n),
+            ArabicCount.GroupOrders(n), ArabicCount.Products(n),
         }.ShouldBe(expected);
+
+    [Theory]
+    [InlineData(OrganiserRewardKind.Instant, RewardValueType.Percent, 500, "خصم 5%")]
+    [InlineData(OrganiserRewardKind.Instant, RewardValueType.Percent, 1250, "خصم 12.5%")]
+    [InlineData(OrganiserRewardKind.Instant, RewardValueType.Fixed, 5_000, "خصم 50 جنيه")]
+    [InlineData(OrganiserRewardKind.Credit, RewardValueType.Percent, 500, "رصيد مكافآت 5%")]
+    [InlineData(OrganiserRewardKind.Credit, RewardValueType.Fixed, 5_050, "رصيد مكافآت 50.50 جنيه")]
+    public void Tier_IsShort(OrganiserRewardKind kind, RewardValueType type, long value, string expected) =>
+        CampaignSummary.Tier(Example().OrganiserReward with { Kind = kind, ValueType = type }, new RewardTier { QualifyingMembers = 1, Value = value }).ShouldBe(expected);
 
     [Theory]
     [InlineData(1, "0.01%")]
